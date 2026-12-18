@@ -45,7 +45,7 @@ test('Speichern: Dialog erscheint, Schalter gelten, kein Hinweis, beim zweiten S
     await dialog.getByRole('button', { name: 'Speichern' }).click()
     await expect(dialog).toBeHidden()
     await expect(hint(page)).toBeHidden()
-    expect(readDevice(userData)).toEqual({ autostart: false, closeToTray: true, setupDone: true })
+    expect(readDevice(userData)).toEqual({ autostart: false, closeToTray: true, setupDone: true, autoUpdate: true })
   } finally {
     await app.close().catch(() => {})
   }
@@ -71,7 +71,7 @@ test('Später entscheiden: Hinweis mit Fundort, Sprung in die Einstellungen, dan
     const note = hint(page)
     await expect(note).toBeVisible()
     await expect(note).toContainText('Einstellungen → Start und Schließen')
-    expect(readDevice(userData)).toEqual({ autostart: false, closeToTray: false, setupDone: true })
+    expect(readDevice(userData)).toEqual({ autostart: false, closeToTray: false, setupDone: true, autoUpdate: true })
 
     await note.getByRole('button', { name: 'Einstellungen öffnen' }).click()
     await expect(note).toBeHidden()

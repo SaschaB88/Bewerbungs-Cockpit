@@ -9,6 +9,7 @@
 //
 //   autostart:   App mit der Anmeldung starten, minimiert im Tray (Standard: aus)
 //   closeToTray: Fenster schließen minimiert in den Tray statt zu beenden (Standard: aus)
+//   autoUpdate:  beim Start nach Updates suchen und sie laden (F14, Standard: an)
 //
 // Rein (kein Electron), damit testbar.
 
@@ -21,10 +22,10 @@ const HIDDEN_ARG = "--hidden";
 // setupDone: Der Willkommens-Dialog beim ersten Start wurde gesehen (Speichern
 // oder "Später entscheiden"). Erkannt wird der erste Start an diesem Feld, nicht
 // an der fehlenden Datei, damit auch Bestandsnutzer den Dialog einmal sehen.
-const KEYS = Object.freeze(["autostart", "closeToTray", "setupDone"]);
+const KEYS = Object.freeze(["autostart", "closeToTray", "setupDone", "autoUpdate"]);
 
 function defaultConfig() {
-  return { autostart: false, closeToTray: false, setupDone: false };
+  return { autostart: false, closeToTray: false, setupDone: false, autoUpdate: true };
 }
 
 function normalizeConfig(raw) {

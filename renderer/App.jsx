@@ -8,6 +8,7 @@ import ToastRegion from './components/ToastRegion.jsx'
 import ThemeSwitcher from './components/ThemeSwitcher.jsx'
 import NewApplicationModal from './components/NewApplicationModal.jsx'
 import FirstRunSetup from './components/FirstRunSetup.jsx'
+import UpdateNotice from './components/UpdateNotice.jsx'
 import ApplicationDetailPanel from './components/ApplicationDetailPanel.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
 import ApplicationsPage from './pages/ApplicationsPage.jsx'
@@ -149,6 +150,7 @@ function AppShell() {
         />
       )}
       <FirstRunSetup toast={showToast} onOpenSettings={() => { setDetailId(null); setPage('settings') }} />
+      <UpdateNotice toast={showToast} />
       <ToastRegion toasts={toasts} onDismiss={dismissToast} />
     </div>
     </DetailContext.Provider>
