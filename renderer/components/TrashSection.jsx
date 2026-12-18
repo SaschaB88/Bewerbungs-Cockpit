@@ -91,6 +91,7 @@ export default function TrashSection({ toast = () => {} }) {
       {list.length > 0 && (
         <>
           <div>
+            <div className="table-wrap">
             <table className="table">
               <caption className="sr-only">Gelöschte Bewerbungen</caption>
               <thead>
@@ -137,6 +138,7 @@ export default function TrashSection({ toast = () => {} }) {
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
           <div className="form-actions">
             {confirm === 'all' ? (

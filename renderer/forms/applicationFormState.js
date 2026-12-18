@@ -17,6 +17,8 @@ export function applicationExtraFormValues(item = {}) {
   for (const name of EXTRA_TEXT_FIELDS) values[name] = item[name] || ''
   values.placement_proposal = item.placement_proposal === true
   values.archived = item.archived === true
+  // Nur Formularzustand (kein Datenfeld): Fundstelle "Sonstiges" gewählt.
+  values.source_other = false
   return values
 }
 
@@ -26,6 +28,8 @@ export function applicationExtraPayload(form) {
   for (const name of EXTRA_TEXT_FIELDS) payload[name] = (form[name] || '').trim()
   payload.placement_proposal = !!form.placement_proposal
   payload.archived = !!form.archived
+  // "Sonstiges" gewählt, aber nichts eingetragen: "Sonstiges" speichern.
+  if (form.source_other && !payload.source) payload.source = 'Sonstiges'
   if (!payload.placement_proposal) {
     payload.vv_number = ''
     payload.vv_response_due = ''

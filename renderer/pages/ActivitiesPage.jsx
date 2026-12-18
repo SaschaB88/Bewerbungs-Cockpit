@@ -100,6 +100,7 @@ export default function ActivitiesPage() {
               </select>
             </div>
             {visibleActivities.length === 0 && <p>Keine Aktivitäten dieser Art.</p>}
+            <div className="table-wrap">
             <table className="table">
               <thead>
                 <tr>
@@ -166,6 +167,7 @@ export default function ActivitiesPage() {
                 })}
               </tbody>
             </table>
+            </div>
           </div>
         )
       )}
