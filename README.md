@@ -213,16 +213,10 @@ npm run test:e2e         # Oberfläche bauen, dann Playwright-Rundgang (e2e/)
 
 npm run dev              # Vite-Dev-Server nur für die Oberfläche
 npm run start:electron   # Electron-Fenster starten (vorher build:renderer, sonst Ersatzseite)
-npm start                # Startet Electron, ohne Electron fällt es auf eine HTML-Ausgabe zurück
 
 npm run build:renderer   # Oberfläche nach dist/ bauen
 npm run build            # Oberfläche bauen und Electron-App paketieren (Ausgabe in release/)
-
-npm run db:migrate       # JSON-Datei anlegen, falls nötig
-npm run db:seed          # Beispieldaten einfügen
 ```
-Konsolen-Fallback erzwingen: `node -e "require('./src/boot').boot({forceFallback:true})"`
-
 Entwicklungsläufe (`electron .`) verwenden einen eigenen Datenordner mit der Endung `-dev`, damit Testdaten nicht in der Datenbank der installierten App landen.
 
 Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Temp-Verzeichnis (Umgebungsvariable `BEWERBUNGS_COCKPIT_USER_DATA`, wirkt nur ungepackt) und löscht ihn danach. Echte Daten und das `-dev`-Profil bleiben unberührt. Falls Electron nach `npm install` nicht entpackt ist (z. B. unter neueren Node-Versionen), einmal `node node_modules/electron/install.js` ausführen.
@@ -259,12 +253,10 @@ Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Tem
 - `src/autoBackup.js`: automatische Sicherung in einen eigenen Ordner (Einstellung und letzter Lauf in `userData/auto-backup.json`, nicht in `apptracker.json`; Fälligkeit, Rotation nur eigener Dateien, Fehlerstatus)
 - `src/deviceSettings.js`, `src/trayIcon.js`: gerätebezogene Einstellungen für Autostart und Tray (`userData/device-settings.json`, nicht in `apptracker.json`) und das Tray-Symbol
 - `src/csvImport.js`: CSV-Import (UTF-8/Windows-1252, `;`/`,`/Tab), Spaltenzuordnung über Überschriften, Vorschau mit Probelauf, Import als Transaktion (`runInTransaction` in `src/db.js`)
-- `src/boot.js`, `src/dashboard.js`: Startlogik und Ersatzseite, falls `dist/` nicht gebaut ist
-- `scripts/`: Start, Migration, Seed
+- `src/dashboard.js`: Ersatzseite, falls `dist/` nicht gebaut ist
 - `test/`: Tests für die Logik (`node --test`)
 - `renderer/__tests__/`: Komponententests der Formulare (Vitest, jsdom, `window.api` gemockt)
 - `e2e/`: Playwright-Rundgang durch die Electron-App mit eigenem Testprofil
-- `db/schema.sql`: nur noch historisch, wird nicht verwendet
 
 ### Branches, Versionen und Releases
 - Entwickelt wird auf `dev`. Releases entstehen über einen Pull Request von `dev` nach `master`.
