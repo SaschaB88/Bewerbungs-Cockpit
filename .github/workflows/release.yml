@@ -62,9 +62,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
-            platform: linux
-            builder_flag: "linux zip"
           - os: windows-latest
             platform: windows
             builder_flag: "win zip"

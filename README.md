@@ -46,13 +46,11 @@ Du musst nichts programmieren und nichts zusätzlich installieren.
 1. Öffne die Seite **[Releases](https://github.com/SaschaB88/Bewerbungsnachweise/releases)** (rechts auf der GitHub-Seite des Projekts).
 2. Lade beim obersten (neuesten) Eintrag die Datei für dein System herunter:
    - Windows: `bewerbungs-cockpit-windows-vX.Y.Z.zip`
-   - Linux: `bewerbungs-cockpit-linux-vX.Y.Z.zip`
 
-   Für macOS gibt es derzeit keinen fertigen Download.
+   Für macOS und Linux gibt es derzeit keinen fertigen Download.
 3. Entpacke die ZIP-Datei an einen Ort deiner Wahl, zum Beispiel in `Dokumente\Bewerbungs-Cockpit`. (Windows: Rechtsklick auf die Datei, dann „Alle extrahieren …“.)
 4. Starte die App:
    - **Windows:** Ordner `win-unpacked` öffnen und `Bewerbungs-Cockpit.exe` doppelklicken. Tipp: Rechtsklick auf die Datei, dann „Senden an“ und „Desktop (Verknüpfung erstellen)“.
-   - **Linux:** Ordner `linux-unpacked` öffnen und `bewerbungs-cockpit` starten.
 
 **Warnhinweis beim ersten Start?** Die App ist nicht kostenpflichtig signiert, deshalb warnt Windows beim ersten Öffnen („Der Computer wurde durch Windows geschützt“). Auf **Weitere Informationen** und dann **Trotzdem ausführen** klicken.
 
@@ -155,7 +153,6 @@ Alle Daten liegen in einem Ordner auf deinem Rechner, getrennt vom Programm:
 | System | Ordner |
 |---|---|
 | Windows | `%APPDATA%\Bewerbungs-Cockpit` (in die Adresszeile des Explorers eingeben) |
-| Linux | `~/.config/Bewerbungs-Cockpit` |
 
 Darin findest du:
 - `apptracker.json`: alle Bewerbungen, Firmen, Kontakte, Aktivitäten und Einstellungen.
@@ -269,7 +266,7 @@ Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Tem
 
 ### Branches, Versionen und Releases
 - Entwickelt wird auf `dev`. Releases entstehen über einen Pull Request von `dev` nach `master`.
-- Jeder Push auf `master` startet den Workflow `.github/workflows/release.yml` (manuell auch über „Run workflow“). Er baut Windows und Linux und legt ein GitHub-Release mit den ZIP-Dateien an. macOS wird derzeit nicht gebaut.
+- Jeder Push auf `master` startet den Workflow `.github/workflows/release.yml` (manuell auch über „Run workflow“). Er baut Windows und legt ein GitHub-Release mit den ZIP-Dateien an. macOS und Linux werden derzeit nicht gebaut.
 - Version: Der Workflow erhöht automatisch die Patch-Version des letzten Tags (`v0.5.0` → `v0.5.1`). Für einen größeren Sprung die Version in `package.json` erhöhen (zum Beispiel auf `0.6.0`); ist sie höher als der letzte Tag, wird genau diese verwendet. Gibt es noch gar keinen Tag, gilt ebenfalls die Version aus `package.json`.
 - Commits mit `[skip ci]` in der Nachricht lösen keinen Build aus.
 - Die Builds sind nicht signiert (`CSC_IDENTITY_AUTO_DISCOVERY=false`).

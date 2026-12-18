@@ -62,13 +62,6 @@
         "dmg",
         "zip"
       ]
-    },
-    "linux": {
-      "target": [
-        "AppImage",
-        "deb",
-        "zip"
-      ]
     }
   }
 }
