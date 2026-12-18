@@ -1,7 +1,10 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { validateApplicationForm } from '../../src/applicationForm.mjs'
 import { userMessage } from '../../src/userMessage.mjs'
-import { useDataActions } from '../DataStore.jsx'
+import { useDataActions, useResource } from '../DataStore.jsx'
+import { useOpenDetail } from '../appContext.js'
+import { findDuplicateApplications } from '../../src/duplicateCheck.mjs'
+import { clearApplicationDraft, getApplicationDraft, saveApplicationDraft } from '../../src/applicationDraft.mjs'
 import { useApplicationFieldOptions, useStatusOptions } from '../hooks/options.js'
 import CompanyDatalist from '../components/CompanyDatalist.jsx'
 import ApplicationExtraFields from './ApplicationExtraFields.jsx'
@@ -12,11 +15,13 @@ import { applicationFormValues, applicationPayload, applyApplicationFormChange }
 
 // Ein Formular zum Anlegen (ohne item) und Bearbeiten (mit item) einer
 // Bewerbung. Nach dem Anlegen ist das Formular wieder leer.
-export default function ApplicationForm({ item = null, onSaved, onCancel, tagOptions = [] }) {
+export default function ApplicationForm({ item = null, onSaved, onCancel, onLeave, tagOptions = [] }) {
   const isEdit = Boolean(item)
   const statusOptions = useStatusOptions()
   const fieldOptions = useApplicationFieldOptions()
-  const [form, setForm] = useState(() => applicationFormValues(item))
+  // Neuanlage: ein gemerkter Entwurf wird wiederhergestellt (nur im Arbeitsspeicher).
+  const [restored, setRestored] = useState(() => !item && getApplicationDraft() !== null)
+  const [form, setForm] = useState(() => (!item && getApplicationDraft()) || applicationFormValues(item))
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   // Bewerbung steht schon in einem Nachweis und ihr Datum wurde geändert (F3):
@@ -25,6 +30,17 @@ export default function ApplicationForm({ item = null, onSaved, onCancel, tagOpt
   const proofs = item?.proof_submissions || []
   const dateChangedInProof = isEdit && proofs.length > 0 && (form.applied_at || '') !== (item.applied_at || '')
   const { changed } = useDataActions()
+  // Entwurf nur im Arbeitsspeicher mitführen (nur Neuanlage).
+  useEffect(() => { if (!isEdit) saveApplicationDraft(form, applicationFormValues(null)) }, [form, isEdit])
+  function discardDraft() {
+    clearApplicationDraft()
+    setForm(applicationFormValues(null))
+    setRestored(false)
+  }
+  // Dubletten-Hinweis (F6): nur beim Anlegen, blockiert das Speichern nicht.
+  const existing = useResource('applications').data
+  const openDetail = useOpenDetail()
+  const duplicates = isEdit ? [] : findDuplicateApplications(existing, form.company, form.role)
   // IDs wie bisher: "new-app-…" beim Anlegen, "edit-app-<id>-…" beim Bearbeiten.
   const idPrefix = isEdit ? `edit-app-${item.id}` : 'new-app'
   const fid = (name) => `${idPrefix}-${name}`
@@ -54,6 +70,8 @@ export default function ApplicationForm({ item = null, onSaved, onCancel, tagOpt
         await window.api.updateApplication(payload)
       } else {
         await window.api.createApplication(payload)
+        clearApplicationDraft()
+        setRestored(false)
         setForm(applicationFormValues(null))
       }
       changed('application')
@@ -73,6 +91,12 @@ export default function ApplicationForm({ item = null, onSaved, onCancel, tagOpt
           {isEdit ? 'Felder aktualisieren und Änderungen speichern.' : 'Gib Details ein, um eine Bewerbung hinzuzufügen.'}
         </p>
       </div>
+      {restored && (
+        <p className="notice notice-info" role="status">
+          Entwurf wiederhergestellt.{' '}
+          <button type="button" className="link link-button" onClick={discardDraft}>Verwerfen</button>
+        </p>
+      )}
       <div className="form-grid">
         <div className="form-row">
           <label htmlFor={fid('company')}>Unternehmen*:</label>
@@ -106,6 +130,17 @@ export default function ApplicationForm({ item = null, onSaved, onCancel, tagOpt
         <TagField id={fid('tags')} value={form.tags} onChange={onChange} options={tagOptions} />
         <ApplicationExtraFields form={form} onChange={onChange} options={fieldOptions} idPrefix={idPrefix} showArchived={isEdit} />
       </div>
+      {duplicates.length > 0 && (
+        <p className="notice notice-warning" role="status">
+          Bei {duplicates[0].company_name || form.company.trim()} gibt es schon {duplicates.length === 1 ? 'eine Bewerbung' : `${duplicates.length} Bewerbungen`}
+          {duplicates[0].role ? ` als ${duplicates[0].role}` : ' (ohne Stelle)'}
+          {duplicates[0].applied_at ? ` (beworben am ${formatDay(duplicates[0].applied_at)})` : ' (noch nicht beworben)'}.{' '}
+          <button type="button" className="link link-button" onClick={() => { openDetail(duplicates[0].id); const leave = onLeave || onCancel; leave && leave() }}>
+            Zur Bewerbung
+          </button>
+          {' '}Speichern ist trotzdem möglich.
+        </p>
+      )}
       {dateChangedInProof && (
         <p className="notice notice-warning" role="alert">
           Diese Bewerbung steht schon im Nachweis vom {formatDay(proofs[0].day)}
