@@ -20,6 +20,7 @@ const { annotateNoResponseSuggestions } = require("../src/statusWorkflow");
 const { collectReminders, groupReminders, dueForNotification, notificationContent, buildIcs, icsFileName } = require("../src/reminders");
 const { applyReminderAction } = require("../src/reminderActions");
 const { createBackup, backupFileName, writeBackupFile, readBackupFile, restoreBackup } = require("../src/backup");
+const autoBackup = require("../src/autoBackup");
 const { decodeCsvBuffer, buildImportPreview, importApplications, MAX_CSV_BYTES } = require("../src/csvImport");
 const { APP_ID } = require("../src/appId");
 const crypto = require("node:crypto");
@@ -32,6 +33,37 @@ let documentsDir = null;
 const REMINDER_CHECK_MS = 60 * 60 * 1000;
 // Bereits gemeldete Erinnerungen dieser Sitzung (Schlüssel aus reminders.js).
 const notifiedReminderKeys = new Set();
+
+// Automatische Sicherung (F4): beim Start und danach stündlich prüfen, ob sie
+// fällig ist (deckt auch den Tageswechsel bei laufender App ab).
+const AUTO_BACKUP_CHECK_MS = 60 * 60 * 1000;
+let autoBackupErrorNotified = false;
+
+function runAutoBackupIfDue(win) {
+  if (!dbHandle || !documentsDir) return;
+  try {
+    const userData = app.getPath("userData");
+    const res = autoBackup.runIfDue({ db: dbHandle, documentsDir, userDataDir: userData, config: autoBackup.loadConfig(userData) });
+    if (!res) return;
+    if (res.ok) {
+      autoBackupErrorNotified = false;
+    } else if (!autoBackupErrorNotified && Notification.isSupported()) {
+      // Pro Sitzung nur einmal melden; die Datensicherung-Seite zeigt den Fehler dauerhaft.
+      autoBackupErrorNotified = true;
+      const n = new Notification({ title: `${PRODUCT_NAME}: Automatische Sicherung fehlgeschlagen`, body: res.error });
+      n.on("click", () => {
+        if (win && !win.isDestroyed()) {
+          if (win.isMinimized()) win.restore();
+          win.show();
+          win.focus();
+        }
+      });
+      n.show();
+    }
+  } catch (err) {
+    console.error("Automatische Sicherung:", err && err.message ? err.message : err);
+  }
+}
 
 function currentReminders() {
   if (!dbHandle) return [];
@@ -581,6 +613,45 @@ app.whenReady().then(() => {
     return { ok: true, ...restoreBackup(dbHandle, documentsDir, parsed) };
   });
 
+  // Automatische Sicherung in einen eigenen Ordner (F4). Der Renderer schickt
+  // nie einen Pfad: der Ordner wird im Dialog des Main-Prozesses gewählt.
+  ipcMain.handle("get-auto-backup", async () => {
+    return autoBackup.describeAutoBackup(autoBackup.loadConfig(app.getPath("userData")));
+  });
+
+  ipcMain.handle("update-auto-backup", async (_evt, patch) => {
+    const userData = app.getPath("userData");
+    const next = autoBackup.applySettingsPatch(autoBackup.loadConfig(userData), patch);
+    if (next.enabled) autoBackup.checkFolder(next.folder);
+    autoBackup.saveConfig(userData, next);
+    return autoBackup.describeAutoBackup(next);
+  });
+
+  ipcMain.handle("choose-auto-backup-folder", async (evt) => {
+    const userData = app.getPath("userData");
+    const current = autoBackup.loadConfig(userData);
+    const win = BrowserWindow.fromWebContents(evt.sender);
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+      title: "Zielordner für automatische Sicherungen",
+      defaultPath: current.folder || app.getPath("documents"),
+      properties: ["openDirectory", "createDirectory"],
+    });
+    if (canceled || !filePaths || !filePaths.length) return { ok: false, reason: "canceled" };
+    autoBackup.checkFolder(filePaths[0]);
+    autoBackupErrorNotified = false;
+    autoBackup.saveConfig(userData, { ...current, folder: path.resolve(filePaths[0]), lastError: null });
+    return { ok: true, ...autoBackup.describeAutoBackup(autoBackup.loadConfig(userData)) };
+  });
+
+  ipcMain.handle("run-auto-backup", async () => {
+    if (!dbHandle || !documentsDir) throw new Error("Datenbank nicht initialisiert");
+    const userData = app.getPath("userData");
+    const config = autoBackup.loadConfig(userData);
+    if (!config.folder) throw new Error("Bitte zuerst einen Zielordner wählen.");
+    const res = autoBackup.performAutoBackup({ db: dbHandle, documentsDir, userDataDir: userData, config });
+    return { ok: res.ok, error: res.error || null, ...autoBackup.describeAutoBackup(res.config) };
+  });
+
   ipcMain.handle("cancel-pending-import", async () => {
     pending.restore = null;
     pending.csv = null;
@@ -644,6 +715,9 @@ app.whenReady().then(() => {
   // Erinnerungen nach dem Laden des Fensters und danach stündlich. Der Timer
   // hält die App nicht am Leben (unref).
   mainWindow.webContents.once("did-finish-load", () => notifyReminders(mainWindow));
+  mainWindow.webContents.once("did-finish-load", () => runAutoBackupIfDue(mainWindow));
+  const autoBackupTimer = setInterval(() => runAutoBackupIfDue(mainWindow), AUTO_BACKUP_CHECK_MS);
+  if (typeof autoBackupTimer.unref === "function") autoBackupTimer.unref();
   const reminderTimer = setInterval(() => notifyReminders(mainWindow), REMINDER_CHECK_MS);
   if (typeof reminderTimer.unref === "function") reminderTimer.unref();
 

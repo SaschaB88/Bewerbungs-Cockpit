@@ -179,6 +179,19 @@ contextBridge.exposeInMainWorld("api", {
   importCsv: async (token) => {
     return await ipcRenderer.invoke("import-csv", token);
   },
+  // Automatische Sicherung in einen eigenen Ordner (Review 2, F4)
+  getAutoBackup: async () => {
+    return await ipcRenderer.invoke("get-auto-backup");
+  },
+  updateAutoBackup: async (patch) => {
+    return await ipcRenderer.invoke("update-auto-backup", patch);
+  },
+  chooseAutoBackupFolder: async () => {
+    return await ipcRenderer.invoke("choose-auto-backup-folder");
+  },
+  runAutoBackup: async () => {
+    return await ipcRenderer.invoke("run-auto-backup");
+  },
   cancelPendingImport: async () => {
     return await ipcRenderer.invoke("cancel-pending-import");
   },
