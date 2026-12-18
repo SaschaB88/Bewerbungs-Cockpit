@@ -158,6 +158,7 @@ test("Optionen für die Oberfläche enthalten Schlüssel und Bezeichnungen", () 
   const opts = getApplicationFieldOptions();
   assert.ok(opts.channels.some(o => o.value === "online_portal" && o.label === "Online-Portal"));
   assert.ok(opts.sources.includes("Jobbörse der BA"));
+  assert.ok(opts.sources.includes("Zeitung"));
   assert.ok(opts.employmentTypes.some(o => o.value === "apprenticeship"));
   assert.ok(opts.results.length > 0);
   // Änderungen an der Kopie wirken nicht auf die Originale.

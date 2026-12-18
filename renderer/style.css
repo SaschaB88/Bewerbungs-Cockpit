@@ -139,7 +139,13 @@ select option { color: #e6e9ef; background-color: #1a2031; }
 label { color: var(--muted); font-size: 13px; }
 
 .table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-.table th, .table td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; }
+.table th, .table td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+/* Falls eine Tabelle doch breiter wird als der Inhalt: nur sie scrollt, nicht die ganze Seite. */
+.table-wrap { overflow-x: auto; max-width: 100%; }
+/* Aktionen in Tabellen: kompakt und umbrechend, damit die Tabelle bei der Standardfenstergröße nicht über den Rand läuft. */
+.table td .actions { margin-top: 0; gap: 6px; flex-wrap: wrap; }
+.table td .actions .btn { padding: 5px 10px; font-size: 13px; }
+.table th, .table td { vertical-align: top; }
 .table th { background: rgba(255,255,255,0.04); color: var(--muted); font-weight: 600; }
 
 .panel {
@@ -197,14 +203,14 @@ button, input, select, textarea, a { pointer-events: auto; }
 .status-on_hold { background: rgba(247,185,85,0.18); border-color: rgba(247,185,85,0.35); color: #ffe6c7; }
 /* Schnelländerung in der Tabelle: Badge als Auswahlfeld */
 .status-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.status-select { appearance: auto; cursor: pointer; font: inherit; font-size: 12px; max-width: 190px; }
+.status-select { appearance: auto; cursor: pointer; font: inherit; font-size: 12px; min-width: 112px; max-width: 190px; }
 .status-select:disabled { opacity: 0.6; cursor: progress; }
 .status-select option { background: var(--bg-2); color: var(--text); font-style: normal; }
 .btn-hint { padding: 2px 8px; font-size: 11px; border-style: dashed; }
 
 .link { color: var(--accent); text-decoration: none; }
 .link:hover { text-decoration: underline; }
-.layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 20px; align-items: start; position: relative; }
+.layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 18px; align-items: start; position: relative; }
 .sidebar {
   border: 1px solid var(--border);
   border-radius: 14px;

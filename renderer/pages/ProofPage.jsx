@@ -157,6 +157,7 @@ export default function ProofPage({ onOpenSettings }) {
         {history.length === 0 ? (
           <p>Noch kein Nachweis erstellt.</p>
         ) : (
+          <div className="table-wrap">
           <table className="table">
             <thead>
               <tr><th>Erstellt am</th><th>Zeitraum</th><th>Format</th><th>Bewerbungen</th></tr>
@@ -172,6 +173,7 @@ export default function ProofPage({ onOpenSettings }) {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
 
@@ -184,6 +186,7 @@ export default function ProofPage({ onOpenSettings }) {
           {rows.length === 0 ? (
             <p>Keine Bewerbungen im gewählten Zeitraum.</p>
           ) : (
+            <div className="table-wrap">
             <table className="table">
               <thead>
                 <tr>
@@ -217,6 +220,7 @@ export default function ProofPage({ onOpenSettings }) {
                 })}
               </tbody>
             </table>
+            </div>
           )}
         </div>
       )}

@@ -56,6 +56,7 @@ export default function ContactsPage() {
           </EmptyState>
         ) : (
           <div className="panel">
+            <div className="table-wrap">
             <table className="table">
               <thead>
                 <tr>
@@ -102,6 +103,7 @@ export default function ContactsPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         )
       )}

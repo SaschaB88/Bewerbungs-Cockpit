@@ -202,6 +202,7 @@ export default function ApplicationsPage({ onBack, searchRequest = 0 }) {
                 <button type="button" className="btn" onClick={() => setFilters({ ...DEFAULT_FILTERS })}>Filter zurücksetzen</button>
               </EmptyState>
             ) : (
+            <div className="table-wrap">
             <table className="table">
               <thead>
                 <tr>
@@ -215,9 +216,8 @@ export default function ApplicationsPage({ onBack, searchRequest = 0 }) {
                     />
                   </th>
                   {sortHeader('company', 'Unternehmen')}
-                  {sortHeader('role', 'Rolle')}
+                  {sortHeader('role', 'Rolle / Link')}
                   {sortHeader('status', 'Status')}
-                  <th>URL</th>
                   {sortHeader('applied_at', 'Beworben am')}
                   {sortHeader('created_at', 'Erstellt')}
                   <th>Aktionen</th>
@@ -262,11 +262,11 @@ export default function ApplicationsPage({ onBack, searchRequest = 0 }) {
                           </div>
                         )}
                       </td>
-                      <td>{a.role || ''}</td>
-                      <td><StatusQuickSelect app={a} options={statusOptions} disabled={editItem?.id === a.id} /></td>
                       <td>
-                        {a.url ? <a className="link" href={a.url} target="_blank" rel="noreferrer">Link</a> : ''}
+                        {a.role || ''}
+                        {a.url && <div><a className="link" href={a.url} target="_blank" rel="noreferrer" aria-label={`Anzeige zu ${applicationLabel(a)} öffnen`}>Link</a></div>}
                       </td>
+                      <td><StatusQuickSelect app={a} options={statusOptions} disabled={editItem?.id === a.id} /></td>
                       <td><DateText value={a.applied_at} /></td>
                       <td><DateText value={a.created_at} primary="relative" /></td>
                       <td>
@@ -291,6 +291,7 @@ export default function ApplicationsPage({ onBack, searchRequest = 0 }) {
                 })}
               </tbody>
             </table>
+            </div>
             )}
           </div>
         )

@@ -14,12 +14,16 @@ const CHANNEL_OPTIONS = Object.freeze([
   { value: "phone", label: "Telefonisch" },
 ]);
 
-// Fundstelle ist Freitext; diese Werte schlägt das Formular vor.
+// Fundstelle ist Freitext; diese Werte bietet das Formular zur Auswahl an.
+// Dahinter steht im Formular immer "Sonstiges" mit freiem Textfeld (Zeitungen,
+// andere Portale, Aushänge ...). Gespeichert wird der Text selbst, nicht ein
+// Schlüssel; ältere Daten und CSV-Importe bleiben deshalb unverändert gültig.
 const SOURCE_SUGGESTIONS = Object.freeze([
   "Jobbörse der BA",
   "StepStone",
   "Indeed",
   "LinkedIn",
+  "Zeitung",
   "Empfehlung",
   "Initiativ",
 ]);
