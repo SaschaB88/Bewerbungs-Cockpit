@@ -34,6 +34,7 @@
     "vitest": "^5.1.1"
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "react": "^19.1.1",
     "react-dom": "^19.1.1"
   },
@@ -55,18 +56,25 @@
       "target": [
         "nsis",
         "zip"
-      ]
+      ],
+      "artifactName": "Bewerbungs-Cockpit-Portable-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "SaschaB88",
+        "repo": "Bewerbungsnachweise"
+      }
+    ],
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Bewerbungs-Cockpit-Setup-${version}.${ext}"
     },
     "mac": {
       "target": [
         "dmg",
-        "zip"
-      ]
-    },
-    "linux": {
-      "target": [
-        "AppImage",
-        "deb",
         "zip"
       ]
     }

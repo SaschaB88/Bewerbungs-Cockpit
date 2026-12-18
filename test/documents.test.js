@@ -259,7 +259,7 @@ test("removeDocument löscht Eintrag und Datei, leerer Ordner verschwindet", t =
   assert.deepStrictEqual(removeDocument(db, root, doc.id), { changes: 0 });
 });
 
-test("Löschen einer Bewerbung entfernt ihre Dokumente samt Ordner, andere bleiben", t => {
+test("Löschen einer Bewerbung verschiebt ihre Dokumente in den Papierkorb, Dateien bleiben bis zum endgültigen Löschen", t => {
   const { db, root, source } = setup(t);
   const a = createApplication(db, { company: "Acme" });
   const b = createApplication(db, { company: "Beta" });
@@ -267,11 +267,11 @@ test("Löschen einer Bewerbung entfernt ihre Dokumente samt Ordner, andere bleib
   const keep = attachDocuments(db, root, { applicationId: b.id, kind: "cv" }, [source("CV-b.pdf")]).added[0];
   const impact = getApplicationDeleteImpact(db, a.id);
   assert.strictEqual(impact.documents, 2);
-  assert.match(describeApplicationDeleteImpact(impact), /2 Dokumente samt Dateien/);
+  assert.match(describeApplicationDeleteImpact(impact), /2 Dokumente.*Papierkorb/);
   const res = removeApplication(db, root, a.id);
   assert.strictEqual(res.changes, 1);
   assert.strictEqual(res.documents, 2);
-  assert.ok(!fs.existsSync(path.join(root, String(a.id))));
+  assert.ok(fs.existsSync(path.join(root, String(a.id))), "Dateien bleiben für das Wiederherstellen liegen");
   assert.deepStrictEqual(db.state.documents.map(d => d.id), [keep.id]);
   assert.ok(fs.existsSync(documentFilePath(db, root, keep.id)));
 });

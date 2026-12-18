@@ -3,7 +3,7 @@
 // Datensicherung (Review: Backup, Import und Export).
 //
 // Eine Sicherung ist eine einzige JSON-Datei mit dem kompletten Datenbestand
-// und allen Dokumenten (Base64, mit SHA-256-Prüfsumme). Die automatischen
+// (auch dem Papierkorb) und allen Dokumenten, auch denen gelöschter Bewerbungen (Base64, mit SHA-256-Prüfsumme). Die automatischen
 // .bak-Kopien neben apptracker.json enthalten nur die Daten, nicht die
 // Dokumente; diese Datei ist die vollständige Sicherung zum Mitnehmen.
 //
@@ -31,6 +31,12 @@ function sha256(buffer) {
   return crypto.createHash("sha256").update(buffer).digest("hex");
 }
 
+// Dokumente der Bewerbungen und der Bewerbungen im Papierkorb (F8): beide
+// gehören mit ihren Dateien in die Sicherung.
+function allDocuments(state) {
+  return [...state.documents, ...state.trash.flatMap(entry => entry.documents)];
+}
+
 function countsOf(state) {
   return {
     applications: state.applications.length,
@@ -38,6 +44,7 @@ function countsOf(state) {
     contacts: state.contacts.length,
     activities: state.activities.length,
     documents: state.documents.length,
+    trash: state.trash.length,
   };
 }
 
@@ -47,7 +54,7 @@ function createBackup(db, documentsDir, now = new Date()) {
   const data = exportState(db);
   const files = [];
   const missingDocuments = [];
-  for (const doc of data.documents) {
+  for (const doc of allDocuments(data)) {
     try {
       const full = existingDocumentPath(documentsDir, doc.application_id, doc.stored_name);
       if (!full) {
@@ -136,7 +143,7 @@ function parseBackup(text) {
   }
 
   const state = stateFromObject(rawData);
-  const docsById = new Map(state.documents.map(doc => [doc.id, doc]));
+  const docsById = new Map(allDocuments(state).map(doc => [doc.id, doc]));
   const files = [];
   const seen = new Set();
   for (const entry of rawFiles) {
@@ -167,7 +174,7 @@ function parseBackup(text) {
       schemaVersion: SCHEMA_VERSION,
       counts: countsOf(state),
       files: files.length,
-      documentsWithoutFile: state.documents.length - files.length,
+      documentsWithoutFile: allDocuments(state).length - files.length,
     },
   };
 }

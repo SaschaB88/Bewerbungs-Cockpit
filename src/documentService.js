@@ -12,7 +12,7 @@ const {
   removeApplicationDir,
   inspectSourceFile,
 } = require("./documentStore");
-const { addDocument, getDocument, deleteDocument, deleteApplication } = require("./db");
+const { addDocument, getDocument, deleteDocument, deleteApplication, removeTrashEntry, emptyTrash, purgeExpiredTrash } = require("./db");
 
 // Kopiert die gewählten Dateien in die Ablage und legt je Datei einen
 // Eintrag an. Fehler einzelner Dateien brechen die übrigen nicht ab.
@@ -63,16 +63,50 @@ function removeDocument(db, root, id) {
   return { changes: 1, fileRemoved };
 }
 
-// Löscht die Bewerbung und danach ihren Dokumentordner.
+// Löscht die Bewerbung in den Papierkorb (F8). Die Dokumente bleiben
+// unberührt, damit sich die Bewerbung wiederherstellen lässt. Abgelaufene
+// Einträge räumt der Aufruf gleich mit auf.
 function removeApplication(db, root, id) {
   const res = deleteApplication(db, id);
   if (!res.changes) return res;
-  try {
-    removeApplicationDir(root, id);
-  } catch (err) {
-    return { ...res, fileError: err && err.message ? err.message : String(err) };
+  const purge = purgeTrash(db, root);
+  return purge.fileError ? { ...res, fileError: purge.fileError } : res;
+}
+
+// Löscht die Dokumentordner der entfernten Papierkorb-Einträge. Ein Fehler
+// bei einem Ordner stoppt die übrigen nicht; der erste wird gemeldet.
+function removeTrashFiles(root, entries) {
+  let fileError = null;
+  for (const entry of entries) {
+    try {
+      removeApplicationDir(root, entry.application.id);
+    } catch (err) {
+      if (!fileError) fileError = err && err.message ? err.message : String(err);
+    }
   }
-  return res;
+  return fileError;
+}
+
+// Entfernt Einträge, die länger als 30 Tage im Papierkorb liegen, samt Dateien.
+function purgeTrash(db, root) {
+  const removed = purgeExpiredTrash(db);
+  const fileError = removeTrashFiles(root, removed);
+  return { removed: removed.length, ...(fileError ? { fileError } : {}) };
+}
+
+// Entfernt einen Papierkorb-Eintrag endgültig samt Dokumentordner.
+function deleteFromTrash(db, root, id) {
+  const entry = removeTrashEntry(db, id);
+  if (!entry) return { changes: 0 };
+  const fileError = removeTrashFiles(root, [entry]);
+  return { changes: 1, ...(fileError ? { fileError } : {}) };
+}
+
+// Leert den Papierkorb samt Dokumentordnern.
+function clearTrash(db, root) {
+  const removed = emptyTrash(db);
+  const fileError = removeTrashFiles(root, removed);
+  return { changes: removed.length, ...(fileError ? { fileError } : {}) };
 }
 
 // Ergänzt je Dokument, ob die Datei vorhanden ist (z. B. nach dem
@@ -95,5 +129,8 @@ module.exports = {
   documentFilePath,
   removeDocument,
   removeApplication,
+  purgeTrash,
+  deleteFromTrash,
+  clearTrash,
   withFileStatus,
 };

@@ -66,3 +66,17 @@ test("Renderer: leere Listen bieten eine Aktion an", () => {
     assert.ok(!src.includes(old), `alter Leertext "${old}"`);
   }
 });
+
+test("createToast: Aktion (Rückgängig) und eigene Dauer", async () => {
+  const { createToast, TOAST_DURATION_MS } = await load();
+  const plain = createToast("x");
+  assert.strictEqual(plain.action, null);
+  const onClick = () => {};
+  const undo = createToast("Gelöscht", "info", { duration: 10000, action: { label: "Rückgängig", onClick } });
+  assert.strictEqual(undo.duration, 10000);
+  assert.deepStrictEqual(undo.action, { label: "Rückgängig", onClick });
+  // Unvollständige Aktion oder ungültige Dauer werden ignoriert.
+  const bad = createToast("y", "success", { duration: -5, action: { label: "Nur Text" } });
+  assert.strictEqual(bad.action, null);
+  assert.strictEqual(bad.duration, TOAST_DURATION_MS.success);
+});

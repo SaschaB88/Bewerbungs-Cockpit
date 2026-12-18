@@ -24,6 +24,7 @@ function countsText(c) {
     plural(c.contacts, 'Kontakt', 'Kontakte'),
     plural(c.activities, 'Aktivität', 'Aktivitäten'),
     plural(c.documents, 'Dokument', 'Dokumente'),
+    ...(c.trash > 0 ? [`${plural(c.trash, 'Bewerbung', 'Bewerbungen')} im Papierkorb`] : []),
   ].join(', ')
 }
 

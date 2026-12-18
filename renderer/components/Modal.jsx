@@ -18,7 +18,8 @@ export function restoreFocus(el) {
 // Formulare (role="dialog") merken Eingaben (B1-4): Esc fragt dann nach, ob die
 // Änderungen verworfen werden sollen, und ein Klick neben den Dialog schließt
 // ihn nicht. Bestätigungsdialoge (alertdialog) schließen weiterhin sofort.
-export default function Modal({ label, onClose, children, wide = false, role = 'dialog', initiallyDirty = false }) {
+// discardGuard=false: Eingaben im Dialog gelten als sofort wirksam (z. B. Schalter), Esc schließt ohne Rückfrage.
+export default function Modal({ label, onClose, children, wide = false, role = 'dialog', initiallyDirty = false, discardGuard = true }) {
   const ref = React.useRef(null)
   const onCloseRef = React.useRef(onClose)
   onCloseRef.current = onClose
@@ -41,7 +42,7 @@ export default function Modal({ label, onClose, children, wide = false, role = '
       e.preventDefault()
       e.stopPropagation()
       if (askDiscard) keepEditing()
-      else if (dirty && role !== 'alertdialog') setAskDiscard(true)
+      else if (dirty && discardGuard && role !== 'alertdialog') setAskDiscard(true)
       else onCloseRef.current()
       return
     }

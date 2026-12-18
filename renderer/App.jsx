@@ -7,6 +7,8 @@ import { duplicateApplicationFormValues } from './forms/applicationFormState.js'
 import ToastRegion from './components/ToastRegion.jsx'
 import ThemeSwitcher from './components/ThemeSwitcher.jsx'
 import NewApplicationModal from './components/NewApplicationModal.jsx'
+import FirstRunSetup from './components/FirstRunSetup.jsx'
+import UpdateNotice from './components/UpdateNotice.jsx'
 import ApplicationDetailPanel from './components/ApplicationDetailPanel.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
 import ApplicationsPage from './pages/ApplicationsPage.jsx'
@@ -14,6 +16,7 @@ import CompaniesPage from './pages/CompaniesPage.jsx'
 import ContactsPage from './pages/ContactsPage.jsx'
 import ActivitiesPage from './pages/ActivitiesPage.jsx'
 import ProofPage from './pages/ProofPage.jsx'
+import TrashPage from './pages/TrashPage.jsx'
 import DataPage from './pages/DataPage.jsx'
 import SettingsPage from './pages/SettingsPage.jsx'
 
@@ -34,13 +37,14 @@ function AppShell() {
   // Zähler: jede Erhöhung setzt den Fokus in die Suche der Bewerbungsliste.
   const [searchRequest, setSearchRequest] = useState(0)
   const [toasts, dispatchToast] = React.useReducer(toastReducer, [])
-  const showToast = React.useCallback((message, kind = 'success') => {
-    const toast = createToast(message, kind)
+  // showToast(text, kind?, { action: { label, onClick }, duration }?)
+  const showToast = React.useCallback((message, kind = 'success', options) => {
+    const toast = createToast(message, kind, options)
     dispatchToast({ type: 'add', toast })
     setTimeout(() => dispatchToast({ type: 'remove', id: toast.id }), toast.duration)
   }, [])
   const dismissToast = React.useCallback((id) => dispatchToast({ type: 'remove', id }), [])
-  const [page, setPage] = useState('dashboard') // 'dashboard' | 'applications' | 'companies' | 'contacts' | 'actions' (Aktivitäten) | 'proof' | 'data' (Datensicherung) | 'settings'
+  const [page, setPage] = useState('dashboard') // 'dashboard' | 'applications' | 'companies' | 'contacts' | 'actions' (Aktivitäten) | 'proof' | 'trash' (Papierkorb) | 'data' (Datensicherung) | 'settings'
   // Bewerbung, deren Detailseite gerade offen ist (Review Punkt 12).
   const [detailId, setDetailId] = useState(null)
   const closeDetail = React.useCallback(() => setDetailId(null), [])
@@ -96,6 +100,7 @@ function AppShell() {
             <button className={`nav-item ${page==='contacts'?'active':''}`} aria-current={page==='contacts' ? 'page' : undefined} onClick={()=>setPage('contacts')}>Kontakte</button>
             <button className={`nav-item ${page==='actions'?'active':''}`} aria-current={page==='actions' ? 'page' : undefined} onClick={()=>setPage('actions')}>Aktivitäten</button>
             <button className={`nav-item ${page==='proof'?'active':''}`} aria-current={page==='proof' ? 'page' : undefined} onClick={()=>setPage('proof')}>Nachweis</button>
+            <button className={`nav-item ${page==='trash'?'active':''}`} aria-current={page==='trash' ? 'page' : undefined} onClick={()=>setPage('trash')}>Papierkorb</button>
             <button className={`nav-item ${page==='data'?'active':''}`} aria-current={page==='data' ? 'page' : undefined} onClick={()=>setPage('data')}>Datensicherung</button>
             <button className={`nav-item ${page==='settings'?'active':''}`} aria-current={page==='settings' ? 'page' : undefined} onClick={()=>setPage('settings')}>Einstellungen</button>
           </nav>
@@ -120,6 +125,9 @@ function AppShell() {
           {page === 'proof' && (
             <ProofPage onOpenSettings={() => setPage('settings')} />
           )}
+          {page === 'trash' && (
+            <TrashPage toast={showToast} />
+          )}
           {page === 'data' && (
             <DataPage toast={showToast} onOpenSettings={() => setPage('settings')} />
           )}
@@ -141,6 +149,8 @@ function AppShell() {
           }}
         />
       )}
+      <FirstRunSetup toast={showToast} onOpenSettings={() => { setDetailId(null); setPage('settings') }} />
+      <UpdateNotice toast={showToast} />
       <ToastRegion toasts={toasts} onDismiss={dismissToast} />
     </div>
     </DetailContext.Provider>

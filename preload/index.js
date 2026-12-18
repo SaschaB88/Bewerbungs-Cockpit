@@ -92,8 +92,25 @@ contextBridge.exposeInMainWorld("api", {
   deleteApplication: async (id) => {
     return await ipcRenderer.invoke("delete-application", id);
   },
+  // Papierkorb (F8)
+  listTrash: async () => {
+    return await ipcRenderer.invoke("list-trash");
+  },
+  restoreApplication: async (id) => {
+    return await ipcRenderer.invoke("restore-application", id);
+  },
+  deleteTrashEntry: async (id) => {
+    return await ipcRenderer.invoke("delete-trash-entry", id);
+  },
+  emptyTrash: async () => {
+    return await ipcRenderer.invoke("empty-trash");
+  },
   updateApplication: async (payload) => {
     return await ipcRenderer.invoke("update-application", payload);
+  },
+  // Sammelaktion für mehrere Bewerbungen (F9): { ids, change }.
+  bulkUpdateApplications: async (payload) => {
+    return await ipcRenderer.invoke("bulk-update-applications", payload);
   },
   // Datum eines Statushistorie-Eintrags korrigieren: { id, index, at }.
   updateStatusHistoryEntry: async (payload) => {
@@ -191,6 +208,38 @@ contextBridge.exposeInMainWorld("api", {
   },
   runAutoBackup: async () => {
     return await ipcRenderer.invoke("run-auto-backup");
+  },
+  // Autostart und Tray, gerätebezogen (Review 2, F10)
+  getDeviceSettings: async () => {
+    return await ipcRenderer.invoke("get-device-settings");
+  },
+  updateDeviceSettings: async (patch) => {
+    return await ipcRenderer.invoke("update-device-settings", patch);
+  },
+  // Automatische Updates (Review 2, F14)
+  getUpdateState: async () => {
+    return await ipcRenderer.invoke("get-update-state");
+  },
+  checkForUpdates: async () => {
+    return await ipcRenderer.invoke("check-for-updates");
+  },
+  installUpdate: async () => {
+    return await ipcRenderer.invoke("install-update");
+  },
+  onUpdateState: (callback) => {
+    const listener = (_evt, state) => callback(state);
+    ipcRenderer.on("update-state", listener);
+    return () => ipcRenderer.removeListener("update-state", listener);
+  },
+  // Sichtbarkeit des Fensters (Start im Hintergrund, F10): document.visibilityState
+  // meldet bei einem versteckten Electron-Fenster weiter "visible".
+  isWindowVisible: async () => {
+    return await ipcRenderer.invoke("is-window-visible");
+  },
+  onWindowShown: (callback) => {
+    const listener = () => callback();
+    ipcRenderer.on("window-shown", listener);
+    return () => ipcRenderer.removeListener("window-shown", listener);
   },
   cancelPendingImport: async () => {
     return await ipcRenderer.invoke("cancel-pending-import");

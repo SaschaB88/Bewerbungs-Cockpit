@@ -3,7 +3,7 @@
 // Main process for Electron. This file is used when running via Electron.
 // It won't run in our tests or fallback path.
 
-const { app, BrowserWindow, ipcMain, dialog, shell, Notification } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog, shell, Notification, Tray, Menu, nativeImage } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
 const { dashboardData, renderDashboard, PRODUCT_NAME } = require("../src/dashboard");
@@ -13,16 +13,19 @@ const { computeMonthlyGoal, monthlyGoalText } = require("../src/monthlyGoal");
 const { computeDashboardStats, dashboardStatsView } = require("../src/dashboardStats");
 const { proofMonthStatus, compareWithLastSubmission } = require("../src/proofHistory");
 const { buildProofReport, renderProofCsv, renderProofHtml, proofFileName, PDF_FOOTER_TEMPLATE } = require("../src/proofExport");
-const { openDatabase, getStats, seedSampleData, createApplication, listApplications, getApplicationDeleteImpact, recordProofSubmission, listProofSubmissions, updateApplication, updateStatusHistoryEntry, listContacts, createContact, updateContact, deleteContact, linkContactToApplication, unlinkContactFromApplication, listCompanies, createCompany, updateCompany, deleteCompany, listActivities, createActivity, updateActivity, deleteActivity, getApplicationFull, listTags, getStatusOptions, getActivityTypeOptions, getApplicationFieldOptions, getSettings, updateSettings, getDocumentKinds, updateDocument } = require("../src/db");
+const { openDatabase, getStats, seedSampleData, createApplication, listApplications, getApplicationDeleteImpact, recordProofSubmission, listProofSubmissions, updateApplication, bulkUpdateApplications, updateStatusHistoryEntry, listContacts, createContact, updateContact, deleteContact, linkContactToApplication, unlinkContactFromApplication, listCompanies, createCompany, updateCompany, deleteCompany, listActivities, createActivity, updateActivity, deleteActivity, getApplicationFull, listTags, getStatusOptions, getActivityTypeOptions, getApplicationFieldOptions, getSettings, updateSettings, getDocumentKinds, updateDocument, listTrash, restoreApplication, TRASH_RETENTION_DAYS } = require("../src/db");
 const { documentsRoot, ALLOWED_EXTENSIONS } = require("../src/documentStore");
-const { attachDocuments, documentFilePath, removeDocument, removeApplication, withFileStatus } = require("../src/documentService");
+const { attachDocuments, documentFilePath, removeDocument, removeApplication, purgeTrash, deleteFromTrash, clearTrash, withFileStatus } = require("../src/documentService");
 const { annotateNoResponseSuggestions } = require("../src/statusWorkflow");
 const { collectReminders, groupReminders, dueForNotification, notificationContent, buildIcs, icsFileName } = require("../src/reminders");
 const { applyReminderAction } = require("../src/reminderActions");
 const { createBackup, backupFileName, writeBackupFile, readBackupFile, restoreBackup } = require("../src/backup");
 const autoBackup = require("../src/autoBackup");
+const deviceSettings = require("../src/deviceSettings");
+const { buildTrayIconPng } = require("../src/trayIcon");
 const { decodeCsvBuffer, buildImportPreview, importApplications, MAX_CSV_BYTES } = require("../src/csvImport");
 const { APP_ID } = require("../src/appId");
+const { createUpdateManager } = require("../src/updater");
 const crypto = require("node:crypto");
 
 let dbHandle = null;
@@ -38,6 +41,77 @@ const notifiedReminderKeys = new Set();
 // fällig ist (deckt auch den Tageswechsel bei laufender App ab).
 const AUTO_BACKUP_CHECK_MS = 60 * 60 * 1000;
 let autoBackupErrorNotified = false;
+
+// Autostart und Tray (F10): gerätebezogene Einstellungen in userData.
+// isQuitting ist true, sobald die App wirklich beendet wird (Tray-Menü, Strg+Q,
+// Abmeldung); nur dann schließt das Fenster auch bei "Schließen minimiert in den Tray".
+let isQuitting = false;
+let tray = null;
+
+function loadDeviceSettings() {
+  return deviceSettings.loadConfig(app.getPath("userData"));
+}
+
+// Automatische Updates (F14). Der Manager wird in whenReady angelegt.
+let updateManager = null;
+
+// Wurde die App mit dem NSIS-Installer installiert? Dann liegt neben der exe
+// "Uninstall <Produktname>.exe". Aus dem entpackten ZIP gestartet gibt es das
+// nicht; ein Update würde dort eine zweite Kopie installieren statt die
+// vorhandene zu ersetzen, deshalb bleibt die Aktualisierung dort aus.
+function installedWithInstaller() {
+  try {
+    return fs.existsSync(path.join(path.dirname(process.execPath), `Uninstall ${PRODUCT_NAME}.exe`));
+  } catch {
+    return false;
+  }
+}
+
+function showMainWindow() {
+  const win = mainWindowRef;
+  if (!win || win.isDestroyed()) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+
+function quitApp() {
+  isQuitting = true;
+  app.quit();
+}
+
+function ensureTray() {
+  if (tray && !tray.isDestroyed()) return;
+  try {
+    tray = new Tray(nativeImage.createFromBuffer(buildTrayIconPng()));
+    tray.setToolTip(PRODUCT_NAME);
+    tray.setContextMenu(Menu.buildFromTemplate([
+      { label: `${PRODUCT_NAME} öffnen`, click: showMainWindow },
+      { type: "separator" },
+      { label: "Beenden", click: quitApp },
+    ]));
+    tray.on("click", showMainWindow);
+  } catch (err) {
+    tray = null;
+    console.error("Tray-Symbol konnte nicht angelegt werden:", err && err.message ? err.message : err);
+  }
+}
+
+function removeTrayIfUnneeded() {
+  // Ein verstecktes Fenster (Start im Hintergrund) bleibt nur über das Tray erreichbar.
+  const windowHidden = !mainWindowRef || mainWindowRef.isDestroyed() || !mainWindowRef.isVisible();
+  if (tray && !tray.isDestroyed() && !windowHidden && !deviceSettings.needsTray(loadDeviceSettings(), false)) {
+    tray.destroy();
+    tray = null;
+  }
+}
+
+// Trägt die App im Autostart ein bzw. aus. Nur in der gepackten App und nur
+// unter Windows/macOS: Im Entwicklungslauf würde sonst electron.exe eingetragen.
+function applyLoginItem(enabled) {
+  if (!app.isPackaged || !deviceSettings.autostartSupported()) return;
+  app.setLoginItemSettings(deviceSettings.loginItemSettings(enabled, process.execPath));
+}
 
 function runAutoBackupIfDue(win) {
   if (!dbHandle || !documentsDir) return;
@@ -122,22 +196,18 @@ if (!gotSingleInstanceLock) {
   app.quit();
 } else {
   app.on("second-instance", () => {
-    const win = mainWindowRef;
-    if (!win || win.isDestroyed()) return;
-    if (win.isMinimized()) win.restore();
-    win.show();
-    win.focus();
+    showMainWindow();
   });
 }
 
-function createWindow() {
+function createWindow({ hidden = false } = {}) {
   const win = new BrowserWindow({
     width: 1280,
     height: 860,
     minWidth: 1100,
     minHeight: 720,
     center: true,
-    show: true,
+    show: !hidden,
     backgroundColor: "#0f1115",
     webPreferences: {
       contextIsolation: true,
@@ -156,6 +226,16 @@ function createWindow() {
   win.on("focus", () => {
     if (!win.webContents.isDevToolsFocused()) win.webContents.focus();
   });
+
+  // "Schließen minimiert in den Tray" (F10): Das Fenster wird nur versteckt,
+  // die App läuft weiter. Echtes Beenden geht über das Tray-Menü oder Strg+Q.
+  win.on("close", (event) => {
+    if (!deviceSettings.shouldHideOnClose(loadDeviceSettings(), isQuitting)) return;
+    event.preventDefault();
+    ensureTray();
+    win.hide();
+  });
+  win.on("query-session-end", () => { isQuitting = true; });
 
   // If React build exists, load it; otherwise use fallback HTML
   const distIndex = path.resolve(__dirname, "../dist/index.html");
@@ -233,6 +313,14 @@ app.whenReady().then(() => {
     documentsDir = documentsRoot(app.getPath("userData"));
     // Beispieldaten nur in der Entwicklung; die ausgelieferte App startet leer.
     if (isDev) seedSampleData(dbHandle);
+    // Papierkorb: Einträge nach 30 Tagen endgültig entfernen (F8). Ein Fehler
+    // (z. B. schreibgeschützte Datei) darf den Start nicht verhindern.
+    try {
+      const purged = purgeTrash(dbHandle, documentsDir);
+      if (purged.fileError) console.error("Papierkorb: Dokumentordner konnte nicht gelöscht werden:", purged.fileError);
+    } catch (err) {
+      console.error("Papierkorb konnte nicht aufgeräumt werden:", err && err.message ? err.message : err);
+    }
   } catch (err) {
     // Ohne Datenbank gäbe es nur eine leere Oberfläche, die wie „keine Daten“
     // aussieht, und Eingaben gingen verloren. Darum Fehler zeigen und beenden.
@@ -368,8 +456,34 @@ app.whenReady().then(() => {
 
   ipcMain.handle("delete-application", async (_evt, id) => {
     if (!dbHandle) throw new Error("Datenbank nicht initialisiert");
-    // Entfernt auch den Dokumentordner der Bewerbung.
+    // Verschiebt die Bewerbung in den Papierkorb (F8); die Dokumente bleiben
+    // bis zum endgültigen Löschen erhalten.
     const res = removeApplication(dbHandle, documentsDir, id);
+    if (res.fileError) console.error("Dokumentordner konnte nicht gelöscht werden:", res.fileError);
+    return res;
+  });
+
+  // Papierkorb (F8): Liste, Wiederherstellen, endgültig löschen, leeren.
+  ipcMain.handle("list-trash", async () => {
+    if (!dbHandle) throw new Error("Datenbank nicht initialisiert");
+    return { retentionDays: TRASH_RETENTION_DAYS, items: listTrash(dbHandle) };
+  });
+
+  ipcMain.handle("restore-application", async (_evt, id) => {
+    if (!dbHandle) throw new Error("Datenbank nicht initialisiert");
+    return restoreApplication(dbHandle, id);
+  });
+
+  ipcMain.handle("delete-trash-entry", async (_evt, id) => {
+    if (!dbHandle || !documentsDir) throw new Error("Datenbank nicht initialisiert");
+    const res = deleteFromTrash(dbHandle, documentsDir, id);
+    if (res.fileError) console.error("Dokumentordner konnte nicht gelöscht werden:", res.fileError);
+    return res;
+  });
+
+  ipcMain.handle("empty-trash", async () => {
+    if (!dbHandle || !documentsDir) throw new Error("Datenbank nicht initialisiert");
+    const res = clearTrash(dbHandle, documentsDir);
     if (res.fileError) console.error("Dokumentordner konnte nicht gelöscht werden:", res.fileError);
     return res;
   });
@@ -380,6 +494,13 @@ app.whenReady().then(() => {
     const { id, ...patch } = payload;
     const res = await updateApplication(dbHandle, id, patch);
     return res;
+  });
+
+  // Sammelaktionen der Liste (F9): { ids, change } in einer Transaktion.
+  ipcMain.handle("bulk-update-applications", async (_evt, payload) => {
+    if (!dbHandle) throw new Error("Datenbank nicht initialisiert");
+    if (!payload) throw new Error("Missing payload");
+    return bulkUpdateApplications(dbHandle, payload.ids, payload.change);
   });
 
   // Datum eines Statushistorie-Eintrags korrigieren (F2).
@@ -657,6 +778,34 @@ app.whenReady().then(() => {
     return { ok: res.ok, error: res.error || null, ...autoBackup.describeAutoBackup(res.config) };
   });
 
+  // Autostart und Tray (F10)
+  // Automatische Updates (F14)
+  ipcMain.handle("get-update-state", async () => updateManager.getState());
+  ipcMain.handle("check-for-updates", async () => updateManager.check({ manual: true }));
+  ipcMain.handle("install-update", async () => ({ ok: updateManager.install() }));
+
+  ipcMain.handle("get-device-settings", async () => {
+    return deviceSettings.describeDeviceSettings(loadDeviceSettings());
+  });
+
+  ipcMain.handle("is-window-visible", async (evt) => {
+    const win = BrowserWindow.fromWebContents(evt.sender);
+    return Boolean(win && !win.isDestroyed() && win.isVisible());
+  });
+
+  ipcMain.handle("update-device-settings", async (_evt, patch) => {
+    const userData = app.getPath("userData");
+    const next = deviceSettings.applySettingsPatch(loadDeviceSettings(), patch);
+    // Erst den Autostart-Eintrag setzen; schlägt das fehl, bleibt die Datei unverändert.
+    if (Object.prototype.hasOwnProperty.call(patch, "autostart")) applyLoginItem(next.autostart);
+    deviceSettings.saveConfig(userData, next);
+    if (next.closeToTray) ensureTray();
+    removeTrayIfUnneeded();
+    // Update-Schalter eben eingeschaltet: gleich prüfen, nicht erst beim nächsten Start.
+    if (patch.autoUpdate === true && updateManager) updateManager.check();
+    return deviceSettings.describeDeviceSettings(next);
+  });
+
   ipcMain.handle("cancel-pending-import", async () => {
     pending.restore = null;
     pending.csv = null;
@@ -712,10 +861,51 @@ app.whenReady().then(() => {
     app.setAppUserModelId(isDev ? process.execPath : APP_ID);
   }
 
-  const mainWindow = createWindow();
+  // Standardmenü, aber mit Strg+Q für "Beenden" (F10): Beenden muss auch bei
+  // "Schließen minimiert in den Tray" per Tastatur möglich sein. Ein Menü-
+  // Kurzbefehl statt eines Tastatur-Hooks, damit normale Eingaben unberührt bleiben.
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    { label: "Datei", submenu: [{ role: "quit", label: "Beenden", accelerator: "CommandOrControl+Q" }] },
+    { role: "editMenu" },
+    { role: "viewMenu" },
+    { role: "windowMenu" },
+  ]));
+
+  // Start im Hintergrund (Autostart mit --hidden): Fenster bleibt versteckt,
+  // das Tray-Symbol ist der Weg zurück.
+  const startupSettings = loadDeviceSettings();
+  const hiddenStart = deviceSettings.startedHidden(process.argv, startupSettings);
+  if (startupSettings.autostart) {
+    // Pfad der Programmdatei nachziehen (z. B. nach Update in einen neuen Ordner).
+    try { applyLoginItem(true); } catch (err) { console.error("Autostart:", err && err.message ? err.message : err); }
+  }
+  if (deviceSettings.needsTray(startupSettings, hiddenStart)) ensureTray();
+
+  const mainWindow = createWindow({ hidden: hiddenStart });
   mainWindowRef = mainWindow;
   mainWindow.on("closed", () => { if (mainWindowRef === mainWindow) mainWindowRef = null; });
+  // Meldet der Oberfläche, wenn das Fenster sichtbar wird (Willkommens-Dialog nach Start im Hintergrund).
+  mainWindow.on("show", () => {
+    if (!mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) mainWindow.webContents.send("window-shown");
+  });
   notifyDatabaseRecovery(mainWindow);
+
+  // Updates (F14): im Hintergrund prüfen und laden, nie im Entwicklungslauf.
+  // electron-updater wird erst hier geladen, damit Dev und Tests ihn nicht brauchen.
+  updateManager = createUpdateManager({
+    getUpdater: () => require("electron-updater").autoUpdater,
+    currentVersion: app.getVersion(),
+    isPackaged: app.isPackaged,
+    installed: installedWithInstaller(),
+    isEnabled: () => loadDeviceSettings().autoUpdate,
+    // Beim Neustart zum Installieren darf "Schließen minimiert in den Tray" nicht greifen.
+    beforeInstall: () => { isQuitting = true; },
+    log: (msg) => console.error(msg),
+  });
+  updateManager.onChange((state) => {
+    if (!mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) mainWindow.webContents.send("update-state", state);
+  });
+  mainWindow.webContents.once("did-finish-load", () => updateManager.start());
 
   // Erinnerungen nach dem Laden des Fensters und danach stündlich. Der Timer
   // hält die App nicht am Leben (unref).
@@ -727,9 +917,12 @@ app.whenReady().then(() => {
   if (typeof reminderTimer.unref === "function") reminderTimer.unref();
 
   app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    if (BrowserWindow.getAllWindows().length === 0) mainWindowRef = createWindow();
+    else showMainWindow();
   });
 });
+
+app.on("before-quit", () => { isQuitting = true; });
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
