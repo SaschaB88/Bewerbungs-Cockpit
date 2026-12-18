@@ -1,24 +1,15 @@
-import React, { useEffect, useState } from 'react'
-import { THEME_OPTIONS, loadThemePreference, saveThemePreference, resolveTheme } from '../../src/theme.mjs'
+import React from 'react'
+import { THEME_OPTIONS } from '../../src/theme.mjs'
+import { useThemePreference } from '../hooks/useThemePreference.js'
 
-// Helles oder dunkles Design (Review P4, optional). Bei "Wie System" folgt
-// die App einem Wechsel im Betriebssystem auch während sie läuft.
-export default function ThemeSwitcher() {
-  const [pref, setPref] = useState(() => loadThemePreference(window.localStorage))
-  useEffect(() => {
-    const media = window.matchMedia?.('(prefers-color-scheme: dark)')
-    const apply = () => {
-      document.documentElement.dataset.theme = resolveTheme(pref, media ? media.matches : true)
-    }
-    apply()
-    if (pref !== 'system' || !media) return
-    media.addEventListener('change', apply)
-    return () => media.removeEventListener('change', apply)
-  }, [pref])
+// Helles oder dunkles Design (Review P4, optional). Die Auswahl steht in der
+// Seitenleiste und in den Einstellungen (F5); beide zeigen dieselbe Wahl.
+export default function ThemeSwitcher({ id = 'theme-select', label = 'Darstellung' }) {
+  const [pref, setPref] = useThemePreference()
   return (
     <div className="theme-switcher">
-      <label htmlFor="theme-select">Darstellung</label>
-      <select id="theme-select" value={pref} onChange={e => setPref(saveThemePreference(window.localStorage, e.target.value))}>
+      <label htmlFor={id}>{label}</label>
+      <select id={id} value={pref} onChange={e => setPref(e.target.value)}>
         {THEME_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
     </div>

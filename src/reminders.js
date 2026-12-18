@@ -54,10 +54,10 @@ function daysUntil(day, now) {
   return Math.round((target - today) / DAY_MS);
 }
 
-function bucketFor(days) {
+function bucketFor(days, upcomingDays = UPCOMING_DAYS) {
   if (days < 0) return "overdue";
   if (days === 0) return "today";
-  if (days <= UPCOMING_DAYS) return "week";
+  if (days <= upcomingDays) return "week";
   return null;
 }
 
@@ -102,7 +102,11 @@ function appInfo(app) {
 // { key, kind, label, bucket, day, days, when, at, time, application_id,
 //   company, role, activity_id, title }.
 // bucket: "overdue" | "today" | "week" | "hint".
-function collectReminders(applications, activities = [], now = new Date()) {
+// options (aus den Einstellungen, F5): { followUpDays, upcomingDays }; fehlende
+// Werte nehmen die Standardwerte.
+function collectReminders(applications, activities = [], now = new Date(), options = {}) {
+  const followUpDays = options.followUpDays || FOLLOW_UP_AFTER_DAYS;
+  const upcomingDays = options.upcomingDays || UPCOMING_DAYS;
   const items = [];
   const byApp = groupActivities(activities);
   const apps = (applications || []).filter(Boolean);
@@ -111,7 +115,7 @@ function collectReminders(applications, activities = [], now = new Date()) {
   const addDated = (app, kind, day) => {
     const days = daysUntil(day, now);
     if (days === null) return;
-    const bucket = bucketFor(days);
+    const bucket = bucketFor(days, upcomingDays);
     if (!bucket) return;
     items.push({
       key: `${kind}:${app.id}:${day}`,
@@ -139,7 +143,7 @@ function collectReminders(applications, activities = [], now = new Date()) {
     // Hinweis nur, wenn kein eigenes Nachfass-Datum gesetzt ist; sonst
     // erinnert follow_up_at zum gewählten Tag.
     if (app.status === "applied" && !app.follow_up_at
-        && suggestsNoResponse(app, byApp.get(app.id) || [], now, FOLLOW_UP_AFTER_DAYS)) {
+        && suggestsNoResponse(app, byApp.get(app.id) || [], now, followUpDays)) {
       items.push({
         key: `follow_up_hint:${app.id}`,
         kind: "follow_up_hint",
@@ -147,7 +151,7 @@ function collectReminders(applications, activities = [], now = new Date()) {
         bucket: "hint",
         day: null,
         days: null,
-        when: `seit mindestens ${FOLLOW_UP_AFTER_DAYS} Tagen ohne Rückmeldung`,
+        when: `seit mindestens ${followUpDays} Tagen ohne Rückmeldung`,
         at: null,
         time: null,
         ...appInfo(app),
@@ -170,7 +174,7 @@ function collectReminders(applications, activities = [], now = new Date()) {
     const day = localDayString(at);
     const days = daysUntil(day, now);
     if (days < 0) continue;
-    const bucket = bucketFor(days);
+    const bucket = bucketFor(days, upcomingDays);
     if (!bucket) continue;
     const time = formatTimeDe(at);
     items.push({

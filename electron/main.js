@@ -67,7 +67,11 @@ function runAutoBackupIfDue(win) {
 
 function currentReminders() {
   if (!dbHandle) return [];
-  return collectReminders(listApplications(dbHandle), listActivities(dbHandle));
+  const settings = getSettings(dbHandle);
+  return collectReminders(listApplications(dbHandle), listActivities(dbHandle), new Date(), {
+    followUpDays: settings.follow_up_days,
+    upcomingDays: settings.upcoming_days,
+  });
 }
 
 // Zeigt eine Desktop-Benachrichtigung für überfällige und heute fällige
@@ -75,6 +79,7 @@ function currentReminders() {
 function notifyReminders(win) {
   try {
     if (!Notification.isSupported()) return;
+    if (dbHandle && getSettings(dbHandle).reminders_enabled === false) return;
     const due = dueForNotification(currentReminders(), notifiedReminderKeys);
     const content = notificationContent(due);
     if (!content) return;
@@ -267,7 +272,7 @@ app.whenReady().then(() => {
     const rows = await listApplications(dbHandle);
     // Hinweis "Keine Rückmeldung?" für Bewerbungen, die seit Wochen auf
     // eine Antwort warten.
-    return annotateNoResponseSuggestions(rows, listActivities(dbHandle));
+    return annotateNoResponseSuggestions(rows, listActivities(dbHandle), new Date(), getSettings(dbHandle).no_response_days);
   });
 
   ipcMain.handle("list-contacts", async () => {
@@ -530,7 +535,7 @@ app.whenReady().then(() => {
   // Block "Als Nächstes" im Dashboard.
   ipcMain.handle("get-reminders", async () => {
     if (!dbHandle) throw new Error("Datenbank nicht initialisiert");
-    return groupReminders(currentReminders());
+    return { ...groupReminders(currentReminders()), upcomingDays: getSettings(dbHandle).upcoming_days };
   });
 
   // Erinnerung abhaken oder verschieben (Review 2, F1).
@@ -550,7 +555,7 @@ app.whenReady().then(() => {
     if (!activity.date) throw new Error("Die Aktivität hat kein Datum");
     const full = getApplicationFull(dbHandle, activity.application_id);
     const application = full ? full.application : null;
-    const ics = buildIcs(activity, application);
+    const ics = buildIcs(activity, application, new Date(), getSettings(dbHandle).event_minutes);
     const win = BrowserWindow.fromWebContents(evt.sender);
     const { canceled, filePath } = await dialog.showSaveDialog(win, {
       title: "Termin als Kalenderdatei speichern",

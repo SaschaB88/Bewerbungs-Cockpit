@@ -424,3 +424,9 @@ time { white-space: nowrap; }
 .badge-proof { color: var(--success); border-color: var(--success); }
 .notice-warning { color: var(--warning); }
 .proof-status-list { margin: 6px 0 0; padding-left: 18px; }
+
+/* Einstellungen und Angaben im Nachweis (F5) */
+.proof-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 0 0 8px; }
+.proof-details dt { color: var(--muted); font-size: 12px; }
+.proof-details dd { margin: 2px 0 0; }
+.form-row .goal-hint { display: block; margin-top: 4px; }

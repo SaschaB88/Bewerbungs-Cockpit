@@ -29,6 +29,15 @@ const {
 } = require("./activityTypes");
 const { isValidHttpUrl } = require("./httpUrl.mjs");
 const {
+  DEFAULT_SETTINGS,
+  NUMBER_SETTING_NAMES,
+  BOOLEAN_SETTING_NAMES,
+  parseBoundedInt,
+  invalidNumberMessage,
+  thresholdOrderError,
+  normalizeAppSettings,
+} = require("./appSettings");
+const {
   normalizeSubmissionRow,
   buildSubmission,
   summarizeSubmission,
@@ -59,7 +68,10 @@ const {
 //      (Teilnehmer) und outcome (Ergebnis) je Aktivität
 //  10: Nachweis-Historie (proofSubmissions): bei jedem Export Zeitraum, Datum,
 //      Format und die enthaltenen Bewerbungen (Review 2, F3)
-const SCHEMA_VERSION = 10;
+//  11: Einstellungen mit Schwellenwerten (follow_up_days, no_response_days,
+//      upcoming_days, event_minutes) und Schalter reminders_enabled
+//      (Review 2, F5 und B3-3)
+const SCHEMA_VERSION = 11;
 
 // Freitextfelder einer Aktivität neben den Notizen (Review Punkt 15).
 const ACTIVITY_TEXT_FIELDS = Object.freeze(["location", "participants", "outcome"]);
@@ -84,7 +96,12 @@ const TEXT_SETTINGS_FIELDS = Object.freeze(["applicant_name", "customer_number",
 // Ganzzahlige Einstellungen. monthly_goal: Monatsziel aus Kooperationsplan bzw.
 // Eingliederungsvereinbarung, null = kein Ziel.
 const NUMBER_SETTINGS_FIELDS = Object.freeze(["monthly_goal"]);
-const SETTINGS_FIELDS = Object.freeze([...TEXT_SETTINGS_FIELDS, ...NUMBER_SETTINGS_FIELDS]);
+const SETTINGS_FIELDS = Object.freeze([
+  ...TEXT_SETTINGS_FIELDS,
+  ...NUMBER_SETTINGS_FIELDS,
+  ...NUMBER_SETTING_NAMES,
+  ...BOOLEAN_SETTING_NAMES,
+]);
 const MAX_SETTING_LENGTH = 200;
 const MAX_MONTHLY_GOAL = 999;
 
@@ -96,7 +113,7 @@ const MAX_TAGS_PER_APPLICATION = 20;
 function emptySettings() {
   const out = {};
   for (const name of SETTINGS_FIELDS) out[name] = null;
-  return out;
+  return { ...out, ...DEFAULT_SETTINGS };
 }
 
 // Liefert eine Ganzzahl 1..MAX_MONTHLY_GOAL, null für "leer" und undefined für
@@ -126,7 +143,7 @@ function normalizeSettings(raw) {
     const value = parseGoal(raw[name]);
     out[name] = value === undefined ? null : value;
   }
-  return out;
+  return { ...out, ...normalizeAppSettings(raw) };
 }
 
 // Gültige Status-Schlüssel; Bezeichnungen in src/statusWorkflow.js.
@@ -2082,6 +2099,19 @@ function updateSettings(db, patch = {}) {
       throw new Error(`Das Monatsziel muss eine ganze Zahl zwischen 1 und ${MAX_MONTHLY_GOAL} sein.`);
     }
     next[name] = value;
+  }
+  for (const name of NUMBER_SETTING_NAMES) {
+    if (!Object.prototype.hasOwnProperty.call(patch, name)) continue;
+    const value = parseBoundedInt(name, patch[name]);
+    if (value === undefined) throw new Error(invalidNumberMessage(name));
+    next[name] = value;
+  }
+  const orderError = thresholdOrderError(next);
+  if (orderError && ("follow_up_days" in patch || "no_response_days" in patch)) throw new Error(orderError);
+  for (const name of BOOLEAN_SETTING_NAMES) {
+    if (!Object.prototype.hasOwnProperty.call(patch, name)) continue;
+    if (typeof patch[name] !== "boolean") throw new Error(`Invalid value for '${name}'`);
+    next[name] = patch[name];
   }
   const changed = SETTINGS_FIELDS.some(name => next[name] !== current[name]);
   db.state.settings = next;

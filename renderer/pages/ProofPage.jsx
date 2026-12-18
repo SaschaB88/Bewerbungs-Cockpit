@@ -27,10 +27,8 @@ function settingsFormValues(s) {
   return out
 }
 
-export default function ProofPage() {
+export default function ProofPage({ onOpenSettings }) {
   const [settings, setSettings] = useState(EMPTY_SETTINGS)
-  const [settingsNotice, setSettingsNotice] = useState(null)
-  const [settingsError, setSettingsError] = useState(null)
   const [period, setPeriod] = useState(() => monthPeriodOf(0))
   const [reloadKey, setReloadKey] = useState(0)
   const [report, setReport] = useState(null)
@@ -59,19 +57,6 @@ export default function ProofPage() {
     return () => { alive = false }
   }, [period.from, period.to, reloadKey])
 
-  async function saveSettings(e) {
-    e.preventDefault()
-    setSettingsError(null)
-    try {
-      await window.api.updateSettings(settings)
-      setSettingsNotice('Angaben gespeichert')
-      setTimeout(() => setSettingsNotice(null), 2500)
-      setReloadKey(k => k + 1)
-    } catch (err) {
-      setSettingsError(userMessage(err))
-    }
-  }
-
   async function runExport(format) {
     setExportError(null)
     setExportNotice(null)
@@ -95,7 +80,6 @@ export default function ProofPage() {
     }
   }
 
-  const onSettingsChange = e => setSettings(prev => ({ ...prev, [e.target.name]: e.target.value }))
   const onPeriodChange = e => setPeriod(prev => ({ ...prev, [e.target.name]: e.target.value }))
   const rows = report?.rows || []
   const countText = `${rows.length} ${rows.length === 1 ? 'Bewerbung' : 'Bewerbungen'}`
@@ -107,31 +91,22 @@ export default function ProofPage() {
         <p>Bewerbungen eines Zeitraums für das Jobcenter oder die Agentur für Arbeit exportieren.</p>
       </header>
 
-      <form className="panel" onSubmit={saveSettings} style={{ marginBottom: 16 }}>
+      <section className="panel" aria-labelledby="proof-details-title" style={{ marginBottom: 16 }}>
         <div className="panel-header">
-          <h2 className="panel-title">Deine Angaben</h2>
-          <p className="panel-subtitle">Erscheinen in der Kopfzeile des PDF-Nachweises.</p>
+          <h2 id="proof-details-title" className="panel-title">Deine Angaben</h2>
+          <p className="panel-subtitle">Erscheinen in der Kopfzeile des PDF-Nachweises. Du änderst sie in den Einstellungen.</p>
         </div>
-        <div className="form-grid">
-          <div className="form-row full">
-            <label htmlFor="proof-applicant_name">Name:</label>
-            <input id="proof-applicant_name" name="applicant_name" value={settings.applicant_name} onChange={onSettingsChange} placeholder="Vorname Nachname" />
+        <dl className="proof-details">
+          <div><dt>Name</dt><dd>{settings.applicant_name || <span className="muted">nicht angegeben</span>}</dd></div>
+          <div><dt>Kundennummer</dt><dd>{settings.customer_number || <span className="muted">nicht angegeben</span>}</dd></div>
+          <div><dt>BG-Nummer</dt><dd>{settings.bg_number || <span className="muted">nicht angegeben</span>}</dd></div>
+        </dl>
+        {onOpenSettings && (
+          <div className="form-actions">
+            <button type="button" className="btn" onClick={onOpenSettings}>Angaben in den Einstellungen ändern</button>
           </div>
-          <div className="form-row">
-            <label htmlFor="proof-customer_number">Kundennummer:</label>
-            <input id="proof-customer_number" name="customer_number" value={settings.customer_number} onChange={onSettingsChange} />
-          </div>
-          <div className="form-row">
-            <label htmlFor="proof-bg_number">BG-Nummer:</label>
-            <input id="proof-bg_number" name="bg_number" value={settings.bg_number} onChange={onSettingsChange} />
-          </div>
-        </div>
-        {settingsError && <p className="form-error">{settingsError}</p>}
-        <div className="form-actions">
-          {settingsNotice && <span className="notice" style={{ margin: 0, alignSelf: 'center' }}>{settingsNotice}</span>}
-          <button type="submit" className="btn btn-primary">Angaben speichern</button>
-        </div>
-      </form>
+        )}
+      </section>
 
       <div className="panel">
         <div className="panel-header">
