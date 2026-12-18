@@ -2,17 +2,17 @@ import React from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import { mockApi, renderForm } from './helpers.jsx'
-import DataPage from '../pages/DataPage.jsx'
+import AutoBackupSection from '../components/AutoBackupSection.jsx'
 
 const info = (extra = {}) => ({
   enabled: false, folder: null, interval: 'daily', keep: 7,
   lastSuccessAt: null, lastAttemptAt: null, lastError: null, lastFile: null, existing: 0, ...extra,
 })
 
-describe('Datensicherung: automatische Sicherung', () => {
+describe('Einstellungen: automatische Sicherung', () => {
   it('ohne Ordner ist Einschalten und „Jetzt sichern“ gesperrt', async () => {
     mockApi({ getAutoBackup: vi.fn(async () => info()) })
-    renderForm(<DataPage />)
+    renderForm(<AutoBackupSection />)
     expect(await screen.findByText('Noch kein Ordner gewählt')).toBeTruthy()
     expect(screen.getByRole('checkbox').disabled).toBe(true)
     expect(screen.getByRole('button', { name: 'Jetzt sichern' }).disabled).toBe(true)
@@ -25,7 +25,7 @@ describe('Datensicherung: automatische Sicherung', () => {
       chooseAutoBackupFolder: vi.fn(async () => ({ ok: true, ...info({ folder: 'E:\\Stick' }) })),
       updateAutoBackup: vi.fn(async (patch) => info({ folder: 'D:\\Sicherung', ...patch })),
     })
-    const { user } = renderForm(<DataPage />)
+    const { user } = renderForm(<AutoBackupSection />)
     await screen.findByText('D:\\Sicherung')
 
     await user.click(screen.getByRole('button', { name: 'Ordner ändern…' }))
@@ -52,7 +52,7 @@ describe('Datensicherung: automatische Sicherung', () => {
         lastError: 'Der Zielordner ist nicht erreichbar (nicht vorhanden oder Laufwerk nicht angeschlossen).',
       })),
     })
-    renderForm(<DataPage />)
+    renderForm(<AutoBackupSection />)
     expect(await screen.findByText(/Letzte erfolgreiche Sicherung/)).toBeTruthy()
     expect(screen.getByText(/4 Stände/)).toBeTruthy()
     const alert = await screen.findByText(/Die letzte Sicherung ist fehlgeschlagen/)
@@ -65,7 +65,7 @@ describe('Datensicherung: automatische Sicherung', () => {
       runAutoBackup: vi.fn(async () => ({ ok: true, error: null, ...info({ enabled: true, folder: 'D:\\S', existing: 1, lastSuccessAt: '2026-03-01T10:00:00.000Z' }) })),
     })
     const toast = vi.fn()
-    const { user } = renderForm(<DataPage toast={toast} />)
+    const { user } = renderForm(<AutoBackupSection toast={toast} />)
     await user.click(await screen.findByRole('button', { name: 'Jetzt sichern' }))
     await waitFor(() => expect(api.runAutoBackup).toHaveBeenCalled())
     await waitFor(() => expect(toast).toHaveBeenCalledWith('Sicherung gespeichert'))

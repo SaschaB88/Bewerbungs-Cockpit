@@ -14,6 +14,7 @@ import ContactsPage from './pages/ContactsPage.jsx'
 import ActivitiesPage from './pages/ActivitiesPage.jsx'
 import ProofPage from './pages/ProofPage.jsx'
 import DataPage from './pages/DataPage.jsx'
+import SettingsPage from './pages/SettingsPage.jsx'
 
 // Rahmen der App: Navigation, Seitenwechsel, Tastenkürzel, Toasts, Dialog
 // "Neue Bewerbung" und Detailseite. Seiten liegen in pages/, wiederverwendbare
@@ -38,7 +39,7 @@ function AppShell() {
     setTimeout(() => dispatchToast({ type: 'remove', id: toast.id }), toast.duration)
   }, [])
   const dismissToast = React.useCallback((id) => dispatchToast({ type: 'remove', id }), [])
-  const [page, setPage] = useState('dashboard') // 'dashboard' | 'applications' | 'companies' | 'contacts' | 'actions' (Aktivitäten) | 'proof' | 'data' (Datensicherung)
+  const [page, setPage] = useState('dashboard') // 'dashboard' | 'applications' | 'companies' | 'contacts' | 'actions' (Aktivitäten) | 'proof' | 'data' (Datensicherung) | 'settings'
   // Bewerbung, deren Detailseite gerade offen ist (Review Punkt 12).
   const [detailId, setDetailId] = useState(null)
   const closeDetail = React.useCallback(() => setDetailId(null), [])
@@ -85,6 +86,7 @@ function AppShell() {
             <button className={`nav-item ${page==='actions'?'active':''}`} aria-current={page==='actions' ? 'page' : undefined} onClick={()=>setPage('actions')}>Aktivitäten</button>
             <button className={`nav-item ${page==='proof'?'active':''}`} aria-current={page==='proof' ? 'page' : undefined} onClick={()=>setPage('proof')}>Nachweis</button>
             <button className={`nav-item ${page==='data'?'active':''}`} aria-current={page==='data' ? 'page' : undefined} onClick={()=>setPage('data')}>Datensicherung</button>
+            <button className={`nav-item ${page==='settings'?'active':''}`} aria-current={page==='settings' ? 'page' : undefined} onClick={()=>setPage('settings')}>Einstellungen</button>
           </nav>
           <ThemeSwitcher />
         </aside>
@@ -105,10 +107,13 @@ function AppShell() {
             <ActivitiesPage />
           )}
           {page === 'proof' && (
-            <ProofPage />
+            <ProofPage onOpenSettings={() => setPage('settings')} />
           )}
           {page === 'data' && (
-            <DataPage toast={showToast} />
+            <DataPage toast={showToast} onOpenSettings={() => setPage('settings')} />
+          )}
+          {page === 'settings' && (
+            <SettingsPage toast={showToast} />
           )}
         </main>
       </div>

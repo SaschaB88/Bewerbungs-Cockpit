@@ -33,7 +33,9 @@ export const AFFECTS = {
   // Ein Nachweis wurde exportiert: Historie, Kennzeichen an den Bewerbungen
   // und der Dashboard-Hinweis ändern sich.
   proof: ['proofs', 'proofStatus', 'applications', 'detail'],
-  settings: ['goal'],
+  // Monatsziel und Schwellenwerte (F5) wirken auf Dashboard, Erinnerungen und
+  // den Hinweis "Keine Rückmeldung?" in der Bewerbungsliste.
+  settings: ['goal', 'reminders', 'applications'],
   // Zeit vergangen (Tageswechsel, Fenster wieder im Fokus): alles, was vom
   // heutigen Datum abhängt, ist möglicherweise veraltet.
   time: ['stats', 'goal', 'reminders', 'proofStatus'],

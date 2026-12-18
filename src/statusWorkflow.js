@@ -144,7 +144,8 @@ function suggestsNoResponse(app, activities = [], now = new Date(), afterDays = 
 }
 
 // Ergänzt eine Liste von Bewerbungen um das Feld no_response_suggested.
-function annotateNoResponseSuggestions(applications, activities = [], now = new Date()) {
+// afterDays: Schwelle aus den Einstellungen (F5), sonst NO_RESPONSE_AFTER_DAYS.
+function annotateNoResponseSuggestions(applications, activities = [], now = new Date(), afterDays = NO_RESPONSE_AFTER_DAYS) {
   const byApp = new Map();
   for (const activity of activities || []) {
     if (!activity) continue;
@@ -154,7 +155,7 @@ function annotateNoResponseSuggestions(applications, activities = [], now = new 
   }
   return (applications || []).map(app => ({
     ...app,
-    no_response_suggested: suggestsNoResponse(app, byApp.get(app.id) || [], now),
+    no_response_suggested: suggestsNoResponse(app, byApp.get(app.id) || [], now, afterDays),
   }));
 }
 
