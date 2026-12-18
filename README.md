@@ -104,6 +104,7 @@ Hier erstellst du die Liste für das Amt, siehe nächster Abschnitt.
 
 ### Datensicherung
 - **Sicherung erstellen:** schreibt alle Daten und angehängten Dokumente in eine einzige Datei (`Bewerbungs-Cockpit-Sicherung_<Datum>.json`).
+- **Automatische Sicherung:** legt regelmäßig dieselbe vollständige Sicherung (mit Dokumenten) in einem Ordner deiner Wahl ab, zum Beispiel OneDrive, USB-Stick oder Netzlaufwerk. Du stellst Zielordner, Intervall (täglich oder wöchentlich) und die Zahl der aufzubewahrenden Stände ein. Die App prüft beim Start und danach stündlich, ob eine Sicherung fällig ist. Unter den Einstellungen siehst du die letzte erfolgreiche Sicherung; ist der Ordner nicht erreichbar (z. B. Stick abgezogen), erscheint eine Fehlermeldung und die App versucht es stündlich erneut. Mit **Jetzt sichern** startest du sie von Hand. Ältere Stände löscht die App nur, wenn sie wie `Bewerbungs-Cockpit-Auto_<Datum>.json` heißen; andere Dateien im Ordner bleiben unberührt.
 - **Sicherung wiederherstellen:** ersetzt alle aktuellen Daten durch den Stand einer Sicherung. Vorher zeigt die App, was in der Datei steckt, und hebt den bisherigen Stand auf (`apptracker.json.before-restore` und Ordner `documents.before-restore`).
 - **Bewerbungen aus CSV importieren:** für eine Liste, die du bisher in Excel geführt hast. In Excel „Speichern unter“ → „CSV (Trennzeichen-getrennt)“ wählen. Die erste Zeile braucht Überschriften wie „Firma“, „Stelle“, „Datum“, „Status“, „Art der Bewerbung“, „Fundstelle“, „Link“ oder „Notizen“. Auch „CSV UTF-8“ funktioniert. Spalten, die die App nicht kennt, landen in den Notizen. Vor dem Import siehst du eine Vorschau mit allen Zeilen; fehlerhafte Zeilen und Bewerbungen, die es schon gibt, werden übersprungen.
 
@@ -156,6 +157,7 @@ Darin findest du:
 - `apptracker.json`: alle Bewerbungen, Firmen, Kontakte, Aktivitäten und Einstellungen.
 - `apptracker.json.bak1` bis `.bak5`: automatische Sicherungen der letzten Sitzungen.
 - Ordner `documents`: Kopien deiner angehängten Dateien.
+- `auto-backup.json`: Einstellung der automatischen Sicherung (Zielordner, Intervall); gilt nur für diesen Rechner und steht nicht in Sicherungen.
 
 **Sicherung:** Am einfachsten über **Datensicherung → Sicherung erstellen**, das erfasst auch alle Dokumente. Alternativ den ganzen Ordner kopieren, zum Beispiel auf einen USB-Stick. Die automatischen `.bak`-Dateien sichern nur die Daten, nicht die angehängten Dokumente.
 
@@ -251,6 +253,7 @@ Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Tem
 - `src/deleteImpact.js`: Warntext beim Löschen einer Bewerbung
 - `src/documentStore.js`, `src/documentService.js`: Dokumentablage unter `userData/documents/<Bewerbungs-ID>/`; geöffnet wird nur über `shell.openPath` auf geprüfte Pfade
 - `src/backup.js`: Sicherung als JSON mit allen Dokumenten (Base64 + SHA-256), Prüfung und Wiederherstellen mit Vorher-Kopie und Rücktausch bei Fehlern
+- `src/autoBackup.js`: automatische Sicherung in einen eigenen Ordner (Einstellung und letzter Lauf in `userData/auto-backup.json`, nicht in `apptracker.json`; Fälligkeit, Rotation nur eigener Dateien, Fehlerstatus)
 - `src/csvImport.js`: CSV-Import (UTF-8/Windows-1252, `;`/`,`/Tab), Spaltenzuordnung über Überschriften, Vorschau mit Probelauf, Import als Transaktion (`runInTransaction` in `src/db.js`)
 - `src/boot.js`, `src/dashboard.js`: Startlogik und Ersatzseite, falls `dist/` nicht gebaut ist
 - `scripts/`: Start, Migration, Seed
