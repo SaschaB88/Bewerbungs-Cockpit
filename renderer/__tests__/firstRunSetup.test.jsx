@@ -57,12 +57,34 @@ describe('Willkommens-Dialog beim ersten Start (F10)', () => {
       updateDeviceSettings: vi.fn(async (patch) => info(patch)),
     })
     const { user } = renderForm(<FirstRunSetup />)
-    await user.click(await screen.findByLabelText(/Schließen minimiert in den Tray/))
+    const box = await screen.findByLabelText(/Schließen minimiert in den Tray/)
+    await user.click(box)
     await waitFor(() => expect(api.updateDeviceSettings).toHaveBeenCalledWith({ closeToTray: true }))
+    // Der Schalter ist während des Speicherns gesperrt; erst danach wirkt Esc sicher im Dialog.
+    await waitFor(() => expect(box.disabled).toBe(false))
     await user.keyboard('{Escape}')
     expect(await screen.findByRole('dialog', { name: 'Hinweis: Einstellungen' })).toBeTruthy()
     expect(screen.queryByText('Änderungen verwerfen?')).toBeNull()
     expect(api.updateDeviceSettings).toHaveBeenCalledWith({ setupDone: true })
+  })
+
+  it('Esc wirkt auch, wenn der Schalter noch speichert (Fokus bleibt im Dialog)', async () => {
+    let release = () => {}
+    const api = mockApi({
+      getDeviceSettings: vi.fn(async () => info()),
+      updateDeviceSettings: vi.fn((patch) => patch.setupDone
+        ? Promise.resolve(info(patch))
+        : new Promise(res => { release = () => res(info(patch)) })),
+    })
+    const { user } = renderForm(<FirstRunSetup />)
+    const box = await screen.findByLabelText(/Schließen minimiert in den Tray/)
+    await user.click(box)
+    await waitFor(() => expect(api.updateDeviceSettings).toHaveBeenCalledWith({ closeToTray: true }))
+    act(() => release())
+    await waitFor(() => expect(box.disabled).toBe(false))
+    expect(document.activeElement).toBe(box)
+    await user.keyboard('{Escape}')
+    expect(await screen.findByRole('dialog', { name: 'Hinweis: Einstellungen' })).toBeTruthy()
   })
 
   it('Einstellungen öffnen im Hinweis springt zur Einstellungsseite', async () => {
