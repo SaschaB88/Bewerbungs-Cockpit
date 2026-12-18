@@ -6,6 +6,9 @@ on:
       - master
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 # Never run two releases at once, otherwise both could compute the same version.
 concurrency:
   group: release
