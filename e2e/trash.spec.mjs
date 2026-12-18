@@ -28,7 +28,7 @@ test('Papierkorb: Rückgängig im Toast, Wiederherstellen und endgültig Lösche
   }
   await nav.getByRole('button', { name: 'Deine Bewerbungen' }).click()
   const main = page.getByRole('main')
-  await expect(main.getByText('Papier GmbH')).toBeVisible()
+  await expect(main.getByRole('row', { name: /Papier GmbH/ })).toBeVisible()
 
   // 1. Löschen und sofort "Rückgängig" im Toast
   const row = main.getByRole('row', { name: /Papier GmbH/ })
@@ -36,11 +36,12 @@ test('Papierkorb: Rückgängig im Toast, Wiederherstellen und endgültig Lösche
   const confirm = page.getByRole('alertdialog', { name: 'Bewerbung löschen?' })
   await expect(confirm).toContainText('Papierkorb')
   await confirm.getByRole('button', { name: 'Löschen', exact: true }).click()
-  await expect(main.getByText('Papier GmbH')).toBeHidden()
+  await expect(confirm).toBeHidden()
+  await expect(main.getByRole('row', { name: /Papier GmbH/ })).toHaveCount(0)
   await expect(page.getByText('Bewerbung „Papier GmbH“ gelöscht')).toBeVisible()
   await page.getByRole('button', { name: 'Rückgängig' }).click()
   await expect(page.getByText('Bewerbung „Papier GmbH“ wiederhergestellt')).toBeVisible()
-  await expect(main.getByText('Papier GmbH')).toBeVisible()
+  await expect(main.getByRole('row', { name: /Papier GmbH/ })).toBeVisible()
   expect(readDb(userData).trash).toHaveLength(0)
 
   // 2. Löschen ohne Rückgängig, danach aus dem Papierkorb wiederherstellen
@@ -58,7 +59,7 @@ test('Papierkorb: Rückgängig im Toast, Wiederherstellen und endgültig Lösche
   await trash.getByRole('button', { name: 'Papier GmbH (Tester) wiederherstellen' }).click()
   await expect(trash.getByText('Der Papierkorb ist leer.')).toBeVisible()
   await nav.getByRole('button', { name: 'Deine Bewerbungen' }).click()
-  await expect(main.getByText('Papier GmbH')).toBeVisible()
+  await expect(main.getByRole('row', { name: /Papier GmbH/ })).toBeVisible()
   expect(readDb(userData).trash).toHaveLength(0)
 
   // 3. Endgültig löschen (mit Rückfrage)
@@ -73,6 +74,6 @@ test('Papierkorb: Rückgängig im Toast, Wiederherstellen und endgültig Lösche
   await expect(trash.getByText('Der Papierkorb ist leer.')).toBeVisible()
   expect(readDb(userData).trash).toHaveLength(0)
   await nav.getByRole('button', { name: 'Deine Bewerbungen' }).click()
-  await expect(main.getByText('Korb AG')).toBeHidden()
-  await expect(main.getByText('Papier GmbH')).toBeVisible()
+  await expect(main.getByRole('row', { name: /Korb AG/ })).toHaveCount(0)
+  await expect(main.getByRole('row', { name: /Papier GmbH/ })).toBeVisible()
 })
