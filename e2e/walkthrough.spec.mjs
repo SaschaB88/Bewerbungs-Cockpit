@@ -63,7 +63,21 @@ test('Rundgang: Bewerbung anlegen, Aktivität erfassen, Nachweis prüfen', async
   await expect(preview.getByText('E2E Testfirma')).toBeVisible()
   await expect(preview.getByText('QA Engineer')).toBeVisible()
 
-  // 8. Gespeichert wurde ins Testprofil
+  // 8. Einstellungen: Angaben und Schwellenwert speichern, Nachweis zeigt den Namen
+  await nav.getByRole('button', { name: 'Einstellungen' }).click()
+  await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible()
+  await page.getByLabel('Name:').fill('Erika E2E')
+  await page.getByRole('button', { name: 'Angaben speichern' }).click()
+  await page.getByLabel(/„Nachfassen\?“ nach/).fill('10')
+  await page.getByRole('button', { name: 'Einstellungen speichern' }).click()
+  await expect(page.getByText('Einstellungen gespeichert')).toBeVisible()
+  await nav.getByRole('button', { name: 'Nachweis' }).click()
+  await expect(page.getByRole('main').getByText('Erika E2E')).toBeVisible()
+
+  // 9. Gespeichert wurde ins Testprofil
   const dbFile = path.join(userData, 'apptracker.json')
   await expect.poll(() => fs.existsSync(dbFile) && fs.readFileSync(dbFile, 'utf8').includes('E2E Testfirma')).toBe(true)
+  const saved = JSON.parse(fs.readFileSync(dbFile, 'utf8'))
+  expect(saved.settings.applicant_name).toBe('Erika E2E')
+  expect(saved.settings.follow_up_days).toBe(10)
 })

@@ -18,13 +18,13 @@ export function restoreFocus(el) {
 // Formulare (role="dialog") merken Eingaben (B1-4): Esc fragt dann nach, ob die
 // Änderungen verworfen werden sollen, und ein Klick neben den Dialog schließt
 // ihn nicht. Bestätigungsdialoge (alertdialog) schließen weiterhin sofort.
-export default function Modal({ label, onClose, children, wide = false, role = 'dialog' }) {
+export default function Modal({ label, onClose, children, wide = false, role = 'dialog', initiallyDirty = false }) {
   const ref = React.useRef(null)
   const onCloseRef = React.useRef(onClose)
   onCloseRef.current = onClose
   // Auslöser beim ersten Rendern merken, bevor autoFocus den Fokus verschiebt.
   const [returnTo] = useState(() => document.activeElement)
-  const [dirty, setDirty] = useState(false)
+  const [dirty, setDirty] = useState(initiallyDirty)
   const [askDiscard, setAskDiscard] = useState(false)
   const keepRef = React.useRef(null)
   useEffect(() => { if (askDiscard) keepRef.current?.focus() }, [askDiscard])

@@ -15,6 +15,7 @@ const {
   toStatusKey,
   normalizeStatusHistory,
   statusChange,
+  parseStatusChangeDate,
   getStatusOptions,
 } = require("./statusWorkflow");
 const {
@@ -27,6 +28,21 @@ const {
   getActivityTypeOptions,
 } = require("./activityTypes");
 const { isValidHttpUrl } = require("./httpUrl.mjs");
+const {
+  DEFAULT_SETTINGS,
+  NUMBER_SETTING_NAMES,
+  BOOLEAN_SETTING_NAMES,
+  parseBoundedInt,
+  invalidNumberMessage,
+  thresholdOrderError,
+  normalizeAppSettings,
+} = require("./appSettings");
+const {
+  normalizeSubmissionRow,
+  buildSubmission,
+  summarizeSubmission,
+  submissionsByApplication,
+} = require("./proofHistory");
 
 // Version des Dateiformats. Jede Änderung an der Struktur erhöht sie und bekommt
 // einen Migrationsschritt in migrateState().
@@ -50,7 +66,12 @@ const { isValidHttpUrl } = require("./httpUrl.mjs");
 //      ("interview" statt Freitext), eigene Bezeichnung für "Sonstiges" in
 //      type_detail sowie neue Felder location (Ort/Link), participants
 //      (Teilnehmer) und outcome (Ergebnis) je Aktivität
-const SCHEMA_VERSION = 9;
+//  10: Nachweis-Historie (proofSubmissions): bei jedem Export Zeitraum, Datum,
+//      Format und die enthaltenen Bewerbungen (Review 2, F3)
+//  11: Einstellungen mit Schwellenwerten (follow_up_days, no_response_days,
+//      upcoming_days, event_minutes) und Schalter reminders_enabled
+//      (Review 2, F5 und B3-3)
+const SCHEMA_VERSION = 11;
 
 // Freitextfelder einer Aktivität neben den Notizen (Review Punkt 15).
 const ACTIVITY_TEXT_FIELDS = Object.freeze(["location", "participants", "outcome"]);
@@ -75,7 +96,12 @@ const TEXT_SETTINGS_FIELDS = Object.freeze(["applicant_name", "customer_number",
 // Ganzzahlige Einstellungen. monthly_goal: Monatsziel aus Kooperationsplan bzw.
 // Eingliederungsvereinbarung, null = kein Ziel.
 const NUMBER_SETTINGS_FIELDS = Object.freeze(["monthly_goal"]);
-const SETTINGS_FIELDS = Object.freeze([...TEXT_SETTINGS_FIELDS, ...NUMBER_SETTINGS_FIELDS]);
+const SETTINGS_FIELDS = Object.freeze([
+  ...TEXT_SETTINGS_FIELDS,
+  ...NUMBER_SETTINGS_FIELDS,
+  ...NUMBER_SETTING_NAMES,
+  ...BOOLEAN_SETTING_NAMES,
+]);
 const MAX_SETTING_LENGTH = 200;
 const MAX_MONTHLY_GOAL = 999;
 
@@ -87,7 +113,7 @@ const MAX_TAGS_PER_APPLICATION = 20;
 function emptySettings() {
   const out = {};
   for (const name of SETTINGS_FIELDS) out[name] = null;
-  return out;
+  return { ...out, ...DEFAULT_SETTINGS };
 }
 
 // Liefert eine Ganzzahl 1..MAX_MONTHLY_GOAL, null für "leer" und undefined für
@@ -117,7 +143,7 @@ function normalizeSettings(raw) {
     const value = parseGoal(raw[name]);
     out[name] = value === undefined ? null : value;
   }
-  return out;
+  return { ...out, ...normalizeAppSettings(raw) };
 }
 
 // Gültige Status-Schlüssel; Bezeichnungen in src/statusWorkflow.js.
@@ -142,6 +168,7 @@ const DEFAULT_STATE = Object.freeze({
     nextTagId: 1,
     nextCompanyId: 1,
     nextDocumentId: 1,
+    nextProofSubmissionId: 1,
   },
   settings: {},
   companies: [],
@@ -152,6 +179,7 @@ const DEFAULT_STATE = Object.freeze({
   tags: [],
   applicationTags: [],
   documents: [],
+  proofSubmissions: [],
 });
 
 function deepCloneState() {
@@ -166,6 +194,7 @@ function deepCloneState() {
     tags: [],
     applicationTags: [],
     documents: [],
+    proofSubmissions: [],
   };
 }
 
@@ -211,6 +240,7 @@ function buildState(parsed) {
       nextTagId: Number(parsed.meta.nextTagId) > 0 ? Number(parsed.meta.nextTagId) : 1,
       nextCompanyId: Number(parsed.meta.nextCompanyId) > 0 ? Number(parsed.meta.nextCompanyId) : 1,
       nextDocumentId: Number(parsed.meta.nextDocumentId) > 0 ? Number(parsed.meta.nextDocumentId) : 1,
+      nextProofSubmissionId: Number(parsed.meta.nextProofSubmissionId) > 0 ? Number(parsed.meta.nextProofSubmissionId) : 1,
     };
   }
   state.settings = normalizeSettings(parsed.settings);
@@ -224,6 +254,9 @@ function buildState(parsed) {
     state.contactApplications = parsed.contactApplications.map(normalizeContactApplicationRow).filter(Boolean);
   }
   if (Array.isArray(parsed.documents)) state.documents = parsed.documents.map(normalizeDocumentRow).filter(Boolean);
+  if (Array.isArray(parsed.proofSubmissions)) {
+    state.proofSubmissions = parsed.proofSubmissions.map(normalizeSubmissionRow).filter(Boolean);
+  }
   ensureSequencesCoverExistingRows(state);
   migrateState(state, fileVersion, parsed);
   ensureCompanyIntegrity(state);
@@ -264,6 +297,8 @@ function migrateState(state, fromVersion, parsed = {}) {
   if (fromVersion < 7) migrateToCompanies(state, parsed);
   // 8: documents ist für Altdaten leer, job_ad_text ebenfalls
   // (normalizeApplicationFields), weitere Schritte sind nicht nötig.
+  // 10: proofSubmissions ist für Altdaten leer; vor dieser Version erstellte
+  // Nachweise sind nicht bekannt.
   // 9: normalizeActivityRow() übersetzt Freitext-Typen in Schlüssel. Bekannte
   // Texte ("Phone Screen", "Vorstellungsgespräch" ...) werden zum passenden
   // Typ, alle anderen zu "Sonstiges" mit dem bisherigen Text als type_detail,
@@ -661,7 +696,11 @@ function normalizeDate(value, allowNull = false) {
 }
 
 function ensureSequencesCoverExistingRows(state) {
-  const { applications, contacts, activities, tags, companies, documents } = state;
+  const { applications, contacts, activities, tags, companies, documents, proofSubmissions } = state;
+  if (proofSubmissions.length) {
+    const maxId = Math.max(...proofSubmissions.map(row => row.id || 0), 0);
+    if (maxId >= state.meta.nextProofSubmissionId) state.meta.nextProofSubmissionId = maxId + 1;
+  }
   if (documents.length) {
     const maxId = Math.max(...documents.map(row => row.id || 0), 0);
     if (maxId >= state.meta.nextDocumentId) state.meta.nextDocumentId = maxId + 1;
@@ -1057,6 +1096,7 @@ function createApplication(db, input = {}) {
 
 function listApplications(db) {
   ensureJsonDb(db);
+  const proofs = submissionsByApplication(db.state.proofSubmissions);
   return db.state.applications
     .slice()
     .sort((a, b) => {
@@ -1067,7 +1107,30 @@ function listApplications(db) {
       ...copyApplication(row),
       tags: tagNamesFor(db.state, row.id),
       company_address: companyAddressFor(db.state, row.company_id),
+      // Nachweise, in denen die Bewerbung enthalten ist (neueste zuerst).
+      proof_submissions: proofs.get(row.id) || [],
     }));
+}
+
+// Hält einen Export fest (Review 2, F3). applications: die Bewerbungen, die
+// im Nachweis standen (id, applied_at, company, role).
+function recordProofSubmission(db, input = {}) {
+  ensureJsonDb(db);
+  const row = buildSubmission(input);
+  row.id = db.state.meta.nextProofSubmissionId;
+  db.state.meta.nextProofSubmissionId += 1;
+  db.state.proofSubmissions.push(row);
+  persist(db);
+  return summarizeSubmission(row);
+}
+
+// Alle bisherigen Nachweise, neueste zuerst.
+function listProofSubmissions(db) {
+  ensureJsonDb(db);
+  return db.state.proofSubmissions
+    .slice()
+    .sort((a, b) => (a.exported_at === b.exported_at ? b.id - a.id : a.exported_at < b.exported_at ? 1 : -1))
+    .map(row => ({ ...summarizeSubmission(row), application_ids: row.application_ids.slice(), entries: row.entries.map(e => ({ ...e })) }));
 }
 
 // Anschrift der Firma für Anzeige und Nachweis, wenn die Bewerbung selbst
@@ -1121,6 +1184,7 @@ function getApplicationDeleteImpact(db, id) {
     contacts: db.state.contactApplications.filter(row => row.application_id === appId).length,
     activities: db.state.activities.filter(row => row.application_id === appId).length,
     documents: db.state.documents.filter(row => row.application_id === appId).length,
+    proofs: db.state.proofSubmissions.filter(row => row.application_ids.includes(appId)).length,
   };
 }
 
@@ -1161,8 +1225,12 @@ function updateApplication(db, id, patch = {}) {
   if (Object.prototype.hasOwnProperty.call(patch, "status")) {
     const status = parseStatus(patch.status);
     if (status !== app.status) {
+      // Optional: Datum des Wechsels (Standard jetzt), z. B. wenn die Absage
+      // schon vor Tagen per Post kam. Ohne Statuswechsel wird es ignoriert.
+      const at = parseStatusChangeDate(patch.status_changed_at);
       if (!Array.isArray(app.status_history)) app.status_history = [];
-      app.status_history.push(statusChange(app.status, status));
+      app.status_history.push(statusChange(app.status, status, at));
+      app.status_history = normalizeStatusHistory(app.status_history);
       app.status = status;
       changed = true;
     }
@@ -1198,6 +1266,29 @@ function updateApplication(db, id, patch = {}) {
     if (replaceApplicationTags(db.state, appId, parseTagNames(patch.tags))) changed = true;
   }
   if (!changed) return { changes: 0 };
+  app.updated_at = new Date().toISOString();
+  persist(db);
+  return { changes: 1 };
+}
+
+// Korrigiert das Datum eines Eintrags der Statushistorie (F2). index zählt
+// in der chronologischen Historie, wie getApplicationFull sie liefert. Der
+// Status selbst bleibt unverändert; die Historie wird neu sortiert.
+function updateStatusHistoryEntry(db, id, index, at) {
+  ensureJsonDb(db);
+  const appId = Number(id);
+  if (!Number.isFinite(appId) || appId <= 0) throw new Error("Invalid id");
+  const app = db.state.applications.find(row => row.id === appId);
+  if (!app) throw new Error("Application not found");
+  const history = Array.isArray(app.status_history) ? app.status_history : [];
+  const i = Number(index);
+  if (!Number.isInteger(i) || i < 0 || i >= history.length) throw new Error("Status history entry not found");
+  if (at === null || at === undefined || at === "") throw new Error("'status_changed_at' is required");
+  const when = parseStatusChangeDate(at);
+  const entry = history[i];
+  if (entry.at === when.toISOString()) return { changes: 0 };
+  entry.at = when.toISOString();
+  app.status_history = normalizeStatusHistory(history);
   app.updated_at = new Date().toISOString();
   persist(db);
   return { changes: 1 };
@@ -1843,7 +1934,10 @@ function getApplicationFull(db, id) {
       archived: row.archived,
     }));
   return {
-    application: copyApplication(application),
+    application: {
+      ...copyApplication(application),
+      proof_submissions: submissionsByApplication(db.state.proofSubmissions).get(appId) || [],
+    },
     company: companyRow ? { ...companyRow } : null,
     contacts,
     company_contacts: companyContacts,
@@ -2006,6 +2100,19 @@ function updateSettings(db, patch = {}) {
     }
     next[name] = value;
   }
+  for (const name of NUMBER_SETTING_NAMES) {
+    if (!Object.prototype.hasOwnProperty.call(patch, name)) continue;
+    const value = parseBoundedInt(name, patch[name]);
+    if (value === undefined) throw new Error(invalidNumberMessage(name));
+    next[name] = value;
+  }
+  const orderError = thresholdOrderError(next);
+  if (orderError && ("follow_up_days" in patch || "no_response_days" in patch)) throw new Error(orderError);
+  for (const name of BOOLEAN_SETTING_NAMES) {
+    if (!Object.prototype.hasOwnProperty.call(patch, name)) continue;
+    if (typeof patch[name] !== "boolean") throw new Error(`Invalid value for '${name}'`);
+    next[name] = patch[name];
+  }
   const changed = SETTINGS_FIELDS.some(name => next[name] !== current[name]);
   db.state.settings = next;
   if (!changed) return { changes: 0 };
@@ -2045,9 +2152,12 @@ module.exports = {
   getStats,
   createApplication: atomic(createApplication),
   listApplications,
+  recordProofSubmission: atomic(recordProofSubmission),
+  listProofSubmissions,
   deleteApplication: atomic(deleteApplication),
   getApplicationDeleteImpact,
   updateApplication: atomic(updateApplication),
+  updateStatusHistoryEntry: atomic(updateStatusHistoryEntry),
   listContacts,
   createContact: atomic(createContact),
   updateContact: atomic(updateContact),

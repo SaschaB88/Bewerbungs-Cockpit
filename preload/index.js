@@ -95,6 +95,10 @@ contextBridge.exposeInMainWorld("api", {
   updateApplication: async (payload) => {
     return await ipcRenderer.invoke("update-application", payload);
   },
+  // Datum eines Statushistorie-Eintrags korrigieren: { id, index, at }.
+  updateStatusHistoryEntry: async (payload) => {
+    return await ipcRenderer.invoke("update-status-history-entry", payload);
+  },
   getApplicationFull: async (id) => {
     return await ipcRenderer.invoke("get-application-full", id);
   },
@@ -140,9 +144,20 @@ contextBridge.exposeInMainWorld("api", {
   exportProof: async (payload) => {
     return await ipcRenderer.invoke("export-proof", payload);
   },
+  // Nachweis-Historie (Review 2, F3)
+  listProofSubmissions: async () => {
+    return await ipcRenderer.invoke("list-proof-submissions");
+  },
+  getProofStatus: async () => {
+    return await ipcRenderer.invoke("get-proof-status");
+  },
   // Als Nächstes (Review Punkt 9): { groups, counts, total }
   getReminders: async () => {
     return await ipcRenderer.invoke("get-reminders");
+  },
+  // Erinnerung abhaken ("done") oder verschieben ("snooze3", "snooze7")
+  actOnReminder: async (payload) => {
+    return await ipcRenderer.invoke("act-on-reminder", payload);
   },
   exportActivityIcs: async (activityId) => {
     return await ipcRenderer.invoke("export-activity-ics", activityId);
@@ -163,6 +178,19 @@ contextBridge.exposeInMainWorld("api", {
   },
   importCsv: async (token) => {
     return await ipcRenderer.invoke("import-csv", token);
+  },
+  // Automatische Sicherung in einen eigenen Ordner (Review 2, F4)
+  getAutoBackup: async () => {
+    return await ipcRenderer.invoke("get-auto-backup");
+  },
+  updateAutoBackup: async (patch) => {
+    return await ipcRenderer.invoke("update-auto-backup", patch);
+  },
+  chooseAutoBackupFolder: async () => {
+    return await ipcRenderer.invoke("choose-auto-backup-folder");
+  },
+  runAutoBackup: async () => {
+    return await ipcRenderer.invoke("run-auto-backup");
   },
   cancelPendingImport: async () => {
     return await ipcRenderer.invoke("cancel-pending-import");

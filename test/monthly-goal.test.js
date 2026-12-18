@@ -5,6 +5,7 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { DEFAULT_SETTINGS } = require("../src/appSettings");
 
 const {
   openDatabase,
@@ -130,7 +131,7 @@ test("Datei aus Schema 3 wird ohne Ziel auf die aktuelle Version gehoben, Angabe
   const db = openDatabase({ path: file });
   assert.strictEqual(db.recovery, null);
   assert.strictEqual(db.state.meta.schemaVersion, SCHEMA_VERSION);
-  assert.deepStrictEqual(getSettings(db), { applicant_name: "Max", customer_number: "123", bg_number: null, monthly_goal: null });
+  assert.deepStrictEqual(getSettings(db), { applicant_name: "Max", customer_number: "123", bg_number: null, monthly_goal: null, ...DEFAULT_SETTINGS });
 });
 
 test("ungültiges Ziel in der Datei wird beim Laden verworfen", t => {

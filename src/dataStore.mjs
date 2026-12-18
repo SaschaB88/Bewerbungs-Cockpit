@@ -13,7 +13,7 @@
 // Listen und Kennzahlen, die der Store verwaltet.
 export const RESOURCES = [
   'applications', 'tags', 'companies', 'contacts', 'activities',
-  'stats', 'goal', 'reminders',
+  'stats', 'goal', 'reminders', 'proofs', 'proofStatus',
 ]
 
 // Welche Daten eine Änderung betrifft. 'detail' steht für die offene
@@ -25,15 +25,20 @@ export const RESOURCES = [
 // - Kontakt: Kontaktzahl der Firma.
 // - Aktivität: Termine, Nachfass-Hinweis in der Liste, Kennzahlen.
 export const AFFECTS = {
-  application: ['applications', 'tags', 'companies', 'contacts', 'activities', 'stats', 'goal', 'reminders', 'detail'],
+  application: ['applications', 'tags', 'companies', 'contacts', 'activities', 'stats', 'goal', 'reminders', 'proofStatus', 'detail'],
   company: ['companies', 'applications', 'contacts', 'detail'],
   contact: ['contacts', 'companies', 'detail'],
   activity: ['activities', 'applications', 'stats', 'reminders', 'detail'],
   document: ['detail'],
-  settings: ['goal'],
+  // Ein Nachweis wurde exportiert: Historie, Kennzeichen an den Bewerbungen
+  // und der Dashboard-Hinweis ändern sich.
+  proof: ['proofs', 'proofStatus', 'applications', 'detail'],
+  // Monatsziel und Schwellenwerte (F5) wirken auf Dashboard, Erinnerungen und
+  // den Hinweis "Keine Rückmeldung?" in der Bewerbungsliste.
+  settings: ['goal', 'reminders', 'applications'],
   // Zeit vergangen (Tageswechsel, Fenster wieder im Fokus): alles, was vom
   // heutigen Datum abhängt, ist möglicherweise veraltet.
-  time: ['stats', 'goal', 'reminders'],
+  time: ['stats', 'goal', 'reminders', 'proofStatus'],
   // Wiederherstellen einer Sicherung ersetzt alles.
   restore: [...RESOURCES, 'detail'],
 }

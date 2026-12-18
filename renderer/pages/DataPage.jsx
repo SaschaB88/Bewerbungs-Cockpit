@@ -27,7 +27,7 @@ function countsText(c) {
   ].join(', ')
 }
 
-export default function DataPage({ toast = () => {} }) {
+export default function DataPage({ toast = () => {}, onOpenSettings }) {
   const { changed } = useDataActions()
   const [busy, setBusy] = useState(null) // 'backup' | 'choose-restore' | 'restore' | 'choose-csv' | 'import' | null
   const [backupResult, setBackupResult] = useState(null)
@@ -173,6 +173,20 @@ export default function DataPage({ toast = () => {} }) {
           </p>
         )}
         {backupError && <p className="form-error" role="alert">{backupError}</p>}
+      </section>
+
+      <section className="panel" aria-labelledby="auto-backup-hint-title" style={{ marginBottom: 16 }}>
+        <div className="panel-header">
+          <h2 id="auto-backup-hint-title" className="panel-title">Automatische Sicherung</h2>
+          <p className="panel-subtitle">
+            Zielordner, Intervall und Zahl der Stände stellst du in den Einstellungen ein.
+          </p>
+        </div>
+        {onOpenSettings && (
+          <div className="form-actions">
+            <button type="button" className="btn" onClick={onOpenSettings}>Zu den Einstellungen</button>
+          </div>
+        )}
       </section>
 
       <section className="panel" aria-labelledby="restore-title" style={{ marginBottom: 16 }}>

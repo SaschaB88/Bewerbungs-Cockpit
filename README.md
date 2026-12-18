@@ -78,7 +78,7 @@ Links in der Seitenleiste findest du sieben Bereiche.
 ### Dashboard
 Deine Startseite mit
 - **Kennzahlen:** offene Bewerbungen, diese Woche beworben, Antwortquote, Einladungsquote und durchschnittliche Tage bis zur Antwort.
-- **Als Nächstes:** alles, was überfällig ist, heute ansteht oder in den nächsten 7 Tagen fällig wird. Dazu kommt ein Hinweis **„Nachfassen?“** für Bewerbungen, die seit 14 Tagen ohne Rückmeldung und ohne Aktivität sind. Termine lassen sich hier direkt als `.ics` speichern.
+- **Als Nächstes:** alles, was überfällig ist, heute ansteht oder in den nächsten 7 Tagen fällig wird. Dazu kommt ein Hinweis **„Nachfassen?“** für Bewerbungen, die seit 14 Tagen ohne Rückmeldung und ohne Aktivität sind. Termine lassen sich hier direkt als `.ics` speichern. Nachfass-Erinnerungen und -Hinweise lassen sich abhaken (**Erledigt** legt die Aktivität „Nachfassen“ an und leert das Datum) oder mit **+3 Tage** / **+1 Woche** ab heute verschieben.
 - **Monatsziel** mit Fortschrittsbalken.
 - **Offen nach Status** und **Verlauf aller Bewerbungen** als Übersicht.
 
@@ -104,6 +104,7 @@ Hier erstellst du die Liste für das Amt, siehe nächster Abschnitt.
 
 ### Datensicherung
 - **Sicherung erstellen:** schreibt alle Daten und angehängten Dokumente in eine einzige Datei (`Bewerbungs-Cockpit-Sicherung_<Datum>.json`).
+- **Automatische Sicherung:** legt regelmäßig dieselbe vollständige Sicherung (mit Dokumenten) in einem Ordner deiner Wahl ab, zum Beispiel OneDrive, USB-Stick oder Netzlaufwerk. Du stellst Zielordner, Intervall (täglich oder wöchentlich) und die Zahl der aufzubewahrenden Stände ein. Die App prüft beim Start und danach stündlich, ob eine Sicherung fällig ist. Unter den Einstellungen siehst du die letzte erfolgreiche Sicherung; ist der Ordner nicht erreichbar (z. B. Stick abgezogen), erscheint eine Fehlermeldung und die App versucht es stündlich erneut. Mit **Jetzt sichern** startest du sie von Hand. Ältere Stände löscht die App nur, wenn sie wie `Bewerbungs-Cockpit-Auto_<Datum>.json` heißen; andere Dateien im Ordner bleiben unberührt.
 - **Sicherung wiederherstellen:** ersetzt alle aktuellen Daten durch den Stand einer Sicherung. Vorher zeigt die App, was in der Datei steckt, und hebt den bisherigen Stand auf (`apptracker.json.before-restore` und Ordner `documents.before-restore`).
 - **Bewerbungen aus CSV importieren:** für eine Liste, die du bisher in Excel geführt hast. In Excel „Speichern unter“ → „CSV (Trennzeichen-getrennt)“ wählen. Die erste Zeile braucht Überschriften wie „Firma“, „Stelle“, „Datum“, „Status“, „Art der Bewerbung“, „Fundstelle“, „Link“ oder „Notizen“. Auch „CSV UTF-8“ funktioniert. Spalten, die die App nicht kennt, landen in den Notizen. Vor dem Import siehst du eine Vorschau mit allen Zeilen; fehlerhafte Zeilen und Bewerbungen, die es schon gibt, werden übersprungen.
 
@@ -123,6 +124,7 @@ Gut zu wissen:
 - Maßgeblich ist das Datum „Beworben am“.
 - Bewerbungen mit dem Status „Geplant“ erscheinen nicht, denn sie sind noch keine Eigenbemühung.
 - Archivierte Bewerbungen erscheinen trotzdem, damit der Nachweis vollständig ist.
+- Jeder Export wird unter **Bisher erstellte Nachweise** festgehalten (Zeitraum, Datum, Format, Anzahl, enthaltene Bewerbungen). Eingereichte Bewerbungen tragen das Kennzeichen „Im Nachweis vom …“. Wer eine solche Bewerbung löscht oder ihr Bewerbungsdatum ändert, bekommt eine Warnung, und das Dashboard weist auf Monate hin, für die noch kein Nachweis erstellt wurde.
 - Hast du die Bewerbung über einen **Vermittlungsvorschlag** der Agentur oder des Jobcenters bekommen, setze in der Bewerbung den Haken dafür und trage die VV-Nummer und die Rückmeldefrist ein. Die App erinnert dich dann an die Frist.
 
 ---
@@ -155,6 +157,7 @@ Darin findest du:
 - `apptracker.json`: alle Bewerbungen, Firmen, Kontakte, Aktivitäten und Einstellungen.
 - `apptracker.json.bak1` bis `.bak5`: automatische Sicherungen der letzten Sitzungen.
 - Ordner `documents`: Kopien deiner angehängten Dateien.
+- `auto-backup.json`: Einstellung der automatischen Sicherung (Zielordner, Intervall); gilt nur für diesen Rechner und steht nicht in Sicherungen.
 
 **Sicherung:** Am einfachsten über **Datensicherung → Sicherung erstellen**, das erfasst auch alle Dokumente. Alternativ den ganzen Ordner kopieren, zum Beispiel auf einen USB-Stick. Die automatischen `.bak`-Dateien sichern nur die Daten, nicht die angehängten Dokumente.
 
@@ -238,6 +241,7 @@ Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Tem
 - `src/statusWorkflow.js`: Status und erlaubte Übergänge; die Statusliste selbst steht in `src/statusOptions.json` (auch Ersatzliste im Renderer)
 - `src/httpUrl.mjs`: eine Prüfung für http(s)-Links in Renderer und Main-Prozess
 - `src/reminders.js`: Fristen, „Als Nächstes“, Desktop-Benachrichtigungen, `.ics`-Export
+- `src/reminderActions.js`: Erinnerungen abhaken und verschieben
 - `src/proofExport.js`: Nachweis als PDF (HTML für `printToPDF`) und CSV (Semikolon, UTF-8 mit BOM, Schutz vor CSV-Injection)
 - `src/dashboardStats.js`, `src/monthlyGoal.js`: Kennzahlen und Monatsziel
 - `src/applicationFilter.mjs`, `src/applicationTimeline.mjs`: Suche/Filter/Sortierung und Zeitstrahl
@@ -249,6 +253,7 @@ Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Tem
 - `src/deleteImpact.js`: Warntext beim Löschen einer Bewerbung
 - `src/documentStore.js`, `src/documentService.js`: Dokumentablage unter `userData/documents/<Bewerbungs-ID>/`; geöffnet wird nur über `shell.openPath` auf geprüfte Pfade
 - `src/backup.js`: Sicherung als JSON mit allen Dokumenten (Base64 + SHA-256), Prüfung und Wiederherstellen mit Vorher-Kopie und Rücktausch bei Fehlern
+- `src/autoBackup.js`: automatische Sicherung in einen eigenen Ordner (Einstellung und letzter Lauf in `userData/auto-backup.json`, nicht in `apptracker.json`; Fälligkeit, Rotation nur eigener Dateien, Fehlerstatus)
 - `src/csvImport.js`: CSV-Import (UTF-8/Windows-1252, `;`/`,`/Tab), Spaltenzuordnung über Überschriften, Vorschau mit Probelauf, Import als Transaktion (`runInTransaction` in `src/db.js`)
 - `src/boot.js`, `src/dashboard.js`: Startlogik und Ersatzseite, falls `dist/` nicht gebaut ist
 - `scripts/`: Start, Migration, Seed

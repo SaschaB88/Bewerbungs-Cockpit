@@ -45,7 +45,7 @@ test("toastReducer: gleiche Meldung ersetzt die alte, leere wird ignoriert", asy
 
 test("Renderer: keine Textzeile mehr für Meldungen, Toast-Region ist live", () => {
   // Nachweis und Datensicherung zeigen Ergebnisse (Dateipfade) bewusst als Zeile.
-  const src = rendererSource({ exclude: ["renderer/pages/ProofPage.jsx", "renderer/pages/DataPage.jsx"] });
+  const src = rendererSource({ exclude: ["renderer/pages/ProofPage.jsx", "renderer/pages/DataPage.jsx", "renderer/components/AutoBackupSection.jsx"] });
   assert.ok(!/className="notice"/.test(src), "notice-Zeile gefunden");
   assert.ok(!/setNotice\(/.test(src), "setNotice gefunden");
   assert.match(src, /className="toast-region" role="status" aria-live="polite"/);

@@ -59,7 +59,7 @@ test("Store: Bewerbungsänderung erreicht Dashboard und Listen", async () => {
   for (const name of ["applications", "tags", "companies", "stats", "goal", "reminders", "detail"]) {
     assert.ok(AFFECTS.application.includes(name), name);
   }
-  assert.deepStrictEqual(AFFECTS.settings, ["goal"]);
+  assert.deepStrictEqual(AFFECTS.settings, ["goal", "reminders", "applications"]);
   assert.deepStrictEqual(AFFECTS.document, ["detail"]);
   // Wiederherstellen einer Sicherung lädt alles neu.
   assert.deepStrictEqual(AFFECTS.restore, [...(await load()).RESOURCES, "detail"]);

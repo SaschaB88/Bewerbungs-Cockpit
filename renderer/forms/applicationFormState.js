@@ -51,11 +51,33 @@ export function applicationFormValues(item = null) {
     company: item?.company || '',
     role: item?.role || '',
     status: item?.status || 'planned',
+    // Nur beim Bearbeiten und geändertem Status relevant (F2).
+    status_changed_at: todayDayString(),
     url: item?.url || '',
     notes: item?.notes || '',
     tags: item ? formatTagInput(item.tags) : '',
     ...applicationExtraFormValues(item || {}),
   }
+}
+
+// Vorbelegung des Formulars "Neue Bewerbung" beim Duplizieren (F7): Firma,
+// Rolle, Art, Fundstelle, abweichende Anschrift, Standort, Arbeitsweise,
+// Anstellungsart, Gehaltsrahmen und Tags. Datum ist heute, Status "Geplant".
+// Bewusst nicht übernommen: URL, Kennziffer, Notizen, Vermittlungsvorschlag,
+// Ergebnis, Fristen, Archiv-Flag. Aktivitäten, Kontakte und Dokumente kopiert
+// nur das Formular nicht, weil es sie gar nicht kennt.
+// tags: Namen der Tags (Liste) oder, falls leer, item.tags.
+export function duplicateApplicationFormValues(item, tags = null) {
+  const names = Array.isArray(tags) ? tags : (Array.isArray(item?.tags) ? item.tags : [])
+  const values = applicationFormValues(null)
+  for (const name of ['company', 'role']) values[name] = item?.[name] || ''
+  for (const name of ['channel', 'source', 'employer_street', 'employer_zip', 'employer_city', 'location', 'work_mode', 'employment_type', 'salary_range']) {
+    values[name] = item?.[name] || ''
+  }
+  values.tags = formatTagInput(names)
+  values.status = 'planned'
+  values.applied_at = todayDayString()
+  return values
 }
 
 // Nutzlast für createApplication (ohne item) bzw. updateApplication.
@@ -82,7 +104,9 @@ export function applicationPayload(form, item = null) {
     // Status nur senden, wenn er im Formular geändert wurde. Sonst würde
     // ein zwischendurch in der Tabelle gesetzter Status (Schnellauswahl)
     // mit dem alten Wert überschrieben.
-    ...(form.status !== item.status ? { status: form.status } : {}),
+    ...(form.status !== item.status
+      ? { status: form.status, ...(form.status_changed_at ? { status_changed_at: form.status_changed_at } : {}) }
+      : {}),
     // Leere Strings statt undefined, damit geleerte Felder auch gespeichert werden.
     url: form.url,
     notes: form.notes,

@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react'
 import { createToast, toastReducer } from '../src/toasts.mjs'
 import { shortcutFor } from '../src/shortcuts.mjs'
 import { DataProvider } from './DataStore.jsx'
-import { DetailContext, NewApplicationContext, ToastContext } from './appContext.js'
+import { DetailContext, DuplicateApplicationContext, NewApplicationContext, ToastContext } from './appContext.js'
+import { duplicateApplicationFormValues } from './forms/applicationFormState.js'
 import ToastRegion from './components/ToastRegion.jsx'
 import ThemeSwitcher from './components/ThemeSwitcher.jsx'
 import NewApplicationModal from './components/NewApplicationModal.jsx'
@@ -14,6 +15,7 @@ import ContactsPage from './pages/ContactsPage.jsx'
 import ActivitiesPage from './pages/ActivitiesPage.jsx'
 import ProofPage from './pages/ProofPage.jsx'
 import DataPage from './pages/DataPage.jsx'
+import SettingsPage from './pages/SettingsPage.jsx'
 
 // Rahmen der App: Navigation, Seitenwechsel, Tastenkürzel, Toasts, Dialog
 // "Neue Bewerbung" und Detailseite. Seiten liegen in pages/, wiederverwendbare
@@ -38,7 +40,7 @@ function AppShell() {
     setTimeout(() => dispatchToast({ type: 'remove', id: toast.id }), toast.duration)
   }, [])
   const dismissToast = React.useCallback((id) => dispatchToast({ type: 'remove', id }), [])
-  const [page, setPage] = useState('dashboard') // 'dashboard' | 'applications' | 'companies' | 'contacts' | 'actions' (Aktivitäten) | 'proof' | 'data' (Datensicherung)
+  const [page, setPage] = useState('dashboard') // 'dashboard' | 'applications' | 'companies' | 'contacts' | 'actions' (Aktivitäten) | 'proof' | 'data' (Datensicherung) | 'settings'
   // Bewerbung, deren Detailseite gerade offen ist (Review Punkt 12).
   const [detailId, setDetailId] = useState(null)
   const closeDetail = React.useCallback(() => setDetailId(null), [])
@@ -48,7 +50,15 @@ function AppShell() {
       if (Number.isInteger(n) && n > 0) setDetailId(n)
     },
   }), [])
-  const openNewApplication = React.useCallback(() => setNewAppOpen(true), [])
+  // Vorbelegung beim Duplizieren (F7); null bei normaler Neuanlage.
+  const [newAppInitial, setNewAppInitial] = useState(null)
+  const openNewApplication = React.useCallback(() => { setNewAppInitial(null); setNewAppOpen(true) }, [])
+  const duplicateApplication = React.useCallback((app, tagNames = null) => {
+    if (!app) return
+    setNewAppInitial(duplicateApplicationFormValues(app, tagNames))
+    setDetailId(null)
+    setNewAppOpen(true)
+  }, [])
 
   // Strg+N und Strg+F gelten überall, solange kein Dialog offen ist.
   useEffect(() => {
@@ -58,6 +68,7 @@ function AppShell() {
       if (document.querySelector('.modal-backdrop')) return
       e.preventDefault()
       if (action === 'new-application') {
+        setNewAppInitial(null)
         setNewAppOpen(true)
       } else if (action === 'search') {
         setDetailId(null)
@@ -72,6 +83,7 @@ function AppShell() {
   return (
     <ToastContext.Provider value={showToast}>
     <NewApplicationContext.Provider value={openNewApplication}>
+    <DuplicateApplicationContext.Provider value={duplicateApplication}>
     <DetailContext.Provider value={detailContext}>
     <div className="container">
       <div className="layout">
@@ -85,12 +97,13 @@ function AppShell() {
             <button className={`nav-item ${page==='actions'?'active':''}`} aria-current={page==='actions' ? 'page' : undefined} onClick={()=>setPage('actions')}>Aktivitäten</button>
             <button className={`nav-item ${page==='proof'?'active':''}`} aria-current={page==='proof' ? 'page' : undefined} onClick={()=>setPage('proof')}>Nachweis</button>
             <button className={`nav-item ${page==='data'?'active':''}`} aria-current={page==='data' ? 'page' : undefined} onClick={()=>setPage('data')}>Datensicherung</button>
+            <button className={`nav-item ${page==='settings'?'active':''}`} aria-current={page==='settings' ? 'page' : undefined} onClick={()=>setPage('settings')}>Einstellungen</button>
           </nav>
           <ThemeSwitcher />
         </aside>
         <main className="content" tabIndex={-1}>
           {page === 'dashboard' && (
-            <DashboardPage />
+            <DashboardPage onOpenProof={() => setPage('proof')} />
           )}
           {page === 'applications' && (
             <ApplicationsPage onBack={() => setPage('dashboard')} searchRequest={searchRequest} />
@@ -105,10 +118,13 @@ function AppShell() {
             <ActivitiesPage />
           )}
           {page === 'proof' && (
-            <ProofPage />
+            <ProofPage onOpenSettings={() => setPage('settings')} />
           )}
           {page === 'data' && (
-            <DataPage toast={showToast} />
+            <DataPage toast={showToast} onOpenSettings={() => setPage('settings')} />
+          )}
+          {page === 'settings' && (
+            <SettingsPage toast={showToast} />
           )}
         </main>
       </div>
@@ -117,6 +133,7 @@ function AppShell() {
       )}
       {newAppOpen && (
         <NewApplicationModal
+          initialValues={newAppInitial}
           onClose={() => setNewAppOpen(false)}
           onCreated={() => {
             setNewAppOpen(false)
@@ -127,6 +144,7 @@ function AppShell() {
       <ToastRegion toasts={toasts} onDismiss={dismissToast} />
     </div>
     </DetailContext.Provider>
+    </DuplicateApplicationContext.Provider>
     </NewApplicationContext.Provider>
     </ToastContext.Provider>
   )

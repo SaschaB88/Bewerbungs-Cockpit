@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { userMessage } from '../../src/userMessage.mjs'
+import { formatDay } from '../../src/dateFormat.mjs'
+import { useDataActions, useResource } from '../DataStore.jsx'
 
 // Nachweis-Export (Review Punkt 6).
 // Vorschau, PDF und CSV kommen alle aus src/proofExport.js im Main-Prozess,
@@ -25,10 +27,8 @@ function settingsFormValues(s) {
   return out
 }
 
-export default function ProofPage() {
+export default function ProofPage({ onOpenSettings }) {
   const [settings, setSettings] = useState(EMPTY_SETTINGS)
-  const [settingsNotice, setSettingsNotice] = useState(null)
-  const [settingsError, setSettingsError] = useState(null)
   const [period, setPeriod] = useState(() => monthPeriodOf(0))
   const [reloadKey, setReloadKey] = useState(0)
   const [report, setReport] = useState(null)
@@ -36,6 +36,8 @@ export default function ProofPage() {
   const [exportNotice, setExportNotice] = useState(null)
   const [exportError, setExportError] = useState(null)
   const [busy, setBusy] = useState(null) // 'pdf' | 'csv' | null
+  const { changed } = useDataActions()
+  const history = useResource('proofs').data || []
 
   useEffect(() => {
     let alive = true
@@ -55,19 +57,6 @@ export default function ProofPage() {
     return () => { alive = false }
   }, [period.from, period.to, reloadKey])
 
-  async function saveSettings(e) {
-    e.preventDefault()
-    setSettingsError(null)
-    try {
-      await window.api.updateSettings(settings)
-      setSettingsNotice('Angaben gespeichert')
-      setTimeout(() => setSettingsNotice(null), 2500)
-      setReloadKey(k => k + 1)
-    } catch (err) {
-      setSettingsError(userMessage(err))
-    }
-  }
-
   async function runExport(format) {
     setExportError(null)
     setExportNotice(null)
@@ -76,6 +65,11 @@ export default function ProofPage() {
       const res = await window.api.exportProof({ ...period, format })
       if (res?.ok) {
         setExportNotice(`${res.count} ${res.count === 1 ? 'Bewerbung' : 'Bewerbungen'} gespeichert unter ${res.path}`)
+        if (res.recorded === false) {
+          setExportError('Die Datei wurde gespeichert, der Export konnte aber nicht in der Nachweis-Historie festgehalten werden.')
+        }
+        changed('proof')
+        setReloadKey(k => k + 1)
       } else if (res?.reason === 'empty') {
         setExportError('Im gewählten Zeitraum gibt es keine Bewerbungen.')
       }
@@ -86,7 +80,6 @@ export default function ProofPage() {
     }
   }
 
-  const onSettingsChange = e => setSettings(prev => ({ ...prev, [e.target.name]: e.target.value }))
   const onPeriodChange = e => setPeriod(prev => ({ ...prev, [e.target.name]: e.target.value }))
   const rows = report?.rows || []
   const countText = `${rows.length} ${rows.length === 1 ? 'Bewerbung' : 'Bewerbungen'}`
@@ -98,31 +91,22 @@ export default function ProofPage() {
         <p>Bewerbungen eines Zeitraums für das Jobcenter oder die Agentur für Arbeit exportieren.</p>
       </header>
 
-      <form className="panel" onSubmit={saveSettings} style={{ marginBottom: 16 }}>
+      <section className="panel" aria-labelledby="proof-details-title" style={{ marginBottom: 16 }}>
         <div className="panel-header">
-          <h2 className="panel-title">Deine Angaben</h2>
-          <p className="panel-subtitle">Erscheinen in der Kopfzeile des PDF-Nachweises.</p>
+          <h2 id="proof-details-title" className="panel-title">Deine Angaben</h2>
+          <p className="panel-subtitle">Erscheinen in der Kopfzeile des PDF-Nachweises. Du änderst sie in den Einstellungen.</p>
         </div>
-        <div className="form-grid">
-          <div className="form-row full">
-            <label htmlFor="proof-applicant_name">Name:</label>
-            <input id="proof-applicant_name" name="applicant_name" value={settings.applicant_name} onChange={onSettingsChange} placeholder="Vorname Nachname" />
+        <dl className="proof-details">
+          <div><dt>Name</dt><dd>{settings.applicant_name || <span className="muted">nicht angegeben</span>}</dd></div>
+          <div><dt>Kundennummer</dt><dd>{settings.customer_number || <span className="muted">nicht angegeben</span>}</dd></div>
+          <div><dt>BG-Nummer</dt><dd>{settings.bg_number || <span className="muted">nicht angegeben</span>}</dd></div>
+        </dl>
+        {onOpenSettings && (
+          <div className="form-actions">
+            <button type="button" className="btn" onClick={onOpenSettings}>Angaben in den Einstellungen ändern</button>
           </div>
-          <div className="form-row">
-            <label htmlFor="proof-customer_number">Kundennummer:</label>
-            <input id="proof-customer_number" name="customer_number" value={settings.customer_number} onChange={onSettingsChange} />
-          </div>
-          <div className="form-row">
-            <label htmlFor="proof-bg_number">BG-Nummer:</label>
-            <input id="proof-bg_number" name="bg_number" value={settings.bg_number} onChange={onSettingsChange} />
-          </div>
-        </div>
-        {settingsError && <p className="form-error">{settingsError}</p>}
-        <div className="form-actions">
-          {settingsNotice && <span className="notice" style={{ margin: 0, alignSelf: 'center' }}>{settingsNotice}</span>}
-          <button type="submit" className="btn btn-primary">Angaben speichern</button>
-        </div>
-      </form>
+        )}
+      </section>
 
       <div className="panel">
         <div className="panel-header">
@@ -155,6 +139,40 @@ export default function ProofPage() {
         </div>
         {exportNotice && <p className="notice">{exportNotice}</p>}
         {exportError && <p className="form-error">{exportError}</p>}
+        {report?.previous && (
+          <p className="notice notice-warning">
+            Für diesen Zeitraum wurde am {formatDay(report.previous.day)} schon ein Nachweis ({report.previous.format_label}, {report.previous.count} {report.previous.count === 1 ? 'Bewerbung' : 'Bewerbungen'}) erstellt.
+            {report.previous.added || report.previous.removed
+              ? ` Seitdem: ${report.previous.added} neu, ${report.previous.removed} nicht mehr enthalten. Ein neuer Export weicht deshalb vom Stand beim Amt ab.`
+              : ' Der aktuelle Stand enthält dieselben Bewerbungen.'}
+          </p>
+        )}
+      </div>
+
+      <div className="panel" style={{ marginTop: 16 }}>
+        <div className="panel-header">
+          <h2 className="panel-title">Bisher erstellte Nachweise</h2>
+          <p className="panel-subtitle">Jeder Export wird festgehalten, damit klar bleibt, was beim Amt eingereicht wurde.</p>
+        </div>
+        {history.length === 0 ? (
+          <p>Noch kein Nachweis erstellt.</p>
+        ) : (
+          <table className="table">
+            <thead>
+              <tr><th>Erstellt am</th><th>Zeitraum</th><th>Format</th><th>Bewerbungen</th></tr>
+            </thead>
+            <tbody>
+              {history.map(h => (
+                <tr key={h.id}>
+                  <td>{formatDay(h.day)}</td>
+                  <td>{h.period_label}</td>
+                  <td>{h.format_label}</td>
+                  <td>{h.count}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
 
       {report && (

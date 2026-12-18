@@ -11,13 +11,16 @@ const { safeExternalUrl, safeContactLink } = require("../src/htmlSafety");
 const { describeApplicationDeleteImpact } = require("../src/deleteImpact");
 const { computeMonthlyGoal, monthlyGoalText } = require("../src/monthlyGoal");
 const { computeDashboardStats, dashboardStatsView } = require("../src/dashboardStats");
+const { proofMonthStatus, compareWithLastSubmission } = require("../src/proofHistory");
 const { buildProofReport, renderProofCsv, renderProofHtml, proofFileName, PDF_FOOTER_TEMPLATE } = require("../src/proofExport");
-const { openDatabase, getStats, seedSampleData, createApplication, listApplications, getApplicationDeleteImpact, updateApplication, listContacts, createContact, updateContact, deleteContact, linkContactToApplication, unlinkContactFromApplication, listCompanies, createCompany, updateCompany, deleteCompany, listActivities, createActivity, updateActivity, deleteActivity, getApplicationFull, listTags, getStatusOptions, getActivityTypeOptions, getApplicationFieldOptions, getSettings, updateSettings, getDocumentKinds, updateDocument } = require("../src/db");
+const { openDatabase, getStats, seedSampleData, createApplication, listApplications, getApplicationDeleteImpact, recordProofSubmission, listProofSubmissions, updateApplication, updateStatusHistoryEntry, listContacts, createContact, updateContact, deleteContact, linkContactToApplication, unlinkContactFromApplication, listCompanies, createCompany, updateCompany, deleteCompany, listActivities, createActivity, updateActivity, deleteActivity, getApplicationFull, listTags, getStatusOptions, getActivityTypeOptions, getApplicationFieldOptions, getSettings, updateSettings, getDocumentKinds, updateDocument } = require("../src/db");
 const { documentsRoot, ALLOWED_EXTENSIONS } = require("../src/documentStore");
 const { attachDocuments, documentFilePath, removeDocument, removeApplication, withFileStatus } = require("../src/documentService");
 const { annotateNoResponseSuggestions } = require("../src/statusWorkflow");
 const { collectReminders, groupReminders, dueForNotification, notificationContent, buildIcs, icsFileName } = require("../src/reminders");
+const { applyReminderAction } = require("../src/reminderActions");
 const { createBackup, backupFileName, writeBackupFile, readBackupFile, restoreBackup } = require("../src/backup");
+const autoBackup = require("../src/autoBackup");
 const { decodeCsvBuffer, buildImportPreview, importApplications, MAX_CSV_BYTES } = require("../src/csvImport");
 const { APP_ID } = require("../src/appId");
 const crypto = require("node:crypto");
@@ -31,9 +34,44 @@ const REMINDER_CHECK_MS = 60 * 60 * 1000;
 // Bereits gemeldete Erinnerungen dieser Sitzung (Schlüssel aus reminders.js).
 const notifiedReminderKeys = new Set();
 
+// Automatische Sicherung (F4): beim Start und danach stündlich prüfen, ob sie
+// fällig ist (deckt auch den Tageswechsel bei laufender App ab).
+const AUTO_BACKUP_CHECK_MS = 60 * 60 * 1000;
+let autoBackupErrorNotified = false;
+
+function runAutoBackupIfDue(win) {
+  if (!dbHandle || !documentsDir) return;
+  try {
+    const userData = app.getPath("userData");
+    const res = autoBackup.runIfDue({ db: dbHandle, documentsDir, userDataDir: userData, config: autoBackup.loadConfig(userData) });
+    if (!res) return;
+    if (res.ok) {
+      autoBackupErrorNotified = false;
+    } else if (!autoBackupErrorNotified && Notification.isSupported()) {
+      // Pro Sitzung nur einmal melden; die Datensicherung-Seite zeigt den Fehler dauerhaft.
+      autoBackupErrorNotified = true;
+      const n = new Notification({ title: `${PRODUCT_NAME}: Automatische Sicherung fehlgeschlagen`, body: res.error });
+      n.on("click", () => {
+        if (win && !win.isDestroyed()) {
+          if (win.isMinimized()) win.restore();
+          win.show();
+          win.focus();
+        }
+      });
+      n.show();
+    }
+  } catch (err) {
+    console.error("Automatische Sicherung:", err && err.message ? err.message : err);
+  }
+}
+
 function currentReminders() {
   if (!dbHandle) return [];
-  return collectReminders(listApplications(dbHandle), listActivities(dbHandle));
+  const settings = getSettings(dbHandle);
+  return collectReminders(listApplications(dbHandle), listActivities(dbHandle), new Date(), {
+    followUpDays: settings.follow_up_days,
+    upcomingDays: settings.upcoming_days,
+  });
 }
 
 // Zeigt eine Desktop-Benachrichtigung für überfällige und heute fällige
@@ -41,6 +79,7 @@ function currentReminders() {
 function notifyReminders(win) {
   try {
     if (!Notification.isSupported()) return;
+    if (dbHandle && getSettings(dbHandle).reminders_enabled === false) return;
     const due = dueForNotification(currentReminders(), notifiedReminderKeys);
     const content = notificationContent(due);
     if (!content) return;
@@ -233,7 +272,7 @@ app.whenReady().then(() => {
     const rows = await listApplications(dbHandle);
     // Hinweis "Keine Rückmeldung?" für Bewerbungen, die seit Wochen auf
     // eine Antwort warten.
-    return annotateNoResponseSuggestions(rows, listActivities(dbHandle));
+    return annotateNoResponseSuggestions(rows, listActivities(dbHandle), new Date(), getSettings(dbHandle).no_response_days);
   });
 
   ipcMain.handle("list-contacts", async () => {
@@ -343,6 +382,13 @@ app.whenReady().then(() => {
     return res;
   });
 
+  // Datum eines Statushistorie-Eintrags korrigieren (F2).
+  ipcMain.handle("update-status-history-entry", async (_evt, payload) => {
+    if (!dbHandle) throw new Error("Datenbank nicht initialisiert");
+    if (!payload || typeof payload.id === 'undefined') throw new Error("Missing id");
+    return await updateStatusHistoryEntry(dbHandle, payload.id, payload.index, payload.at);
+  });
+
   // Verwendete Tags mit Anzahl (Review Punkt 11) für Filter und Vorschläge.
   ipcMain.handle("list-tags", async () => {
     if (!dbHandle) throw new Error("Datenbank nicht initialisiert");
@@ -429,7 +475,26 @@ app.whenReady().then(() => {
   // Vorschau für die Nachweis-Seite: dieselben Zeilen wie im Export.
   ipcMain.handle("get-proof-preview", async (_evt, period) => {
     if (!dbHandle) throw new Error("Datenbank nicht initialisiert");
-    return buildProofReport(listApplications(dbHandle), period, getSettings(dbHandle));
+    const report = buildProofReport(listApplications(dbHandle), period, getSettings(dbHandle));
+    // Gab es für genau diesen Zeitraum schon einen Nachweis? Dann zeigt die
+    // Seite, was sich seither geändert hat.
+    const previous = compareWithLastSubmission(
+      listProofSubmissions(dbHandle),
+      report.period,
+      report.applications.map(a => a.id),
+    );
+    return { ...report, previous };
+  });
+
+  // Bisherige Nachweise (F3) und Monate, für die noch einer fehlt.
+  ipcMain.handle("list-proof-submissions", async () => {
+    if (!dbHandle) throw new Error("Datenbank nicht initialisiert");
+    return listProofSubmissions(dbHandle).map(({ application_ids, entries, ...rest }) => rest);
+  });
+
+  ipcMain.handle("get-proof-status", async () => {
+    if (!dbHandle) throw new Error("Datenbank nicht initialisiert");
+    return proofMonthStatus(listApplications(dbHandle), listProofSubmissions(dbHandle));
   });
 
   ipcMain.handle("export-proof", async (evt, payload) => {
@@ -453,14 +518,31 @@ app.whenReady().then(() => {
     } else {
       fs.writeFileSync(filePath, await renderPdf(renderProofHtml(report)));
     }
-    return { ok: true, path: filePath, count: report.rows.length };
+    // Export festhalten (F3). Scheitert das Speichern der Historie, ist die
+    // Datei trotzdem geschrieben: der Export gilt als gelungen, die Seite
+    // weist auf die fehlende Historie hin.
+    let recorded = true;
+    try {
+      recordProofSubmission(dbHandle, { period: report.period, format, applications: report.applications });
+    } catch (err) {
+      recorded = false;
+      console.error("Nachweis-Historie konnte nicht gespeichert werden:", err);
+    }
+    return { ok: true, path: filePath, count: report.rows.length, recorded };
   });
 
 
   // Block "Als Nächstes" im Dashboard.
   ipcMain.handle("get-reminders", async () => {
     if (!dbHandle) throw new Error("Datenbank nicht initialisiert");
-    return groupReminders(currentReminders());
+    return { ...groupReminders(currentReminders()), upcomingDays: getSettings(dbHandle).upcoming_days };
+  });
+
+  // Erinnerung abhaken oder verschieben (Review 2, F1).
+  ipcMain.handle("act-on-reminder", async (_evt, payload) => {
+    if (!dbHandle) throw new Error("Datenbank nicht initialisiert");
+    const { applicationId, action } = payload || {};
+    return applyReminderAction(dbHandle, applicationId, action);
   });
 
   // Termin (Aktivität mit Datum) als .ics-Datei speichern, z. B. für ein
@@ -473,7 +555,7 @@ app.whenReady().then(() => {
     if (!activity.date) throw new Error("Die Aktivität hat kein Datum");
     const full = getApplicationFull(dbHandle, activity.application_id);
     const application = full ? full.application : null;
-    const ics = buildIcs(activity, application);
+    const ics = buildIcs(activity, application, new Date(), getSettings(dbHandle).event_minutes);
     const win = BrowserWindow.fromWebContents(evt.sender);
     const { canceled, filePath } = await dialog.showSaveDialog(win, {
       title: "Termin als Kalenderdatei speichern",
@@ -534,6 +616,45 @@ app.whenReady().then(() => {
     if (!dbHandle || !documentsDir) throw new Error("Datenbank nicht initialisiert");
     const { parsed } = takePending("restore", token);
     return { ok: true, ...restoreBackup(dbHandle, documentsDir, parsed) };
+  });
+
+  // Automatische Sicherung in einen eigenen Ordner (F4). Der Renderer schickt
+  // nie einen Pfad: der Ordner wird im Dialog des Main-Prozesses gewählt.
+  ipcMain.handle("get-auto-backup", async () => {
+    return autoBackup.describeAutoBackup(autoBackup.loadConfig(app.getPath("userData")));
+  });
+
+  ipcMain.handle("update-auto-backup", async (_evt, patch) => {
+    const userData = app.getPath("userData");
+    const next = autoBackup.applySettingsPatch(autoBackup.loadConfig(userData), patch);
+    if (next.enabled) autoBackup.checkFolder(next.folder);
+    autoBackup.saveConfig(userData, next);
+    return autoBackup.describeAutoBackup(next);
+  });
+
+  ipcMain.handle("choose-auto-backup-folder", async (evt) => {
+    const userData = app.getPath("userData");
+    const current = autoBackup.loadConfig(userData);
+    const win = BrowserWindow.fromWebContents(evt.sender);
+    const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+      title: "Zielordner für automatische Sicherungen",
+      defaultPath: current.folder || app.getPath("documents"),
+      properties: ["openDirectory", "createDirectory"],
+    });
+    if (canceled || !filePaths || !filePaths.length) return { ok: false, reason: "canceled" };
+    autoBackup.checkFolder(filePaths[0]);
+    autoBackupErrorNotified = false;
+    autoBackup.saveConfig(userData, { ...current, folder: path.resolve(filePaths[0]), lastError: null });
+    return { ok: true, ...autoBackup.describeAutoBackup(autoBackup.loadConfig(userData)) };
+  });
+
+  ipcMain.handle("run-auto-backup", async () => {
+    if (!dbHandle || !documentsDir) throw new Error("Datenbank nicht initialisiert");
+    const userData = app.getPath("userData");
+    const config = autoBackup.loadConfig(userData);
+    if (!config.folder) throw new Error("Bitte zuerst einen Zielordner wählen.");
+    const res = autoBackup.performAutoBackup({ db: dbHandle, documentsDir, userDataDir: userData, config });
+    return { ok: res.ok, error: res.error || null, ...autoBackup.describeAutoBackup(res.config) };
   });
 
   ipcMain.handle("cancel-pending-import", async () => {
@@ -599,6 +720,9 @@ app.whenReady().then(() => {
   // Erinnerungen nach dem Laden des Fensters und danach stündlich. Der Timer
   // hält die App nicht am Leben (unref).
   mainWindow.webContents.once("did-finish-load", () => notifyReminders(mainWindow));
+  mainWindow.webContents.once("did-finish-load", () => runAutoBackupIfDue(mainWindow));
+  const autoBackupTimer = setInterval(() => runAutoBackupIfDue(mainWindow), AUTO_BACKUP_CHECK_MS);
+  if (typeof autoBackupTimer.unref === "function") autoBackupTimer.unref();
   const reminderTimer = setInterval(() => notifyReminders(mainWindow), REMINDER_CHECK_MS);
   if (typeof reminderTimer.unref === "function") reminderTimer.unref();
 
