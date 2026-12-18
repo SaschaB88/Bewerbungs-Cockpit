@@ -4,7 +4,7 @@ import { userMessage } from '../../src/userMessage.mjs'
 import { formatDay } from '../../src/dateFormat.mjs'
 import { trapTabKey } from '../../src/focusTrap.mjs'
 import { useDataActions, useDetailVersion } from '../DataStore.jsx'
-import { useOpenDetail, useToast } from '../appContext.js'
+import { useDuplicateApplication, useOpenDetail, useToast } from '../appContext.js'
 import { useApplicationFieldOptions, useStatusOptions } from '../hooks/options.js'
 import { formatAddress, todayDayString } from '../lib/format.js'
 import { restoreFocus } from './Modal.jsx'
@@ -155,6 +155,7 @@ export default function ApplicationDetailPanel({ applicationId, onClose }) {
   const company = data?.company || null
   const otherApplications = Array.isArray(data?.other_applications) ? data.other_applications : []
   const openDetail = useOpenDetail()
+  const duplicateApplication = useDuplicateApplication()
   const tags = (Array.isArray(data?.tags) ? data.tags : []).map(t => t?.name).filter(Boolean)
 
   // Die Formulare melden ihre Änderung selbst an den Store; der lädt dieses
@@ -210,7 +211,12 @@ export default function ApplicationDetailPanel({ applicationId, onClose }) {
             <h2 id="detail-title">{a ? a.company : 'Bewerbung'}</h2>
             {a?.role && <p className="panel-subtitle">{a.role}</p>}
           </div>
-          <button ref={closeRef} type="button" className="btn btn-ghost" onClick={onClose} aria-label="Detailansicht schließen">Schließen</button>
+          <div className="actions">
+            {a && (
+              <button type="button" className="btn" onClick={() => duplicateApplication(a, tags)} title="Neue Bewerbung mit denselben Angaben anlegen">Duplizieren</button>
+            )}
+            <button ref={closeRef} type="button" className="btn btn-ghost" onClick={onClose} aria-label="Detailansicht schließen">Schließen</button>
+          </div>
         </div>
 
         {loading && !data && <p>Lädt…</p>}

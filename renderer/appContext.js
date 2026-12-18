@@ -14,6 +14,13 @@ export function useNewApplication() {
   return React.useContext(NewApplicationContext)
 }
 
+// Bewerbung duplizieren (F7): öffnet "Neue Bewerbung" mit den Daten der Vorlage.
+// duplicate(application, tagNames?)
+export const DuplicateApplicationContext = React.createContext(() => {})
+export function useDuplicateApplication() {
+  return React.useContext(DuplicateApplicationContext)
+}
+
 // Detailseite einer Bewerbung (Review Punkt 12): öffnet sie zu einer ID.
 export const DetailContext = React.createContext({ openDetail: () => {} })
 export function useOpenDetail() {

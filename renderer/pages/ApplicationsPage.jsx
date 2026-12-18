@@ -6,7 +6,7 @@ import {
 import { userMessage } from '../../src/userMessage.mjs'
 import { formatDay } from '../../src/dateFormat.mjs'
 import { useDataActions, useResource } from '../DataStore.jsx'
-import { useNewApplication, useOpenDetail, useToast } from '../appContext.js'
+import { useDuplicateApplication, useNewApplication, useOpenDetail, useToast } from '../appContext.js'
 import { useStatusOptions } from '../hooks/options.js'
 import { useSessionState } from '../hooks/useSessionState.js'
 import { applicationLabel } from '../lib/format.js'
@@ -20,6 +20,7 @@ export default function ApplicationsPage({ onBack, searchRequest = 0 }) {
   const openDetail = useOpenDetail()
   const showToast = useToast()
   const openNewApplication = useNewApplication()
+  const duplicateApplication = useDuplicateApplication()
   const { changed, removeItem } = useDataActions()
   const appsResource = useResource('applications')
   const apps = appsResource.data || []
@@ -224,6 +225,11 @@ export default function ApplicationsPage({ onBack, searchRequest = 0 }) {
                             className="btn"
                             onClick={(e) => { e.stopPropagation(); setEditItem(a); }}
                           >Bearbeiten</button>
+                          <button
+                            className="btn"
+                            onClick={(e) => { e.stopPropagation(); duplicateApplication(a) }}
+                            aria-label={`${applicationLabel(a)} duplizieren`}
+                          >Duplizieren</button>
                           <button
                             className="btn btn-danger"
                             onClick={(e) => { e.stopPropagation(); askDelete(a) }}
