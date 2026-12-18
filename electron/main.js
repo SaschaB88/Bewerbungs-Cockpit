@@ -767,6 +767,11 @@ app.whenReady().then(() => {
     return deviceSettings.describeDeviceSettings(loadDeviceSettings());
   });
 
+  ipcMain.handle("is-window-visible", async (evt) => {
+    const win = BrowserWindow.fromWebContents(evt.sender);
+    return Boolean(win && !win.isDestroyed() && win.isVisible());
+  });
+
   ipcMain.handle("update-device-settings", async (_evt, patch) => {
     const userData = app.getPath("userData");
     const next = deviceSettings.applySettingsPatch(loadDeviceSettings(), patch);
@@ -856,6 +861,10 @@ app.whenReady().then(() => {
   const mainWindow = createWindow({ hidden: hiddenStart });
   mainWindowRef = mainWindow;
   mainWindow.on("closed", () => { if (mainWindowRef === mainWindow) mainWindowRef = null; });
+  // Meldet der Oberfläche, wenn das Fenster sichtbar wird (Willkommens-Dialog nach Start im Hintergrund).
+  mainWindow.on("show", () => {
+    if (!mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) mainWindow.webContents.send("window-shown");
+  });
   notifyDatabaseRecovery(mainWindow);
 
   // Erinnerungen nach dem Laden des Fensters und danach stündlich. Der Timer

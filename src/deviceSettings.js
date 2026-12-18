@@ -18,10 +18,13 @@ const path = require("node:path");
 const CONFIG_FILE = "device-settings.json";
 // Startargument, mit dem der Autostart die App im Hintergrund startet.
 const HIDDEN_ARG = "--hidden";
-const KEYS = Object.freeze(["autostart", "closeToTray"]);
+// setupDone: Der Willkommens-Dialog beim ersten Start wurde gesehen (Speichern
+// oder "Später entscheiden"). Erkannt wird der erste Start an diesem Feld, nicht
+// an der fehlenden Datei, damit auch Bestandsnutzer den Dialog einmal sehen.
+const KEYS = Object.freeze(["autostart", "closeToTray", "setupDone"]);
 
 function defaultConfig() {
-  return { autostart: false, closeToTray: false };
+  return { autostart: false, closeToTray: false, setupDone: false };
 }
 
 function normalizeConfig(raw) {
