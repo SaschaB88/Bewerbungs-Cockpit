@@ -432,3 +432,10 @@ time { white-space: nowrap; }
 .proof-details dt { color: var(--muted); font-size: 12px; }
 .proof-details dd { margin: 2px 0 0; }
 .form-row .goal-hint { display: block; margin-top: 4px; }
+
+/* Sammelaktionen der Bewerbungsliste (F9) */
+.col-select { width: 32px; text-align: center; }
+.bulk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 8px 6px; padding: 8px 12px; border: 1px solid var(--accent); border-radius: 10px; background: rgba(120, 140, 255, 0.08); }
+.bulk-group { display: flex; align-items: center; gap: 6px; }
+.bulk-bar .form-error { flex-basis: 100%; }
+tr[aria-selected="true"] { background: rgba(120, 140, 255, 0.10); }

@@ -108,6 +108,10 @@ contextBridge.exposeInMainWorld("api", {
   updateApplication: async (payload) => {
     return await ipcRenderer.invoke("update-application", payload);
   },
+  // Sammelaktion für mehrere Bewerbungen (F9): { ids, change }.
+  bulkUpdateApplications: async (payload) => {
+    return await ipcRenderer.invoke("bulk-update-applications", payload);
+  },
   // Datum eines Statushistorie-Eintrags korrigieren: { id, index, at }.
   updateStatusHistoryEntry: async (payload) => {
     return await ipcRenderer.invoke("update-status-history-entry", payload);

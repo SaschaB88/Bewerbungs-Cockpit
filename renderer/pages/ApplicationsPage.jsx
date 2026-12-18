@@ -14,6 +14,7 @@ import Modal from '../components/Modal.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import DateText from '../components/DateText.jsx'
 import StatusQuickSelect from '../components/StatusQuickSelect.jsx'
+import BulkActionBar from '../components/BulkActionBar.jsx'
 import ApplicationForm from '../forms/ApplicationForm.jsx'
 
 // So lange bietet der Toast nach dem Löschen "Rückgängig" an; der Papierkorb
@@ -43,6 +44,19 @@ export default function ApplicationsPage({ onBack, searchRequest = 0 }) {
   const archivedCount = apps.filter(a => a.archived === true).length
   const filtersActive = hasActiveFilters(filters)
   const setFilter = (name, value) => setFilters(prev => ({ ...prev, [name]: value }))
+
+  // Auswahl für Sammelaktionen (F9). Es zählen nur Zeilen, die gerade sichtbar
+  // sind: Wer den Filter ändert, soll nichts Verstecktes mitändern.
+  const [selectedIds, setSelectedIds] = useState(() => new Set())
+  const selectedApps = visibleApps.filter(a => selectedIds.has(a.id))
+  const allSelected = visibleApps.length > 0 && selectedApps.length === visibleApps.length
+  const toggleSelected = (id) => setSelectedIds(prev => {
+    const next = new Set(prev)
+    if (next.has(id)) next.delete(id); else next.add(id)
+    return next
+  })
+  const toggleAll = () => setSelectedIds(allSelected ? new Set() : new Set(visibleApps.map(a => a.id)))
+  const clearSelection = () => setSelectedIds(new Set())
 
   const [actionError, setError] = useState(null)
   const error = loadError || actionError
@@ -180,6 +194,9 @@ export default function ApplicationsPage({ onBack, searchRequest = 0 }) {
                 <button type="button" className="btn btn-ghost btn-small" onClick={() => setFilters({ ...DEFAULT_FILTERS })}>Filter zurücksetzen</button>
               )}
             </div>
+            {selectedApps.length > 0 && (
+              <BulkActionBar selected={selectedApps} statusOptions={statusOptions} tagOptions={tags} onClear={clearSelection} />
+            )}
             {visibleApps.length === 0 ? (
               <EmptyState title="Keine Treffer" text="Keine Bewerbung passt zu Suche und Filtern.">
                 <button type="button" className="btn" onClick={() => setFilters({ ...DEFAULT_FILTERS })}>Filter zurücksetzen</button>
@@ -188,6 +205,15 @@ export default function ApplicationsPage({ onBack, searchRequest = 0 }) {
             <table className="table">
               <thead>
                 <tr>
+                  <th className="col-select">
+                    <input
+                      type="checkbox"
+                      aria-label="Alle sichtbaren Bewerbungen auswählen"
+                      checked={allSelected}
+                      ref={el => { if (el) el.indeterminate = selectedApps.length > 0 && !allSelected }}
+                      onChange={toggleAll}
+                    />
+                  </th>
                   {sortHeader('company', 'Unternehmen')}
                   {sortHeader('role', 'Rolle')}
                   {sortHeader('status', 'Status')}
@@ -203,12 +229,20 @@ export default function ApplicationsPage({ onBack, searchRequest = 0 }) {
                     className: 'row-clickable',
                     onClick: (e) => {
                       const tag = e.target.tagName.toLowerCase()
-                      if (tag === 'button' || tag === 'a' || tag === 'select' || tag === 'option' || e.target.closest('button') || e.target.closest('a') || e.target.closest('select')) return
+                      if (tag === 'button' || tag === 'a' || tag === 'input' || tag === 'select' || tag === 'option' || e.target.closest('button') || e.target.closest('a') || e.target.closest('select')) return
                       openDetail(a.id)
                     }
                   }
                   return (
-                    <tr key={a.id} {...rowProps}>
+                    <tr key={a.id} {...rowProps} aria-selected={selectedIds.has(a.id) || undefined}>
+                      <td className="col-select" onClick={e => e.stopPropagation()}>
+                        <input
+                          type="checkbox"
+                          aria-label={`${applicationLabel(a)} auswählen`}
+                          checked={selectedIds.has(a.id)}
+                          onChange={() => toggleSelected(a.id)}
+                        />
+                      </td>
                       <td>
                         {/* Per Tastatur erreichbar; der Klick auf die Zeile bleibt für die Maus. */}
                         <button type="button" className="link link-button row-link" onClick={() => openDetail(a.id)} aria-label={`Details zu ${applicationLabel(a)} öffnen`}>{a.company}</button>
