@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { userMessage } from '../../src/userMessage.mjs'
 
 // Autostart und Tray (F10): zwei Schalter, die nur für diesen Rechner gelten.
@@ -7,6 +7,16 @@ export default function DeviceSettingsSection({ toast = () => {} }) {
   const [info, setInfo] = useState(null)
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
+  // Während des Speicherns sind die Schalter gesperrt; ein gesperrtes Element
+  // verliert den Fokus, dann erreicht Esc den Dialog nicht mehr. Daher danach zurückgeben.
+  const focusAfter = useRef(null)
+  useEffect(() => {
+    if (!busy && focusAfter.current) {
+      const el = focusAfter.current
+      focusAfter.current = null
+      if (el.isConnected && document.activeElement !== el) el.focus()
+    }
+  }, [busy])
 
   useEffect(() => {
     let alive = true
@@ -16,7 +26,8 @@ export default function DeviceSettingsSection({ toast = () => {} }) {
     return () => { alive = false }
   }, [])
 
-  async function change(patch, okMessage) {
+  async function change(patch, okMessage, input) {
+    focusAfter.current = input
     setError(null)
     setBusy(true)
     try {
@@ -48,7 +59,7 @@ export default function DeviceSettingsSection({ toast = () => {} }) {
             <input
               id="device-autostart" type="checkbox" checked={info.autostart}
               disabled={busy || !info.autostartSupported}
-              onChange={e => change({ autostart: e.target.checked }, e.target.checked ? 'Autostart eingeschaltet' : 'Autostart ausgeschaltet')}
+              onChange={e => change({ autostart: e.target.checked }, e.target.checked ? 'Autostart eingeschaltet' : 'Autostart ausgeschaltet', e.target)}
             />
             Mit Windows starten (minimiert im Tray)
           </label>
@@ -62,7 +73,7 @@ export default function DeviceSettingsSection({ toast = () => {} }) {
           <label htmlFor="device-close-to-tray">
             <input
               id="device-close-to-tray" type="checkbox" checked={info.closeToTray} disabled={busy}
-              onChange={e => change({ closeToTray: e.target.checked }, e.target.checked ? 'Schließen minimiert jetzt in den Tray' : 'Schließen beendet jetzt die App')}
+              onChange={e => change({ closeToTray: e.target.checked }, e.target.checked ? 'Schließen minimiert jetzt in den Tray' : 'Schließen beendet jetzt die App', e.target)}
             />
             Schließen minimiert in den Tray (App läuft weiter)
           </label>
