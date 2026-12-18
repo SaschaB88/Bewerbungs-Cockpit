@@ -25,6 +25,7 @@ const deviceSettings = require("../src/deviceSettings");
 const { buildTrayIconPng } = require("../src/trayIcon");
 const { decodeCsvBuffer, buildImportPreview, importApplications, MAX_CSV_BYTES } = require("../src/csvImport");
 const { APP_ID } = require("../src/appId");
+const { createUpdateManager } = require("../src/updater");
 const crypto = require("node:crypto");
 
 let dbHandle = null;
@@ -49,6 +50,21 @@ let tray = null;
 
 function loadDeviceSettings() {
   return deviceSettings.loadConfig(app.getPath("userData"));
+}
+
+// Automatische Updates (F14). Der Manager wird in whenReady angelegt.
+let updateManager = null;
+
+// Wurde die App mit dem NSIS-Installer installiert? Dann liegt neben der exe
+// "Uninstall <Produktname>.exe". Aus dem entpackten ZIP gestartet gibt es das
+// nicht; ein Update würde dort eine zweite Kopie installieren statt die
+// vorhandene zu ersetzen, deshalb bleibt die Aktualisierung dort aus.
+function installedWithInstaller() {
+  try {
+    return fs.existsSync(path.join(path.dirname(process.execPath), `Uninstall ${PRODUCT_NAME}.exe`));
+  } catch {
+    return false;
+  }
 }
 
 function showMainWindow() {
@@ -763,6 +779,11 @@ app.whenReady().then(() => {
   });
 
   // Autostart und Tray (F10)
+  // Automatische Updates (F14)
+  ipcMain.handle("get-update-state", async () => updateManager.getState());
+  ipcMain.handle("check-for-updates", async () => updateManager.check({ manual: true }));
+  ipcMain.handle("install-update", async () => ({ ok: updateManager.install() }));
+
   ipcMain.handle("get-device-settings", async () => {
     return deviceSettings.describeDeviceSettings(loadDeviceSettings());
   });
@@ -780,6 +801,8 @@ app.whenReady().then(() => {
     deviceSettings.saveConfig(userData, next);
     if (next.closeToTray) ensureTray();
     removeTrayIfUnneeded();
+    // Update-Schalter eben eingeschaltet: gleich prüfen, nicht erst beim nächsten Start.
+    if (patch.autoUpdate === true && updateManager) updateManager.check();
     return deviceSettings.describeDeviceSettings(next);
   });
 
@@ -866,6 +889,23 @@ app.whenReady().then(() => {
     if (!mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) mainWindow.webContents.send("window-shown");
   });
   notifyDatabaseRecovery(mainWindow);
+
+  // Updates (F14): im Hintergrund prüfen und laden, nie im Entwicklungslauf.
+  // electron-updater wird erst hier geladen, damit Dev und Tests ihn nicht brauchen.
+  updateManager = createUpdateManager({
+    getUpdater: () => require("electron-updater").autoUpdater,
+    currentVersion: app.getVersion(),
+    isPackaged: app.isPackaged,
+    installed: installedWithInstaller(),
+    isEnabled: () => loadDeviceSettings().autoUpdate,
+    // Beim Neustart zum Installieren darf "Schließen minimiert in den Tray" nicht greifen.
+    beforeInstall: () => { isQuitting = true; },
+    log: (msg) => console.error(msg),
+  });
+  updateManager.onChange((state) => {
+    if (!mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) mainWindow.webContents.send("update-state", state);
+  });
+  mainWindow.webContents.once("did-finish-load", () => updateManager.start());
 
   // Erinnerungen nach dem Laden des Fensters und danach stündlich. Der Timer
   // hält die App nicht am Leben (unref).

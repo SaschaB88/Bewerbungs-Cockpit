@@ -41,7 +41,7 @@ test('Schalter: Standard aus, speichern gerätebezogen, Fenster-Schließen verh�
   // echten Autostart des Rechners berühren; im Entwicklungslauf passiert dort nichts).
   await toTray.click()
   await expect(page.getByText('Schließen minimiert jetzt in den Tray')).toBeVisible()
-  expect(readDevice(userData)).toEqual({ autostart: false, closeToTray: true, setupDone: true })
+  expect(readDevice(userData)).toEqual({ autostart: false, closeToTray: true, setupDone: true, autoUpdate: true })
   // Nicht in der Datenbank
   expect(fs.readFileSync(path.join(userData, 'apptracker.json'), 'utf8')).not.toContain('closeToTray')
 
@@ -49,11 +49,11 @@ test('Schalter: Standard aus, speichern gerätebezogen, Fenster-Schließen verh�
   await expect(autostart).toBeEnabled()
   await autostart.click()
   await expect(page.getByText('Autostart eingeschaltet')).toBeVisible()
-  expect(readDevice(userData)).toEqual({ autostart: true, closeToTray: true, setupDone: true })
+  expect(readDevice(userData)).toEqual({ autostart: true, closeToTray: true, setupDone: true, autoUpdate: true })
   await expect(autostart).toBeEnabled()
   await autostart.click()
   await expect(page.getByText('Autostart ausgeschaltet')).toBeVisible()
-  expect(readDevice(userData)).toEqual({ autostart: false, closeToTray: true, setupDone: true })
+  expect(readDevice(userData)).toEqual({ autostart: false, closeToTray: true, setupDone: true, autoUpdate: true })
 
   // Schließen versteckt nur: App läuft, Fenster ist unsichtbar, aber vorhanden.
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close())
@@ -72,7 +72,7 @@ test('Schalter: Standard aus, speichern gerätebezogen, Fenster-Schließen verh�
   await expect(toTray).toBeEnabled()
   await toTray.click()
   await expect(page.getByText('Schließen beendet jetzt die App')).toBeVisible()
-  expect(readDevice(userData)).toEqual({ autostart: false, closeToTray: false, setupDone: true })
+  expect(readDevice(userData)).toEqual({ autostart: false, closeToTray: false, setupDone: true, autoUpdate: true })
 })
 
 test('Einstellungen bleiben nach Neustart erhalten', async () => {
@@ -99,5 +99,19 @@ test('Start mit --hidden und Autostart an: Fenster bleibt versteckt, Tray-Weg zu
     await expect.poll(() => app3.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible())).toBe(true)
   } finally {
     await app3.close().catch(() => {})
+  }
+})
+
+// F14: Im Entwicklungslauf wird nie nach Updates gesucht; der Abschnitt erklärt das.
+test('Updates: Entwicklungslauf sucht nicht und lässt den Schalter gesperrt', async () => {
+  const own = await launchApp()
+  try {
+    const { page } = own
+    await page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('button', { name: 'Einstellungen' }).click()
+    await expect(page.getByText(/Im Entwicklungslauf wird nicht nach Updates gesucht/)).toBeVisible()
+    await expect(page.getByLabel(/Beim Start nach Updates suchen/)).toBeDisabled()
+  } finally {
+    await own.app.close().catch(() => {})
+    fs.rmSync(own.userData, { recursive: true, force: true })
   }
 })

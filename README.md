@@ -45,16 +45,18 @@ Du musst nichts programmieren und nichts zusätzlich installieren.
 
 1. Öffne die Seite **[Releases](https://github.com/SaschaB88/Bewerbungsnachweise/releases)** (rechts auf der GitHub-Seite des Projekts).
 2. Lade beim obersten (neuesten) Eintrag die Datei für dein System herunter:
-   - Windows: `bewerbungs-cockpit-windows-vX.Y.Z.zip`
+   - Windows: `Bewerbungs-Cockpit-Setup-X.Y.Z.exe` (empfohlen, Installer mit automatischen Updates)
+   - Windows ohne Installation: `Bewerbungs-Cockpit-Portable-X.Y.Z.zip` (kein automatisches Update)
 
    Für macOS und Linux gibt es derzeit keinen fertigen Download.
-3. Entpacke die ZIP-Datei an einen Ort deiner Wahl, zum Beispiel in `Dokumente\Bewerbungs-Cockpit`. (Windows: Rechtsklick auf die Datei, dann „Alle extrahieren …“.)
-4. Starte die App:
-   - **Windows:** Ordner `win-unpacked` öffnen und `Bewerbungs-Cockpit.exe` doppelklicken. Tipp: Rechtsklick auf die Datei, dann „Senden an“ und „Desktop (Verknüpfung erstellen)“.
+3. **Installer:** Datei doppelklicken, fertig. Die App wird für deinen Benutzer installiert (ohne Administratorrechte) und startet danach von selbst; im Startmenü und auf dem Desktop liegt eine Verknüpfung.
+   **ZIP:** an einen Ort deiner Wahl entpacken, zum Beispiel in `Dokumente\Bewerbungs-Cockpit` (Rechtsklick auf die Datei, dann „Alle extrahieren …“), und `Bewerbungs-Cockpit.exe` doppelklicken.
 
-**Warnhinweis beim ersten Start?** Die App ist nicht kostenpflichtig signiert, deshalb warnt Windows beim ersten Öffnen („Der Computer wurde durch Windows geschützt“). Auf **Weitere Informationen** und dann **Trotzdem ausführen** klicken.
+**Warnhinweis beim ersten Start?** Die App ist nicht kostenpflichtig signiert, deshalb warnt Windows beim ersten Öffnen des Installers oder der ZIP-Version („Der Computer wurde durch Windows geschützt“). Auf **Weitere Informationen** und dann **Trotzdem ausführen** klicken. Spätere automatische Updates zeigen diese Warnung nicht noch einmal.
 
-**Auf eine neue Version wechseln:** Neue ZIP-Datei herunterladen und entpacken, fertig. Deine Daten liegen getrennt vom Programm und bleiben erhalten (siehe [Wo liegen meine Daten?](#wo-liegen-meine-daten-sicherung)). Den alten Programmordner kannst du danach löschen.
+**Neue Versionen:** Mit dem Installer musst du nichts mehr herunterladen. Die App sucht beim Start im Hintergrund nach einer neuen Version und lädt sie. Sobald sie bereit ist, erscheint ein Hinweis mit **Jetzt neu starten**; ohne Klick wird sie beim nächsten Beenden installiert. Unter **Einstellungen → Updates** siehst du die Version, kannst von Hand suchen oder die Suche beim Start ausschalten (gilt nur für diesen Rechner). Dabei werden keine persönlichen Daten gesendet, die App fragt nur die öffentliche Release-Seite von GitHub ab. Deine Daten liegen getrennt vom Programm und bleiben bei Updates erhalten (siehe [Wo liegen meine Daten?](#wo-liegen-meine-daten-sicherung)).
+
+**Von der ZIP-Version auf den Installer wechseln:** Einmal den Installer ausführen. Die Daten bleiben erhalten, weil sie im selben Benutzerordner liegen; den alten ZIP-Ordner kannst du danach löschen. Die ZIP-Version selbst aktualisiert sich nicht: neue ZIP-Datei herunterladen und entpacken.
 
 ---
 
@@ -266,7 +268,7 @@ Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Tem
 
 ### Branches, Versionen und Releases
 - Entwickelt wird auf `dev`. Releases entstehen über einen Pull Request von `dev` nach `master`.
-- Jeder Push auf `master` startet den Workflow `.github/workflows/release.yml` (manuell auch über „Run workflow“). Er baut Windows und legt ein GitHub-Release mit den ZIP-Dateien an. macOS und Linux werden derzeit nicht gebaut.
+- Jeder Push auf `master` startet den Workflow `.github/workflows/release.yml` (manuell auch über „Run workflow“). Er baut Windows und legt ein GitHub-Release mit dem Installer (`Bewerbungs-Cockpit-Setup-X.Y.Z.exe`), der `.blockmap`, `latest.yml` und der portablen ZIP-Datei an. `latest.yml` und der Installer müssen im Release liegen, sonst findet die automatische Aktualisierung (electron-updater, GitHub-Provider, Repository öffentlich, kein Token nötig) nichts; die Dateinamen enthalten bewusst keine Leerzeichen, weil GitHub sie sonst umbenennt. macOS und Linux werden derzeit nicht gebaut.
 - Version: Der Workflow erhöht automatisch die Patch-Version des letzten Tags (`v0.5.0` → `v0.5.1`). Für einen größeren Sprung die Version in `package.json` erhöhen (zum Beispiel auf `0.6.0`); ist sie höher als der letzte Tag, wird genau diese verwendet. Gibt es noch gar keinen Tag, gilt ebenfalls die Version aus `package.json`.
 - Commits mit `[skip ci]` in der Nachricht lösen keinen Build aus.
 - Die Builds sind nicht signiert (`CSC_IDENTITY_AUTO_DISCOVERY=false`).

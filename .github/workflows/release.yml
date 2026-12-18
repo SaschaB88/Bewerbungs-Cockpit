@@ -64,7 +64,7 @@ jobs:
         include:
           - os: windows-latest
             platform: windows
-            builder_flag: "win zip"
+            builder_flag: "win nsis zip"
     runs-on: ${{ matrix.os }}
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: false
@@ -126,29 +126,33 @@ jobs:
           pattern: release-*
           merge-multiple: false
 
-      - name: Prepare release archives
+      - name: Prepare release files
         id: prepare
         env:
           RELEASE_VERSION: ${{ steps.metadata.outputs.version }}
+        # Auto-Update (F14): Der Installer, seine .blockmap und latest.yml müssen
+        # unverändert als Release-Dateien liegen; electron-updater liest latest.yml
+        # und lädt den dort genannten Installer. Dazu die ZIP-Version ohne Installation.
         run: |
           set -euo pipefail
           mkdir -p packaged
-          for dir in release-*; do
-            [ -d "$dir" ] || continue
-            platform="${dir#release-}"
-            archive="bewerbungs-cockpit-${platform}-v${RELEASE_VERSION}.zip"
-            (cd "$dir" && zip -r "../packaged/$archive" .)
+          dir=release-windows
+          setup="Bewerbungs-Cockpit-Setup-${RELEASE_VERSION}.exe"
+          for f in "$setup" "$setup.blockmap" "Bewerbungs-Cockpit-Portable-${RELEASE_VERSION}.zip" latest.yml; do
+            [ -f "$dir/$f" ] || { echo "Missing build output: $dir/$f" >&2; exit 1; }
+            cp "$dir/$f" packaged/
           done
+          grep -qF "$setup" packaged/latest.yml || { echo "latest.yml does not reference $setup" >&2; exit 1; }
           {
             echo "files<<EOF"
-            printf '%s\n' packaged/*.zip
+            printf '%s\n' packaged/*
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Upload release archives artifact
+      - name: Upload release files artifact
         uses: actions/upload-artifact@v4
         with:
-          name: release-zips
+          name: release-files
           path: packaged
           if-no-files-found: error
 

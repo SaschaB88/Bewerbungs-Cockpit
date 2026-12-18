@@ -5,6 +5,7 @@ import { useDataActions } from '../DataStore.jsx'
 import ThemeSwitcher from '../components/ThemeSwitcher.jsx'
 import AutoBackupSection from '../components/AutoBackupSection.jsx'
 import DeviceSettingsSection from '../components/DeviceSettingsSection.jsx'
+import UpdateSection from '../components/UpdateSection.jsx'
 
 // Einstellungen (Review 2, F5 und B3-3): sammelt, was sonst verstreut war oder
 // fest im Code stand. Profil, Ziele, Schwellenwerte und Erinnerungen liegen in
@@ -204,6 +205,8 @@ export default function SettingsPage({ toast = () => {} }) {
       </section>
 
       <DeviceSettingsSection toast={toast} />
+
+      <UpdateSection toast={toast} />
 
       <AutoBackupSection toast={toast} />
     </div>
