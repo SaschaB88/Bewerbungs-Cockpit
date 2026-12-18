@@ -9,8 +9,8 @@ const PRODUCT_NAME = "Bewerbungs-Cockpit";
 const HINTS = {
   // electron/main.js: dist/index.html fehlt
   "no-ui": "Die Oberfläche wurde nicht gefunden. Bitte <code>npm run build:renderer</code> ausführen und die App neu starten.",
-  // src/boot.js: Electron ist nicht installiert
-  "no-electron": "Electron ist nicht installiert. Bitte <code>npm install</code> ausführen und mit <code>npm start</code> starten.",
+  // Electron ist nicht installiert
+  "no-electron": "Electron ist nicht installiert. Bitte <code>npm install</code> ausführen.",
 };
 
 // stats: Ergebnis von getStats() aus src/db.js, oder null ohne Datenbank.
