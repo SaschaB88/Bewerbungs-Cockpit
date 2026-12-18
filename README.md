@@ -217,9 +217,6 @@ npm start                # Startet Electron, ohne Electron fällt es auf eine HT
 
 npm run build:renderer   # Oberfläche nach dist/ bauen
 npm run build            # Oberfläche bauen und Electron-App paketieren (Ausgabe in release/)
-
-npm run db:migrate       # JSON-Datei anlegen, falls nötig
-npm run db:seed          # Beispieldaten einfügen
 ```
 Konsolen-Fallback erzwingen: `node -e "require('./src/boot').boot({forceFallback:true})"`
 
@@ -260,11 +257,10 @@ Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Tem
 - `src/deviceSettings.js`, `src/trayIcon.js`: gerätebezogene Einstellungen für Autostart und Tray (`userData/device-settings.json`, nicht in `apptracker.json`) und das Tray-Symbol
 - `src/csvImport.js`: CSV-Import (UTF-8/Windows-1252, `;`/`,`/Tab), Spaltenzuordnung über Überschriften, Vorschau mit Probelauf, Import als Transaktion (`runInTransaction` in `src/db.js`)
 - `src/boot.js`, `src/dashboard.js`: Startlogik und Ersatzseite, falls `dist/` nicht gebaut ist
-- `scripts/`: Start, Migration, Seed
+- `scripts/`: Start (`npm start`)
 - `test/`: Tests für die Logik (`node --test`)
 - `renderer/__tests__/`: Komponententests der Formulare (Vitest, jsdom, `window.api` gemockt)
 - `e2e/`: Playwright-Rundgang durch die Electron-App mit eigenem Testprofil
-- `db/schema.sql`: nur noch historisch, wird nicht verwendet
 
 ### Branches, Versionen und Releases
 - Entwickelt wird auf `dev`. Releases entstehen über einen Pull Request von `dev` nach `master`.
