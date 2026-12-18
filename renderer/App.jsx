@@ -5,6 +5,7 @@ import { DataProvider } from './DataStore.jsx'
 import { DetailContext, DuplicateApplicationContext, NewApplicationContext, ToastContext } from './appContext.js'
 import { duplicateApplicationFormValues } from './forms/applicationFormState.js'
 import ToastRegion from './components/ToastRegion.jsx'
+import logoUrl from './assets/logo.png'
 import ThemeSwitcher from './components/ThemeSwitcher.jsx'
 import NewApplicationModal from './components/NewApplicationModal.jsx'
 import FirstRunSetup from './components/FirstRunSetup.jsx'
@@ -92,6 +93,10 @@ function AppShell() {
     <div className="container">
       <div className="layout">
         <aside className="sidebar">
+          <div className="brand">
+            <img className="brand-logo" src={logoUrl} alt="" width="40" height="40" />
+            <span className="brand-name">Bewerbungs-Cockpit</span>
+          </div>
           <div className="nav-title">Navigation</div>
           <nav className="nav" aria-label="Hauptnavigation">
             <button className={`nav-item ${page==='dashboard'?'active':''}`} aria-current={page==='dashboard' ? 'page' : undefined} onClick={()=>setPage('dashboard')}>Dashboard</button>
