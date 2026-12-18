@@ -7,9 +7,15 @@ export const TOAST_DURATION_MS = { success: 3000, info: 4000, error: 6000 }
 
 let nextId = 1
 
-export function createToast(message, kind = 'success') {
+// options: { action: { label, onClick }, duration } – ein Toast mit Aktion
+// (z. B. "Rückgängig") darf länger stehen bleiben.
+export function createToast(message, kind = 'success', options = {}) {
   const k = Object.prototype.hasOwnProperty.call(TOAST_DURATION_MS, kind) ? kind : 'info'
-  return { id: nextId++, message: String(message ?? ''), kind: k, duration: TOAST_DURATION_MS[k] }
+  const action = options && options.action && options.action.label && typeof options.action.onClick === 'function'
+    ? { label: String(options.action.label), onClick: options.action.onClick }
+    : null
+  const duration = options && Number(options.duration) > 0 ? Number(options.duration) : TOAST_DURATION_MS[k]
+  return { id: nextId++, message: String(message ?? ''), kind: k, duration, action }
 }
 
 // action: { type: 'add', toast } | { type: 'remove', id }

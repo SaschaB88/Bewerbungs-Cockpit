@@ -1,0 +1,76 @@
+import { test, expect } from '@playwright/test'
+import fs from 'node:fs'
+import path from 'node:path'
+import { launchApp } from './app.mjs'
+
+let ctx
+
+test.beforeAll(async () => { ctx = await launchApp() })
+test.afterAll(async () => { await ctx?.close() })
+
+function readDb(userData) {
+  return JSON.parse(fs.readFileSync(path.join(userData, 'apptracker.json'), 'utf8'))
+}
+
+test('Papierkorb: Rückgängig im Toast, Wiederherstellen und endgültig Löschen (F8)', async () => {
+  const { page, userData } = ctx
+  const nav = page.getByRole('navigation', { name: 'Hauptnavigation' })
+  await expect(page.getByRole('heading', { name: 'Dein Dashboard', level: 1 })).toBeVisible()
+
+  // Zwei Bewerbungen anlegen
+  const dialog = page.getByRole('dialog', { name: 'Neue Bewerbung' })
+  for (const [company, role] of [['Papier GmbH', 'Tester'], ['Korb AG', 'Entwicklerin']]) {
+    await page.keyboard.press('Control+n')
+    await dialog.getByLabel('Unternehmen*:').fill(company)
+    await dialog.getByLabel('Rolle:').fill(role)
+    await dialog.getByRole('button', { name: 'Bewerbung speichern' }).click()
+    await expect(dialog).toBeHidden()
+  }
+  await nav.getByRole('button', { name: 'Deine Bewerbungen' }).click()
+  const main = page.getByRole('main')
+  await expect(main.getByText('Papier GmbH')).toBeVisible()
+
+  // 1. Löschen und sofort "Rückgängig" im Toast
+  const row = main.getByRole('row', { name: /Papier GmbH/ })
+  await row.getByRole('button', { name: 'Löschen', exact: true }).click()
+  const confirm = page.getByRole('alertdialog', { name: 'Bewerbung löschen?' })
+  await expect(confirm).toContainText('Papierkorb')
+  await confirm.getByRole('button', { name: 'Löschen', exact: true }).click()
+  await expect(main.getByText('Papier GmbH')).toBeHidden()
+  await expect(page.getByText('Bewerbung „Papier GmbH“ gelöscht')).toBeVisible()
+  await page.getByRole('button', { name: 'Rückgängig' }).click()
+  await expect(page.getByText('Bewerbung „Papier GmbH“ wiederhergestellt')).toBeVisible()
+  await expect(main.getByText('Papier GmbH')).toBeVisible()
+  expect(readDb(userData).trash).toHaveLength(0)
+
+  // 2. Löschen ohne Rückgängig, danach aus dem Papierkorb wiederherstellen
+  await main.getByRole('row', { name: /Papier GmbH/ }).getByRole('button', { name: 'Löschen', exact: true }).click()
+  await confirm.getByRole('button', { name: 'Löschen', exact: true }).click()
+  await expect(main.getByText('Papier GmbH')).toBeHidden()
+  await expect.poll(() => readDb(userData).trash.length).toBe(1)
+  await page.getByRole('button', { name: 'Meldung schließen' }).first().click()
+
+  await nav.getByRole('button', { name: 'Papierkorb' }).click()
+  const trash = page.getByRole('region', { name: 'Papierkorb' })
+  await expect(trash.getByText('Papier GmbH (Tester)')).toBeVisible()
+  await expect(trash.getByText('noch 30 Tage')).toBeVisible()
+  await trash.getByRole('button', { name: 'Papier GmbH (Tester) wiederherstellen' }).click()
+  await expect(trash.getByText('Der Papierkorb ist leer.')).toBeVisible()
+  await nav.getByRole('button', { name: 'Deine Bewerbungen' }).click()
+  await expect(main.getByText('Papier GmbH')).toBeVisible()
+  expect(readDb(userData).trash).toHaveLength(0)
+
+  // 3. Endgültig löschen (mit Rückfrage)
+  await main.getByRole('row', { name: /Korb AG/ }).getByRole('button', { name: 'Löschen', exact: true }).click()
+  await confirm.getByRole('button', { name: 'Löschen', exact: true }).click()
+  await expect(main.getByText('Korb AG')).toBeHidden()
+  await nav.getByRole('button', { name: 'Papierkorb' }).click()
+  await trash.getByRole('button', { name: 'Korb AG (Entwicklerin) endgültig löschen' }).click()
+  await expect(trash.getByText(/lässt sich nicht rückgängig machen/)).toBeVisible()
+  await trash.getByRole('button', { name: 'Bewerbung Korb AG endgültig löschen' }).click()
+  await expect(trash.getByText('Der Papierkorb ist leer.')).toBeVisible()
+  expect(readDb(userData).trash).toHaveLength(0)
+  await nav.getByRole('button', { name: 'Deine Bewerbungen' }).click()
+  await expect(main.getByText('Korb AG')).toBeHidden()
+  await expect(main.getByText('Papier GmbH')).toBeVisible()
+})

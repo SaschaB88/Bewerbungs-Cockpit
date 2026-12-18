@@ -102,8 +102,11 @@ Alles, was nach dem Abschicken passiert: Eingangsbestätigung, Telefoninterview,
 ### Nachweis
 Hier erstellst du die Liste für das Amt, siehe nächster Abschnitt.
 
+### Papierkorb
+- **Löschen ist rückgängig zu machen:** Eine gelöschte Bewerbung kommt in den Papierkorb (eigener Eintrag in der Navigation) und bleibt dort 30 Tage mit Aktivitäten, Dokumenten und Tags erhalten. Direkt nach dem Löschen bietet ein Hinweis 10 Sekunden lang **Rückgängig** an. Im Papierkorb kannst du Bewerbungen wiederherstellen, einzeln endgültig löschen oder den Papierkorb leeren. Er ist Teil jeder Sicherung (auch der automatischen) und wird beim Wiederherstellen einer Sicherung mit zurückgespielt.
+
 ### Datensicherung
-- **Sicherung erstellen:** schreibt alle Daten und angehängten Dokumente in eine einzige Datei (`Bewerbungs-Cockpit-Sicherung_<Datum>.json`).
+- **Sicherung erstellen:** schreibt alle Daten und angehängten Dokumente (auch die des Papierkorbs) in eine einzige Datei (`Bewerbungs-Cockpit-Sicherung_<Datum>.json`).
 - **Automatische Sicherung:** legt regelmäßig dieselbe vollständige Sicherung (mit Dokumenten) in einem Ordner deiner Wahl ab, zum Beispiel OneDrive, USB-Stick oder Netzlaufwerk. Du stellst Zielordner, Intervall (täglich oder wöchentlich) und die Zahl der aufzubewahrenden Stände ein. Die App prüft beim Start und danach stündlich, ob eine Sicherung fällig ist. Unter den Einstellungen siehst du die letzte erfolgreiche Sicherung; ist der Ordner nicht erreichbar (z. B. Stick abgezogen), erscheint eine Fehlermeldung und die App versucht es stündlich erneut. Mit **Jetzt sichern** startest du sie von Hand. Ältere Stände löscht die App nur, wenn sie wie `Bewerbungs-Cockpit-Auto_<Datum>.json` heißen; andere Dateien im Ordner bleiben unberührt.
 - **Sicherung wiederherstellen:** ersetzt alle aktuellen Daten durch den Stand einer Sicherung. Vorher zeigt die App, was in der Datei steckt, und hebt den bisherigen Stand auf (`apptracker.json.before-restore` und Ordner `documents.before-restore`).
 - **Bewerbungen aus CSV importieren:** für eine Liste, die du bisher in Excel geführt hast. In Excel „Speichern unter“ → „CSV (Trennzeichen-getrennt)“ wählen. Die erste Zeile braucht Überschriften wie „Firma“, „Stelle“, „Datum“, „Status“, „Art der Bewerbung“, „Fundstelle“, „Link“ oder „Notizen“. Auch „CSV UTF-8“ funktioniert. Spalten, die die App nicht kennt, landen in den Notizen. Vor dem Import siehst du eine Vorschau mit allen Zeilen; fehlerhafte Zeilen und Bewerbungen, die es schon gibt, werden übersprungen.
