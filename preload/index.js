@@ -216,6 +216,16 @@ contextBridge.exposeInMainWorld("api", {
   updateDeviceSettings: async (patch) => {
     return await ipcRenderer.invoke("update-device-settings", patch);
   },
+  // Sichtbarkeit des Fensters (Start im Hintergrund, F10): document.visibilityState
+  // meldet bei einem versteckten Electron-Fenster weiter "visible".
+  isWindowVisible: async () => {
+    return await ipcRenderer.invoke("is-window-visible");
+  },
+  onWindowShown: (callback) => {
+    const listener = () => callback();
+    ipcRenderer.on("window-shown", listener);
+    return () => ipcRenderer.removeListener("window-shown", listener);
+  },
   cancelPendingImport: async () => {
     return await ipcRenderer.invoke("cancel-pending-import");
   },

@@ -41,7 +41,7 @@ test('Schalter: Standard aus, speichern gerätebezogen, Fenster-Schließen verh�
   // echten Autostart des Rechners berühren; im Entwicklungslauf passiert dort nichts).
   await toTray.click()
   await expect(page.getByText('Schließen minimiert jetzt in den Tray')).toBeVisible()
-  expect(readDevice(userData)).toEqual({ autostart: false, closeToTray: true })
+  expect(readDevice(userData)).toEqual({ autostart: false, closeToTray: true, setupDone: true })
   // Nicht in der Datenbank
   expect(fs.readFileSync(path.join(userData, 'apptracker.json'), 'utf8')).not.toContain('closeToTray')
 
@@ -49,11 +49,11 @@ test('Schalter: Standard aus, speichern gerätebezogen, Fenster-Schließen verh�
   await expect(autostart).toBeEnabled()
   await autostart.click()
   await expect(page.getByText('Autostart eingeschaltet')).toBeVisible()
-  expect(readDevice(userData)).toEqual({ autostart: true, closeToTray: true })
+  expect(readDevice(userData)).toEqual({ autostart: true, closeToTray: true, setupDone: true })
   await expect(autostart).toBeEnabled()
   await autostart.click()
   await expect(page.getByText('Autostart ausgeschaltet')).toBeVisible()
-  expect(readDevice(userData)).toEqual({ autostart: false, closeToTray: true })
+  expect(readDevice(userData)).toEqual({ autostart: false, closeToTray: true, setupDone: true })
 
   // Schließen versteckt nur: App läuft, Fenster ist unsichtbar, aber vorhanden.
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close())
@@ -72,12 +72,12 @@ test('Schalter: Standard aus, speichern gerätebezogen, Fenster-Schließen verh�
   await expect(toTray).toBeEnabled()
   await toTray.click()
   await expect(page.getByText('Schließen beendet jetzt die App')).toBeVisible()
-  expect(readDevice(userData)).toEqual({ autostart: false, closeToTray: false })
+  expect(readDevice(userData)).toEqual({ autostart: false, closeToTray: false, setupDone: true })
 })
 
 test('Einstellungen bleiben nach Neustart erhalten', async () => {
   const { app, userData } = ctx
-  fs.writeFileSync(path.join(userData, 'device-settings.json'), JSON.stringify({ autostart: false, closeToTray: true }), 'utf8')
+  fs.writeFileSync(path.join(userData, 'device-settings.json'), JSON.stringify({ autostart: false, closeToTray: true, setupDone: true }), 'utf8')
   await app.close().catch(() => {})
   const app2 = await relaunch(userData)
   const page = await app2.firstWindow()
@@ -90,7 +90,7 @@ test('Einstellungen bleiben nach Neustart erhalten', async () => {
 
 test('Start mit --hidden und Autostart an: Fenster bleibt versteckt, Tray-Weg zurück', async () => {
   const { userData } = ctx
-  fs.writeFileSync(path.join(userData, 'device-settings.json'), JSON.stringify({ autostart: true, closeToTray: false }), 'utf8')
+  fs.writeFileSync(path.join(userData, 'device-settings.json'), JSON.stringify({ autostart: true, closeToTray: false, setupDone: true }), 'utf8')
   const app3 = await relaunch(userData, ['--hidden'])
   try {
     await app3.firstWindow()

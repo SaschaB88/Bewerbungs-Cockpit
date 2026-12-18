@@ -8,11 +8,14 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 // Startet die App mit einem frischen Profil im Temp-Ordner. Die echten Daten
 // (%APPDATA%\bewerbungs-cockpit) und das Dev-Profil bleiben unberührt.
-export async function launchApp() {
+// firstRun=true startet ohne device-settings.json, damit der Willkommens-Dialog (F10)
+// erscheint; sonst ist er als gesehen vermerkt und blockiert die anderen Specs nicht.
+export async function launchApp({ firstRun = false } = {}) {
   if (!fs.existsSync(path.join(root, 'dist', 'index.html'))) {
     throw new Error('dist/index.html fehlt: zuerst "npm run build:renderer" ausführen (npm run test:e2e macht das automatisch).')
   }
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'bewerbungs-cockpit-e2e-'))
+  if (!firstRun) fs.writeFileSync(path.join(userData, 'device-settings.json'), JSON.stringify({ setupDone: true }), 'utf8')
   // Auf Linux-Runnern hat chrome-sandbox kein SUID-Bit; dort ohne OS-Sandbox starten.
   const args = process.env.CI && process.platform === 'linux' ? ['--no-sandbox', root] : [root]
   const app = await electron.launch({

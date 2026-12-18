@@ -7,6 +7,7 @@ import { duplicateApplicationFormValues } from './forms/applicationFormState.js'
 import ToastRegion from './components/ToastRegion.jsx'
 import ThemeSwitcher from './components/ThemeSwitcher.jsx'
 import NewApplicationModal from './components/NewApplicationModal.jsx'
+import FirstRunSetup from './components/FirstRunSetup.jsx'
 import ApplicationDetailPanel from './components/ApplicationDetailPanel.jsx'
 import DashboardPage from './pages/DashboardPage.jsx'
 import ApplicationsPage from './pages/ApplicationsPage.jsx'
@@ -147,6 +148,7 @@ function AppShell() {
           }}
         />
       )}
+      <FirstRunSetup toast={showToast} onOpenSettings={() => { setDetailId(null); setPage('settings') }} />
       <ToastRegion toasts={toasts} onDismiss={dismissToast} />
     </div>
     </DetailContext.Provider>

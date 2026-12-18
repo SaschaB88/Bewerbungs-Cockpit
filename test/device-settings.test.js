@@ -18,20 +18,20 @@ function tmp(t) {
 }
 
 test("Standard: beides aus (Verhalten wie bisher)", () => {
-  assert.deepStrictEqual(ds.defaultConfig(), { autostart: false, closeToTray: false });
+  assert.deepStrictEqual(ds.defaultConfig(), { autostart: false, closeToTray: false, setupDone: false });
   assert.deepStrictEqual(ds.normalizeConfig(null), ds.defaultConfig());
   assert.deepStrictEqual(ds.normalizeConfig([]), ds.defaultConfig());
 });
 
 test("normalizeConfig: nur echte Booleans, fremde Felder fallen weg", () => {
-  assert.deepStrictEqual(ds.normalizeConfig({ autostart: "yes", closeToTray: true, x: 1 }), { autostart: false, closeToTray: true });
+  assert.deepStrictEqual(ds.normalizeConfig({ autostart: "yes", closeToTray: true, x: 1 }), { autostart: false, closeToTray: true, setupDone: false });
 });
 
 test("loadConfig/saveConfig: Rundreise, fehlende oder kaputte Datei ergibt Standard", (t) => {
   const dir = tmp(t);
   assert.deepStrictEqual(ds.loadConfig(dir), ds.defaultConfig());
   ds.saveConfig(dir, { autostart: true, closeToTray: true });
-  assert.deepStrictEqual(ds.loadConfig(dir), { autostart: true, closeToTray: true });
+  assert.deepStrictEqual(ds.loadConfig(dir), { autostart: true, closeToTray: true, setupDone: false });
   assert.ok(fs.existsSync(path.join(dir, "device-settings.json")));
   assert.deepStrictEqual(fs.readdirSync(dir), ["device-settings.json"]); // keine Temp-Reste
   fs.writeFileSync(path.join(dir, "device-settings.json"), "{kaputt", "utf8");
@@ -40,7 +40,7 @@ test("loadConfig/saveConfig: Rundreise, fehlende oder kaputte Datei ergibt Stand
 
 test("applySettingsPatch: ändert gezielt, lehnt Unbekanntes und Nicht-Booleans ab", () => {
   const base = ds.defaultConfig();
-  assert.deepStrictEqual(ds.applySettingsPatch(base, { closeToTray: true }), { autostart: false, closeToTray: true });
+  assert.deepStrictEqual(ds.applySettingsPatch(base, { closeToTray: true }), { autostart: false, closeToTray: true, setupDone: false });
   assert.deepStrictEqual(base, ds.defaultConfig()); // Eingabe bleibt unverändert
   assert.throws(() => ds.applySettingsPatch(base, { autostart: "true" }), /Invalid value/);
   assert.throws(() => ds.applySettingsPatch(base, { folder: "C:\\" }), /Unknown setting/);
@@ -53,7 +53,7 @@ test("Autostart nur unter Windows und macOS", () => {
   assert.strictEqual(ds.autostartSupported("darwin"), true);
   assert.strictEqual(ds.autostartSupported("linux"), false);
   assert.strictEqual(ds.describeDeviceSettings({ autostart: true }, "linux").autostartSupported, false);
-  assert.deepStrictEqual(ds.describeDeviceSettings({ closeToTray: true }, "win32"), { autostart: false, closeToTray: true, autostartSupported: true });
+  assert.deepStrictEqual(ds.describeDeviceSettings({ closeToTray: true }, "win32"), { autostart: false, closeToTray: true, setupDone: false, autostartSupported: true });
 });
 
 test("loginItemSettings: Start mit --hidden, beim Ausschalten ohne Argumente", () => {
@@ -92,4 +92,21 @@ test("Tray-Symbol ist ein gültiges PNG in der erwarteten Größe", () => {
   const len = png.readUInt32BE(idatPos - 4);
   const raw = zlib.inflateSync(png.subarray(idatPos + 4, idatPos + 4 + len));
   assert.strictEqual(raw.length, (1 + 4 * SIZE) * SIZE);
+});
+
+test("setupDone: Standard aus, Erststart wird am Feld erkannt, nicht an der fehlenden Datei", (t) => {
+  assert.strictEqual(ds.defaultConfig().setupDone, false);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "device-settings-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  // Bestandsnutzer: Datei aus F10 ohne das Feld, Dialog ist noch nicht gesehen.
+  fs.writeFileSync(path.join(dir, ds.CONFIG_FILE), JSON.stringify({ autostart: true, closeToTray: false }), "utf8");
+  assert.strictEqual(ds.loadConfig(dir).setupDone, false);
+  assert.strictEqual(ds.loadConfig(dir).autostart, true);
+  // Merken über Patch, andere Schalter bleiben unverändert.
+  const next = ds.applySettingsPatch(ds.loadConfig(dir), { setupDone: true });
+  assert.deepStrictEqual(next, { autostart: true, closeToTray: false, setupDone: true });
+  ds.saveConfig(dir, next);
+  assert.strictEqual(ds.loadConfig(dir).setupDone, true);
+  assert.strictEqual(ds.describeDeviceSettings(next).setupDone, true);
+  assert.throws(() => ds.applySettingsPatch(next, { setupDone: "ja" }), /Invalid value/);
 });
