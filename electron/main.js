@@ -80,10 +80,20 @@ function quitApp() {
   app.quit();
 }
 
+// Symbole liegen in electron/icons (tray.png 16 px, tray@2x.png 32 px, icon.png
+// 512 px). Fehlt die Datei, greift das eingebaute Ersatz-Symbol.
+const ICON_DIR = path.join(__dirname, "icons");
+const WINDOW_ICON = path.join(ICON_DIR, "icon.png");
+
+function loadTrayImage() {
+  const image = nativeImage.createFromPath(path.join(ICON_DIR, "tray.png"));
+  return image.isEmpty() ? nativeImage.createFromBuffer(buildTrayIconPng()) : image;
+}
+
 function ensureTray() {
   if (tray && !tray.isDestroyed()) return;
   try {
-    tray = new Tray(nativeImage.createFromBuffer(buildTrayIconPng()));
+    tray = new Tray(loadTrayImage());
     tray.setToolTip(PRODUCT_NAME);
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: `${PRODUCT_NAME} öffnen`, click: showMainWindow },
@@ -209,6 +219,7 @@ function createWindow({ hidden = false } = {}) {
     center: true,
     show: !hidden,
     backgroundColor: "#0f1115",
+    icon: WINDOW_ICON,
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
