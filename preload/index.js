@@ -209,6 +209,13 @@ contextBridge.exposeInMainWorld("api", {
   runAutoBackup: async () => {
     return await ipcRenderer.invoke("run-auto-backup");
   },
+  // Autostart und Tray, gerätebezogen (Review 2, F10)
+  getDeviceSettings: async () => {
+    return await ipcRenderer.invoke("get-device-settings");
+  },
+  updateDeviceSettings: async (patch) => {
+    return await ipcRenderer.invoke("update-device-settings", patch);
+  },
   cancelPendingImport: async () => {
     return await ipcRenderer.invoke("cancel-pending-import");
   },

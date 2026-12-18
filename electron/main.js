@@ -3,7 +3,7 @@
 // Main process for Electron. This file is used when running via Electron.
 // It won't run in our tests or fallback path.
 
-const { app, BrowserWindow, ipcMain, dialog, shell, Notification } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog, shell, Notification, Tray, Menu, nativeImage } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
 const { dashboardData, renderDashboard, PRODUCT_NAME } = require("../src/dashboard");
@@ -21,6 +21,8 @@ const { collectReminders, groupReminders, dueForNotification, notificationConten
 const { applyReminderAction } = require("../src/reminderActions");
 const { createBackup, backupFileName, writeBackupFile, readBackupFile, restoreBackup } = require("../src/backup");
 const autoBackup = require("../src/autoBackup");
+const deviceSettings = require("../src/deviceSettings");
+const { buildTrayIconPng } = require("../src/trayIcon");
 const { decodeCsvBuffer, buildImportPreview, importApplications, MAX_CSV_BYTES } = require("../src/csvImport");
 const { APP_ID } = require("../src/appId");
 const crypto = require("node:crypto");
@@ -38,6 +40,62 @@ const notifiedReminderKeys = new Set();
 // fällig ist (deckt auch den Tageswechsel bei laufender App ab).
 const AUTO_BACKUP_CHECK_MS = 60 * 60 * 1000;
 let autoBackupErrorNotified = false;
+
+// Autostart und Tray (F10): gerätebezogene Einstellungen in userData.
+// isQuitting ist true, sobald die App wirklich beendet wird (Tray-Menü, Strg+Q,
+// Abmeldung); nur dann schließt das Fenster auch bei "Schließen minimiert in den Tray".
+let isQuitting = false;
+let tray = null;
+
+function loadDeviceSettings() {
+  return deviceSettings.loadConfig(app.getPath("userData"));
+}
+
+function showMainWindow() {
+  const win = mainWindowRef;
+  if (!win || win.isDestroyed()) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+
+function quitApp() {
+  isQuitting = true;
+  app.quit();
+}
+
+function ensureTray() {
+  if (tray && !tray.isDestroyed()) return;
+  try {
+    tray = new Tray(nativeImage.createFromBuffer(buildTrayIconPng()));
+    tray.setToolTip(PRODUCT_NAME);
+    tray.setContextMenu(Menu.buildFromTemplate([
+      { label: `${PRODUCT_NAME} öffnen`, click: showMainWindow },
+      { type: "separator" },
+      { label: "Beenden", click: quitApp },
+    ]));
+    tray.on("click", showMainWindow);
+  } catch (err) {
+    tray = null;
+    console.error("Tray-Symbol konnte nicht angelegt werden:", err && err.message ? err.message : err);
+  }
+}
+
+function removeTrayIfUnneeded() {
+  // Ein verstecktes Fenster (Start im Hintergrund) bleibt nur über das Tray erreichbar.
+  const windowHidden = !mainWindowRef || mainWindowRef.isDestroyed() || !mainWindowRef.isVisible();
+  if (tray && !tray.isDestroyed() && !windowHidden && !deviceSettings.needsTray(loadDeviceSettings(), false)) {
+    tray.destroy();
+    tray = null;
+  }
+}
+
+// Trägt die App im Autostart ein bzw. aus. Nur in der gepackten App und nur
+// unter Windows/macOS: Im Entwicklungslauf würde sonst electron.exe eingetragen.
+function applyLoginItem(enabled) {
+  if (!app.isPackaged || !deviceSettings.autostartSupported()) return;
+  app.setLoginItemSettings(deviceSettings.loginItemSettings(enabled, process.execPath));
+}
 
 function runAutoBackupIfDue(win) {
   if (!dbHandle || !documentsDir) return;
@@ -122,22 +180,18 @@ if (!gotSingleInstanceLock) {
   app.quit();
 } else {
   app.on("second-instance", () => {
-    const win = mainWindowRef;
-    if (!win || win.isDestroyed()) return;
-    if (win.isMinimized()) win.restore();
-    win.show();
-    win.focus();
+    showMainWindow();
   });
 }
 
-function createWindow() {
+function createWindow({ hidden = false } = {}) {
   const win = new BrowserWindow({
     width: 1280,
     height: 860,
     minWidth: 1100,
     minHeight: 720,
     center: true,
-    show: true,
+    show: !hidden,
     backgroundColor: "#0f1115",
     webPreferences: {
       contextIsolation: true,
@@ -156,6 +210,16 @@ function createWindow() {
   win.on("focus", () => {
     if (!win.webContents.isDevToolsFocused()) win.webContents.focus();
   });
+
+  // "Schließen minimiert in den Tray" (F10): Das Fenster wird nur versteckt,
+  // die App läuft weiter. Echtes Beenden geht über das Tray-Menü oder Strg+Q.
+  win.on("close", (event) => {
+    if (!deviceSettings.shouldHideOnClose(loadDeviceSettings(), isQuitting)) return;
+    event.preventDefault();
+    ensureTray();
+    win.hide();
+  });
+  win.on("query-session-end", () => { isQuitting = true; });
 
   // If React build exists, load it; otherwise use fallback HTML
   const distIndex = path.resolve(__dirname, "../dist/index.html");
@@ -698,6 +762,22 @@ app.whenReady().then(() => {
     return { ok: res.ok, error: res.error || null, ...autoBackup.describeAutoBackup(res.config) };
   });
 
+  // Autostart und Tray (F10)
+  ipcMain.handle("get-device-settings", async () => {
+    return deviceSettings.describeDeviceSettings(loadDeviceSettings());
+  });
+
+  ipcMain.handle("update-device-settings", async (_evt, patch) => {
+    const userData = app.getPath("userData");
+    const next = deviceSettings.applySettingsPatch(loadDeviceSettings(), patch);
+    // Erst den Autostart-Eintrag setzen; schlägt das fehl, bleibt die Datei unverändert.
+    if (Object.prototype.hasOwnProperty.call(patch, "autostart")) applyLoginItem(next.autostart);
+    deviceSettings.saveConfig(userData, next);
+    if (next.closeToTray) ensureTray();
+    removeTrayIfUnneeded();
+    return deviceSettings.describeDeviceSettings(next);
+  });
+
   ipcMain.handle("cancel-pending-import", async () => {
     pending.restore = null;
     pending.csv = null;
@@ -753,7 +833,27 @@ app.whenReady().then(() => {
     app.setAppUserModelId(isDev ? process.execPath : APP_ID);
   }
 
-  const mainWindow = createWindow();
+  // Standardmenü, aber mit Strg+Q für "Beenden" (F10): Beenden muss auch bei
+  // "Schließen minimiert in den Tray" per Tastatur möglich sein. Ein Menü-
+  // Kurzbefehl statt eines Tastatur-Hooks, damit normale Eingaben unberührt bleiben.
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    { label: "Datei", submenu: [{ role: "quit", label: "Beenden", accelerator: "CommandOrControl+Q" }] },
+    { role: "editMenu" },
+    { role: "viewMenu" },
+    { role: "windowMenu" },
+  ]));
+
+  // Start im Hintergrund (Autostart mit --hidden): Fenster bleibt versteckt,
+  // das Tray-Symbol ist der Weg zurück.
+  const startupSettings = loadDeviceSettings();
+  const hiddenStart = deviceSettings.startedHidden(process.argv, startupSettings);
+  if (startupSettings.autostart) {
+    // Pfad der Programmdatei nachziehen (z. B. nach Update in einen neuen Ordner).
+    try { applyLoginItem(true); } catch (err) { console.error("Autostart:", err && err.message ? err.message : err); }
+  }
+  if (deviceSettings.needsTray(startupSettings, hiddenStart)) ensureTray();
+
+  const mainWindow = createWindow({ hidden: hiddenStart });
   mainWindowRef = mainWindow;
   mainWindow.on("closed", () => { if (mainWindowRef === mainWindow) mainWindowRef = null; });
   notifyDatabaseRecovery(mainWindow);
@@ -768,9 +868,12 @@ app.whenReady().then(() => {
   if (typeof reminderTimer.unref === "function") reminderTimer.unref();
 
   app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    if (BrowserWindow.getAllWindows().length === 0) mainWindowRef = createWindow();
+    else showMainWindow();
   });
 });
+
+app.on("before-quit", () => { isQuitting = true; });
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
