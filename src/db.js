@@ -1413,6 +1413,64 @@ function updateApplication(db, id, patch = {}) {
   return { changes: 1 };
 }
 
+// Sammelaktionen der Bewerbungsliste (Review 2, F9): ein Schritt für mehrere
+// Bewerbungen. change ist genau eine von
+//   { archived: true|false }
+//   { status, status_changed_at? }   (schreibt je Bewerbung die Historie)
+//   { add_tag: "Name" }              (fügt hinzu, ersetzt keine vorhandenen Tags)
+// Alles oder nichts: Scheitert eine Bewerbung (z. B. Tag-Grenze), bleibt der
+// gesamte Stand unverändert. Nutzt updateApplication, damit Statushistorie,
+// Abschlussdatum und Tag-Regeln genau wie bei der Einzeländerung gelten.
+// Unbekannte oder inzwischen gelöschte IDs werden als "skipped" gezählt.
+function bulkUpdateApplications(db, ids, change = {}) {
+  ensureJsonDb(db);
+  if (!Array.isArray(ids) || ids.length === 0) throw new Error("No applications selected");
+  const unique = [...new Set(ids.map(Number))];
+  if (unique.some(id => !Number.isFinite(id) || id <= 0)) throw new Error("Invalid id");
+  const kinds = ["archived", "status", "add_tag"].filter(key => change && Object.prototype.hasOwnProperty.call(change, key));
+  if (kinds.length !== 1) throw new Error("Exactly one bulk action is required");
+  const kind = kinds[0];
+  let tagName = null;
+  if (kind === "archived") {
+    if (typeof change.archived !== "boolean") throw new Error("Invalid archived value");
+  } else if (kind === "status") {
+    parseStatus(change.status);
+    if (change.status_changed_at) parseStatusChangeDate(change.status_changed_at);
+  } else {
+    const names = parseTagNames(change.add_tag);
+    if (names.length !== 1) throw new Error("Exactly one tag is required");
+    tagName = names[0];
+  }
+  let changes = 0;
+  let skipped = 0;
+  for (const id of unique) {
+    const app = db.state.applications.find(row => row.id === id);
+    if (!app) { skipped += 1; continue; }
+    let patch;
+    if (kind === "archived") {
+      patch = { archived: change.archived };
+    } else if (kind === "status") {
+      patch = { status: change.status };
+      if (change.status_changed_at) patch.status_changed_at = change.status_changed_at;
+      // Wie in der Einzeländerung: Wer "Geplant" verlässt, ist beworben.
+      if (app.status === "planned" && change.status !== "planned" && !app.applied_at) {
+        patch.applied_at = change.status_changed_at || localDayString();
+      }
+    } else {
+      const names = tagNamesFor(db.state, id);
+      if (names.some(n => tagKey(n) === tagKey(tagName))) continue;
+      patch = { tags: [...names, tagName] };
+    }
+    try {
+      changes += updateApplication(db, id, patch).changes;
+    } catch (err) {
+      err.message = `${app.company}: ${err.message}`;
+      throw err;
+    }
+  }
+  return { changes, skipped, total: unique.length };
+}
+
 // Korrigiert das Datum eines Eintrags der Statushistorie (F2). index zählt
 // in der chronologischen Historie, wie getApplicationFull sie liefert. Der
 // Status selbst bleibt unverändert; die Historie wird neu sortiert.
@@ -2305,6 +2363,7 @@ module.exports = {
   purgeExpiredTrash: atomic(purgeExpiredTrash),
   getApplicationDeleteImpact,
   updateApplication: atomic(updateApplication),
+  bulkUpdateApplications: atomic(bulkUpdateApplications),
   updateStatusHistoryEntry: atomic(updateStatusHistoryEntry),
   listContacts,
   createContact: atomic(createContact),

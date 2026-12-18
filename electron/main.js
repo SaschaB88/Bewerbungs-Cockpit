@@ -13,7 +13,7 @@ const { computeMonthlyGoal, monthlyGoalText } = require("../src/monthlyGoal");
 const { computeDashboardStats, dashboardStatsView } = require("../src/dashboardStats");
 const { proofMonthStatus, compareWithLastSubmission } = require("../src/proofHistory");
 const { buildProofReport, renderProofCsv, renderProofHtml, proofFileName, PDF_FOOTER_TEMPLATE } = require("../src/proofExport");
-const { openDatabase, getStats, seedSampleData, createApplication, listApplications, getApplicationDeleteImpact, recordProofSubmission, listProofSubmissions, updateApplication, updateStatusHistoryEntry, listContacts, createContact, updateContact, deleteContact, linkContactToApplication, unlinkContactFromApplication, listCompanies, createCompany, updateCompany, deleteCompany, listActivities, createActivity, updateActivity, deleteActivity, getApplicationFull, listTags, getStatusOptions, getActivityTypeOptions, getApplicationFieldOptions, getSettings, updateSettings, getDocumentKinds, updateDocument, listTrash, restoreApplication, TRASH_RETENTION_DAYS } = require("../src/db");
+const { openDatabase, getStats, seedSampleData, createApplication, listApplications, getApplicationDeleteImpact, recordProofSubmission, listProofSubmissions, updateApplication, bulkUpdateApplications, updateStatusHistoryEntry, listContacts, createContact, updateContact, deleteContact, linkContactToApplication, unlinkContactFromApplication, listCompanies, createCompany, updateCompany, deleteCompany, listActivities, createActivity, updateActivity, deleteActivity, getApplicationFull, listTags, getStatusOptions, getActivityTypeOptions, getApplicationFieldOptions, getSettings, updateSettings, getDocumentKinds, updateDocument, listTrash, restoreApplication, TRASH_RETENTION_DAYS } = require("../src/db");
 const { documentsRoot, ALLOWED_EXTENSIONS } = require("../src/documentStore");
 const { attachDocuments, documentFilePath, removeDocument, removeApplication, purgeTrash, deleteFromTrash, clearTrash, withFileStatus } = require("../src/documentService");
 const { annotateNoResponseSuggestions } = require("../src/statusWorkflow");
@@ -414,6 +414,13 @@ app.whenReady().then(() => {
     const { id, ...patch } = payload;
     const res = await updateApplication(dbHandle, id, patch);
     return res;
+  });
+
+  // Sammelaktionen der Liste (F9): { ids, change } in einer Transaktion.
+  ipcMain.handle("bulk-update-applications", async (_evt, payload) => {
+    if (!dbHandle) throw new Error("Datenbank nicht initialisiert");
+    if (!payload) throw new Error("Missing payload");
+    return bulkUpdateApplications(dbHandle, payload.ids, payload.change);
   });
 
   // Datum eines Statushistorie-Eintrags korrigieren (F2).
