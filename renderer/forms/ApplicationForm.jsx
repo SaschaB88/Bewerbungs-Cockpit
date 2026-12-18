@@ -15,13 +15,15 @@ import { applicationFormValues, applicationPayload, applyApplicationFormChange }
 
 // Ein Formular zum Anlegen (ohne item) und Bearbeiten (mit item) einer
 // Bewerbung. Nach dem Anlegen ist das Formular wieder leer.
-export default function ApplicationForm({ item = null, onSaved, onCancel, onLeave, tagOptions = [] }) {
+export default function ApplicationForm({ item = null, onSaved, onCancel, onLeave, tagOptions = [], initialValues = null }) {
   const isEdit = Boolean(item)
   const statusOptions = useStatusOptions()
   const fieldOptions = useApplicationFieldOptions()
   // Neuanlage: ein gemerkter Entwurf wird wiederhergestellt (nur im Arbeitsspeicher).
-  const [restored, setRestored] = useState(() => !item && getApplicationDraft() !== null)
-  const [form, setForm] = useState(() => (!item && getApplicationDraft()) || applicationFormValues(item))
+  // Vorbelegte Werte (Duplizieren, F7) haben Vorrang vor einem Entwurf.
+  const useInitial = !item && Boolean(initialValues)
+  const [restored, setRestored] = useState(() => !item && !useInitial && getApplicationDraft() !== null)
+  const [form, setForm] = useState(() => (useInitial ? { ...applicationFormValues(null), ...initialValues } : (!item && getApplicationDraft())) || applicationFormValues(item))
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   // Bewerbung steht schon in einem Nachweis und ihr Datum wurde geändert (F3):

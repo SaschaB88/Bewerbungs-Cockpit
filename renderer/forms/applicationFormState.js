@@ -60,6 +60,26 @@ export function applicationFormValues(item = null) {
   }
 }
 
+// Vorbelegung des Formulars "Neue Bewerbung" beim Duplizieren (F7): Firma,
+// Rolle, Art, Fundstelle, abweichende Anschrift, Standort, Arbeitsweise,
+// Anstellungsart, Gehaltsrahmen und Tags. Datum ist heute, Status "Geplant".
+// Bewusst nicht übernommen: URL, Kennziffer, Notizen, Vermittlungsvorschlag,
+// Ergebnis, Fristen, Archiv-Flag. Aktivitäten, Kontakte und Dokumente kopiert
+// nur das Formular nicht, weil es sie gar nicht kennt.
+// tags: Namen der Tags (Liste) oder, falls leer, item.tags.
+export function duplicateApplicationFormValues(item, tags = null) {
+  const names = Array.isArray(tags) ? tags : (Array.isArray(item?.tags) ? item.tags : [])
+  const values = applicationFormValues(null)
+  for (const name of ['company', 'role']) values[name] = item?.[name] || ''
+  for (const name of ['channel', 'source', 'employer_street', 'employer_zip', 'employer_city', 'location', 'work_mode', 'employment_type', 'salary_range']) {
+    values[name] = item?.[name] || ''
+  }
+  values.tags = formatTagInput(names)
+  values.status = 'planned'
+  values.applied_at = todayDayString()
+  return values
+}
+
 // Nutzlast für createApplication (ohne item) bzw. updateApplication.
 export function applicationPayload(form, item = null) {
   const shared = {

@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react'
 import { createToast, toastReducer } from '../src/toasts.mjs'
 import { shortcutFor } from '../src/shortcuts.mjs'
 import { DataProvider } from './DataStore.jsx'
-import { DetailContext, NewApplicationContext, ToastContext } from './appContext.js'
+import { DetailContext, DuplicateApplicationContext, NewApplicationContext, ToastContext } from './appContext.js'
+import { duplicateApplicationFormValues } from './forms/applicationFormState.js'
 import ToastRegion from './components/ToastRegion.jsx'
 import ThemeSwitcher from './components/ThemeSwitcher.jsx'
 import NewApplicationModal from './components/NewApplicationModal.jsx'
@@ -49,7 +50,15 @@ function AppShell() {
       if (Number.isInteger(n) && n > 0) setDetailId(n)
     },
   }), [])
-  const openNewApplication = React.useCallback(() => setNewAppOpen(true), [])
+  // Vorbelegung beim Duplizieren (F7); null bei normaler Neuanlage.
+  const [newAppInitial, setNewAppInitial] = useState(null)
+  const openNewApplication = React.useCallback(() => { setNewAppInitial(null); setNewAppOpen(true) }, [])
+  const duplicateApplication = React.useCallback((app, tagNames = null) => {
+    if (!app) return
+    setNewAppInitial(duplicateApplicationFormValues(app, tagNames))
+    setDetailId(null)
+    setNewAppOpen(true)
+  }, [])
 
   // Strg+N und Strg+F gelten überall, solange kein Dialog offen ist.
   useEffect(() => {
@@ -59,6 +68,7 @@ function AppShell() {
       if (document.querySelector('.modal-backdrop')) return
       e.preventDefault()
       if (action === 'new-application') {
+        setNewAppInitial(null)
         setNewAppOpen(true)
       } else if (action === 'search') {
         setDetailId(null)
@@ -73,6 +83,7 @@ function AppShell() {
   return (
     <ToastContext.Provider value={showToast}>
     <NewApplicationContext.Provider value={openNewApplication}>
+    <DuplicateApplicationContext.Provider value={duplicateApplication}>
     <DetailContext.Provider value={detailContext}>
     <div className="container">
       <div className="layout">
@@ -122,6 +133,7 @@ function AppShell() {
       )}
       {newAppOpen && (
         <NewApplicationModal
+          initialValues={newAppInitial}
           onClose={() => setNewAppOpen(false)}
           onCreated={() => {
             setNewAppOpen(false)
@@ -132,6 +144,7 @@ function AppShell() {
       <ToastRegion toasts={toasts} onDismiss={dismissToast} />
     </div>
     </DetailContext.Provider>
+    </DuplicateApplicationContext.Provider>
     </NewApplicationContext.Provider>
     </ToastContext.Provider>
   )
