@@ -46,7 +46,8 @@ test('Papierkorb: Rückgängig im Toast, Wiederherstellen und endgültig Lösche
   // 2. Löschen ohne Rückgängig, danach aus dem Papierkorb wiederherstellen
   await main.getByRole('row', { name: /Papier GmbH/ }).getByRole('button', { name: 'Löschen', exact: true }).click()
   await confirm.getByRole('button', { name: 'Löschen', exact: true }).click()
-  await expect(main.getByText('Papier GmbH')).toBeHidden()
+  await expect(confirm).toBeHidden()
+  await expect(main.getByRole('row', { name: /Papier GmbH/ })).toHaveCount(0)
   await expect.poll(() => readDb(userData).trash.length).toBe(1)
   await page.getByRole('button', { name: 'Meldung schließen' }).first().click()
 
@@ -63,7 +64,8 @@ test('Papierkorb: Rückgängig im Toast, Wiederherstellen und endgültig Lösche
   // 3. Endgültig löschen (mit Rückfrage)
   await main.getByRole('row', { name: /Korb AG/ }).getByRole('button', { name: 'Löschen', exact: true }).click()
   await confirm.getByRole('button', { name: 'Löschen', exact: true }).click()
-  await expect(main.getByText('Korb AG')).toBeHidden()
+  await expect(confirm).toBeHidden()
+  await expect(main.getByRole('row', { name: /Korb AG/ })).toHaveCount(0)
   await nav.getByRole('button', { name: 'Papierkorb' }).click()
   await trash.getByRole('button', { name: 'Korb AG (Entwicklerin) endgültig löschen' }).click()
   await expect(trash.getByText(/lässt sich nicht rückgängig machen/)).toBeVisible()

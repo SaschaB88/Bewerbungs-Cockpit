@@ -21,6 +21,7 @@ function setup(overrides = {}) {
     getSettings: vi.fn(async () => settings()),
     updateSettings: vi.fn(async () => ({ changes: 1 })),
     getAutoBackup: vi.fn(async () => autoBackup()),
+    getDeviceSettings: vi.fn(async () => ({ autostart: false, closeToTray: false, autostartSupported: true })),
     ...overrides,
   })
   const utils = renderForm(<SettingsPage toast={toast} />)
