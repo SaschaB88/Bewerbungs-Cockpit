@@ -1,8 +1,8 @@
 "use strict";
 
-// Builds the warning shown in the "delete application" confirmation dialog.
-// Activities belong to exactly one application and are removed together with
-// it. Contacts are linked n:m since schema 7 (Review Punkt 13): they stay and
+// Builds the note shown in the "delete application" confirmation dialog.
+// Activities and documents belong to exactly one application and move into the
+// trash together with it (restorable for 30 days, Review 2 F8). Contacts are linked n:m since schema 7 (Review Punkt 13): they stay and
 // only lose the link, which the dialog says as well.
 
 function countLabel(n, singular, plural) {
@@ -23,9 +23,9 @@ function describeApplicationDeleteImpact(impact) {
   }
   const removed = [];
   if (activities > 0) removed.push(countLabel(activities, "Aktivität", "Aktivitäten"));
-  if (documents > 0) removed.push(`${countLabel(documents, "Dokument", "Dokumente")} samt Datei${documents === 1 ? "" : "en"}`);
+  if (documents > 0) removed.push(countLabel(documents, "Dokument", "Dokumente"));
   if (removed.length) {
-    parts.push(`Dabei werden auch ${removed.join(" und ")} dieser Bewerbung endgültig gelöscht.`);
+    parts.push(`Dabei kommen auch ${removed.join(" und ")} dieser Bewerbung in den Papierkorb.`);
   }
   if (contacts > 0) {
     parts.push(contacts === 1

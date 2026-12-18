@@ -16,6 +16,11 @@ import DateText from '../components/DateText.jsx'
 import StatusQuickSelect from '../components/StatusQuickSelect.jsx'
 import ApplicationForm from '../forms/ApplicationForm.jsx'
 
+// So lange bietet der Toast nach dem Löschen "Rückgängig" an; der Papierkorb
+// behält die Bewerbung TRASH_DAYS Tage (Review 2, F8).
+const UNDO_DURATION_MS = 10000
+const TRASH_DAYS = 30
+
 export default function ApplicationsPage({ onBack, searchRequest = 0 }) {
   const openDetail = useOpenDetail()
   const showToast = useToast()
@@ -58,6 +63,17 @@ export default function ApplicationsPage({ onBack, searchRequest = 0 }) {
       message = 'Zugehörige Aktivitäten und Dokumente werden dabei ebenfalls gelöscht. Kontakte bleiben erhalten.'
     }
     setDeleteImpact(prev => (prev && prev.id === item.id ? { ...prev, loading: false, message } : prev))
+  }
+
+  // "Rückgängig" im Toast nach dem Löschen: holt die Bewerbung aus dem Papierkorb.
+  const undoDelete = async (item) => {
+    try {
+      const res = await window.api.restoreApplication(item.id)
+      changed('application')
+      showToast(res && res.changes ? `Bewerbung „${item.company}“ wiederhergestellt` : 'Die Bewerbung ist nicht mehr im Papierkorb.', res && res.changes ? 'success' : 'error')
+    } catch (e) {
+      showToast(userMessage(e), 'error')
+    }
   }
 
   const closeDeleteDialog = () => {
@@ -262,7 +278,7 @@ export default function ApplicationsPage({ onBack, searchRequest = 0 }) {
       {confirmItem && (
         <Modal label="Bewerbung löschen?" role="alertdialog" onClose={closeDeleteDialog}>
           <h2>Bewerbung löschen?</h2>
-          <p>Möchtest du die Bewerbung „{confirmItem.company}“ wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.</p>
+          <p>Möchtest du die Bewerbung „{confirmItem.company}“ wirklich löschen? Sie landet im Papierkorb und lässt sich dort {TRASH_DAYS} Tage lang wiederherstellen.</p>
           {deleteImpact?.loading && <p>Prüfe zugehörige Aktivitäten und Kontakte…</p>}
           {deleteImpact && !deleteImpact.loading && deleteImpact.message && (
             <p><strong>{deleteImpact.message}</strong></p>
@@ -278,7 +294,10 @@ export default function ApplicationsPage({ onBack, searchRequest = 0 }) {
                   closeDeleteDialog()
                   removeItem('applications', confirmItem.id)
                   changed('application')
-                  showToast('Bewerbung gelöscht')
+                  showToast(`Bewerbung „${confirmItem.company}“ gelöscht`, 'info', {
+                    duration: UNDO_DURATION_MS,
+                    action: { label: 'Rückgängig', onClick: () => undoDelete(confirmItem) },
+                  })
                 } catch (e) {
                   setError(userMessage(e))
                 }

@@ -13,9 +13,9 @@ const { computeMonthlyGoal, monthlyGoalText } = require("../src/monthlyGoal");
 const { computeDashboardStats, dashboardStatsView } = require("../src/dashboardStats");
 const { proofMonthStatus, compareWithLastSubmission } = require("../src/proofHistory");
 const { buildProofReport, renderProofCsv, renderProofHtml, proofFileName, PDF_FOOTER_TEMPLATE } = require("../src/proofExport");
-const { openDatabase, getStats, seedSampleData, createApplication, listApplications, getApplicationDeleteImpact, recordProofSubmission, listProofSubmissions, updateApplication, updateStatusHistoryEntry, listContacts, createContact, updateContact, deleteContact, linkContactToApplication, unlinkContactFromApplication, listCompanies, createCompany, updateCompany, deleteCompany, listActivities, createActivity, updateActivity, deleteActivity, getApplicationFull, listTags, getStatusOptions, getActivityTypeOptions, getApplicationFieldOptions, getSettings, updateSettings, getDocumentKinds, updateDocument } = require("../src/db");
+const { openDatabase, getStats, seedSampleData, createApplication, listApplications, getApplicationDeleteImpact, recordProofSubmission, listProofSubmissions, updateApplication, updateStatusHistoryEntry, listContacts, createContact, updateContact, deleteContact, linkContactToApplication, unlinkContactFromApplication, listCompanies, createCompany, updateCompany, deleteCompany, listActivities, createActivity, updateActivity, deleteActivity, getApplicationFull, listTags, getStatusOptions, getActivityTypeOptions, getApplicationFieldOptions, getSettings, updateSettings, getDocumentKinds, updateDocument, listTrash, restoreApplication, TRASH_RETENTION_DAYS } = require("../src/db");
 const { documentsRoot, ALLOWED_EXTENSIONS } = require("../src/documentStore");
-const { attachDocuments, documentFilePath, removeDocument, removeApplication, withFileStatus } = require("../src/documentService");
+const { attachDocuments, documentFilePath, removeDocument, removeApplication, purgeTrash, deleteFromTrash, clearTrash, withFileStatus } = require("../src/documentService");
 const { annotateNoResponseSuggestions } = require("../src/statusWorkflow");
 const { collectReminders, groupReminders, dueForNotification, notificationContent, buildIcs, icsFileName } = require("../src/reminders");
 const { applyReminderAction } = require("../src/reminderActions");
@@ -233,6 +233,14 @@ app.whenReady().then(() => {
     documentsDir = documentsRoot(app.getPath("userData"));
     // Beispieldaten nur in der Entwicklung; die ausgelieferte App startet leer.
     if (isDev) seedSampleData(dbHandle);
+    // Papierkorb: Einträge nach 30 Tagen endgültig entfernen (F8). Ein Fehler
+    // (z. B. schreibgeschützte Datei) darf den Start nicht verhindern.
+    try {
+      const purged = purgeTrash(dbHandle, documentsDir);
+      if (purged.fileError) console.error("Papierkorb: Dokumentordner konnte nicht gelöscht werden:", purged.fileError);
+    } catch (err) {
+      console.error("Papierkorb konnte nicht aufgeräumt werden:", err && err.message ? err.message : err);
+    }
   } catch (err) {
     // Ohne Datenbank gäbe es nur eine leere Oberfläche, die wie „keine Daten“
     // aussieht, und Eingaben gingen verloren. Darum Fehler zeigen und beenden.
@@ -368,8 +376,34 @@ app.whenReady().then(() => {
 
   ipcMain.handle("delete-application", async (_evt, id) => {
     if (!dbHandle) throw new Error("Datenbank nicht initialisiert");
-    // Entfernt auch den Dokumentordner der Bewerbung.
+    // Verschiebt die Bewerbung in den Papierkorb (F8); die Dokumente bleiben
+    // bis zum endgültigen Löschen erhalten.
     const res = removeApplication(dbHandle, documentsDir, id);
+    if (res.fileError) console.error("Dokumentordner konnte nicht gelöscht werden:", res.fileError);
+    return res;
+  });
+
+  // Papierkorb (F8): Liste, Wiederherstellen, endgültig löschen, leeren.
+  ipcMain.handle("list-trash", async () => {
+    if (!dbHandle) throw new Error("Datenbank nicht initialisiert");
+    return { retentionDays: TRASH_RETENTION_DAYS, items: listTrash(dbHandle) };
+  });
+
+  ipcMain.handle("restore-application", async (_evt, id) => {
+    if (!dbHandle) throw new Error("Datenbank nicht initialisiert");
+    return restoreApplication(dbHandle, id);
+  });
+
+  ipcMain.handle("delete-trash-entry", async (_evt, id) => {
+    if (!dbHandle || !documentsDir) throw new Error("Datenbank nicht initialisiert");
+    const res = deleteFromTrash(dbHandle, documentsDir, id);
+    if (res.fileError) console.error("Dokumentordner konnte nicht gelöscht werden:", res.fileError);
+    return res;
+  });
+
+  ipcMain.handle("empty-trash", async () => {
+    if (!dbHandle || !documentsDir) throw new Error("Datenbank nicht initialisiert");
+    const res = clearTrash(dbHandle, documentsDir);
     if (res.fileError) console.error("Dokumentordner konnte nicht gelöscht werden:", res.fileError);
     return res;
   });

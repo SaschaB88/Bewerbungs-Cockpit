@@ -92,6 +92,19 @@ contextBridge.exposeInMainWorld("api", {
   deleteApplication: async (id) => {
     return await ipcRenderer.invoke("delete-application", id);
   },
+  // Papierkorb (F8)
+  listTrash: async () => {
+    return await ipcRenderer.invoke("list-trash");
+  },
+  restoreApplication: async (id) => {
+    return await ipcRenderer.invoke("restore-application", id);
+  },
+  deleteTrashEntry: async (id) => {
+    return await ipcRenderer.invoke("delete-trash-entry", id);
+  },
+  emptyTrash: async () => {
+    return await ipcRenderer.invoke("empty-trash");
+  },
   updateApplication: async (payload) => {
     return await ipcRenderer.invoke("update-application", payload);
   },

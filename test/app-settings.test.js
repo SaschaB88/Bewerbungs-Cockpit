@@ -34,7 +34,7 @@ test("Standardwerte entsprechen dem bisherigen Verhalten", () => {
   assert.deepStrictEqual({ ...DEFAULT_SETTINGS }, {
     follow_up_days: 14, no_response_days: 42, upcoming_days: 7, event_minutes: 60, reminders_enabled: true,
   });
-  assert.strictEqual(SCHEMA_VERSION, 11);
+  assert.strictEqual(SCHEMA_VERSION, 12);
 });
 
 test("normalizeAppSettings ersetzt Fehlendes und Ungültiges durch Standardwerte", () => {
@@ -84,7 +84,7 @@ test("Einstellungen überstehen Neustart und alte Dateien ohne die neuen Felder"
   assert.strictEqual(old.recovery, null);
   const s = getSettings(old);
   assert.deepStrictEqual([s.applicant_name, s.monthly_goal, s.follow_up_days, s.no_response_days, s.reminders_enabled], ["Erika", 4, 14, 42, true]);
-  assert.strictEqual(old.state.meta.schemaVersion, 11);
+  assert.strictEqual(old.state.meta.schemaVersion, 12);
 });
 
 test("Erinnerungen: eigene Schwellen für „Nachfassen?“ und „Als Nächstes“", t => {
