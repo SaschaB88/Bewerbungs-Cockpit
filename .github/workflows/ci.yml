@@ -5,11 +5,6 @@ on:
     branches:
       - master
       - dev
-  # Tests laufen automatisch bei jedem Push auf dev und master (das Release selbst startet nur manuell).
-  push:
-    branches:
-      - dev
-      - master
   # Wird von release.yml aufgerufen: kein Release ohne grüne Tests.
   workflow_call:
 
