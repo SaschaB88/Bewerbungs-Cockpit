@@ -1,9 +1,7 @@
 name: Build and Release
 
+# Release nur manuell: Actions > Build and Release > Run workflow (Branch master).
 on:
-  push:
-    branches:
-      - master
   workflow_dispatch:
 
 permissions:
@@ -17,10 +15,13 @@ concurrency:
 jobs:
   test:
     name: Tests
+    # Releases nur von master (Schutz vor versehentlichem Start auf einem anderen Branch).
+    if: github.ref == 'refs/heads/master'
     uses: ./.github/workflows/ci.yml
 
   version:
     name: Determine version
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.next.outputs.version }}
