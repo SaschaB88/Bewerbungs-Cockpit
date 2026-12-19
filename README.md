@@ -192,6 +192,20 @@ Per Doppelklick in Excel oder LibreOffice. Die Spalten und Umlaute werden direkt
 
 ---
 
+## Lizenz
+
+Bewerbungs-Cockpit ist freie Software unter der [GNU General Public License Version 3](LICENSE) (GPL-3.0). © 2026 SaschaB88.
+
+Die enthaltenen Open-Source-Pakete (React, React DOM, electron-updater und weitere) stehen unter eigenen Lizenzen. Ihre Lizenztexte liegen im **Programmordner**, also neben `Bewerbungs-Cockpit.exe` (bei der Installation `%LOCALAPPDATA%\Programs\bewerbungs-cockpit`, im Portable-ZIP der entpackte Ordner), und nicht im Datenordner unter `%APPDATA%`:
+
+- `LICENSE`: die GPL-3.0 dieser App
+- `THIRD_PARTY_LICENSES.txt`: Lizenztexte der enthaltenen Pakete, beim Build automatisch erzeugt (`npm run licenses`)
+- `LICENSE.electron.txt` und `LICENSES.chromium.html`: Electron und Chromium
+
+In der App öffnet **Hilfe → Lizenzen anzeigen** (oder die Schaltfläche im Über-Dialog) die Datei `THIRD_PARTY_LICENSES.txt`.
+
+---
+
 ## Für Entwickler
 
 Ab hier geht es um den Quellcode. Zum Benutzen der App brauchst du diesen Teil nicht.
@@ -262,7 +276,7 @@ Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Tem
 
 ### Branches, Versionen und Releases
 - Entwickelt wird auf `dev`. Releases entstehen über einen Pull Request von `dev` nach `master`.
-- Jeder Push auf `master` startet den Workflow `.github/workflows/release.yml` (manuell auch über „Run workflow“). Er baut Windows und legt ein GitHub-Release mit dem Installer (`Bewerbungs-Cockpit-Setup-X.Y.Z.exe`), der `.blockmap`, `latest.yml` und der portablen ZIP-Datei an. `latest.yml` und der Installer müssen im Release liegen, sonst findet die automatische Aktualisierung (electron-updater, GitHub-Provider, Repository öffentlich, kein Token nötig) nichts; die Dateinamen enthalten bewusst keine Leerzeichen, weil GitHub sie sonst umbenennt. macOS und Linux werden derzeit nicht gebaut.
+- Die Tests (`.github/workflows/ci.yml`) laufen automatisch bei Pull Requests nach `dev` und `master`; nach dem Merge laufen sie nicht noch einmal (das Release ruft sie vor dem Bauen selbst auf). Der Workflow `.github/workflows/release.yml` läuft nur manuell: auf GitHub unter Actions „Build and Release“ → „Run workflow“ mit Branch `master`. Ein Merge nach `master` löst kein Release mehr aus. Er baut Windows und legt ein GitHub-Release mit dem Installer (`Bewerbungs-Cockpit-Setup-X.Y.Z.exe`), der `.blockmap`, `latest.yml` und der portablen ZIP-Datei an. `latest.yml` und der Installer müssen im Release liegen, sonst findet die automatische Aktualisierung (electron-updater, GitHub-Provider, Repository öffentlich, kein Token nötig) nichts; die Dateinamen enthalten bewusst keine Leerzeichen, weil GitHub sie sonst umbenennt. macOS und Linux werden derzeit nicht gebaut.
 - Version: Der Workflow erhöht automatisch die Patch-Version des letzten Tags (`v0.5.0` → `v0.5.1`). Für einen größeren Sprung die Version in `package.json` erhöhen (zum Beispiel auf `0.6.0`); ist sie höher als der letzte Tag, wird genau diese verwendet. Gibt es noch gar keinen Tag, gilt ebenfalls die Version aus `package.json`.
 - Commits mit `[skip ci]` in der Nachricht lösen keinen Build aus.
 - Die Builds sind nicht signiert (`CSC_IDENTITY_AUTO_DISCOVERY=false`).

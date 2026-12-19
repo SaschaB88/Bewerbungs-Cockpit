@@ -28,6 +28,7 @@ const deviceSettings = require("../src/deviceSettings");
 const { buildTrayIconPng } = require("../src/trayIcon");
 const { decodeCsvBuffer, buildImportPreview, importApplications, MAX_CSV_BYTES } = require("../src/csvImport");
 const { APP_ID } = require("../src/appId");
+const { licensesFilePath } = require("../src/licenseFiles");
 const { createUpdateManager } = require("../src/updater");
 const crypto = require("node:crypto");
 
@@ -252,17 +253,37 @@ function installAppMenu() {
         const error = await shell.openPath(app.getPath("userData"));
         if (error) console.error("Datenordner konnte nicht geöffnet werden:", error);
       },
+      openLicenses,
       showAbout: () => {
         dialog.showMessageBox(mainWindowRef && !mainWindowRef.isDestroyed() ? mainWindowRef : undefined, {
           type: "info",
           title: `Über ${PRODUCT_NAME}`,
           message: PRODUCT_NAME,
-          detail: `Version ${app.getVersion()}\n\nBewerbungen lokal verwalten und Nachweise für das Amt erstellen. Alle Daten bleiben auf diesem Gerät.`,
-          buttons: ["OK"],
+          detail: `Version ${app.getVersion()}\n\nBewerbungen lokal verwalten und Nachweise für das Amt erstellen. Alle Daten bleiben auf diesem Gerät.\n\n© 2026 Sascha Bermel\n\n© 2026 SaschaB88\nLizenz: GPL-3.0`,
+          buttons: ["OK", "Lizenzen anzeigen"],
+          defaultId: 0,
+          cancelId: 0,
+        }).then(({ response }) => {
+          if (response === 1) return openLicenses();
         }).catch(() => {});
       },
     },
   })));
+}
+
+// Öffnet die Datei mit den Lizenzen der enthaltenen Open-Source-Pakete.
+async function openLicenses() {
+  const file = licensesFilePath({ isPackaged: app.isPackaged, execPath: process.execPath, appRoot: path.join(__dirname, "..") });
+  const error = fs.existsSync(file) ? await shell.openPath(file) : "Datei nicht gefunden";
+  if (!error) return;
+  console.error("Lizenzdatei konnte nicht geöffnet werden:", error);
+  dialog.showMessageBox(mainWindowRef && !mainWindowRef.isDestroyed() ? mainWindowRef : undefined, {
+    type: "warning",
+    title: "Lizenzen",
+    message: "Die Lizenzdatei wurde nicht gefunden.",
+    detail: `Erwartet wird: ${file}\n\nIm Entwicklungslauf wird sie mit „npm run licenses“ erzeugt.`,
+    buttons: ["OK"],
+  }).catch(() => {});
 }
 
 function createWindow({ hidden = false } = {}) {

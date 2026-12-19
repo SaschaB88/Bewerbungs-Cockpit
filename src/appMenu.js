@@ -22,9 +22,9 @@ function isMenuAction(value) {
   return typeof value === "string" && MENU_ACTIONS.includes(value);
 }
 
-// handlers: { send(action), quit(), showAbout(), openDataFolder() }
+// handlers: { send(action), quit(), showAbout(), openDataFolder(), openLicenses() }
 function buildMenuTemplate({ isDev = false, theme = "dark", handlers }) {
-  const { send, quit, showAbout, openDataFolder } = handlers;
+  const { send, quit, showAbout, openDataFolder, openLicenses } = handlers;
   const display = (label, accelerator, click) => ({ label, accelerator, registerAccelerator: false, click });
 
   const view = [
@@ -90,6 +90,7 @@ function buildMenuTemplate({ isDev = false, theme = "dark", handlers }) {
       label: "Hilfe",
       submenu: [
         { label: "Datenordner öffnen", click: openDataFolder },
+        { label: "Lizenzen anzeigen", click: openLicenses },
         { type: "separator" },
         { label: "Über Bewerbungs-Cockpit", click: showAbout },
       ],

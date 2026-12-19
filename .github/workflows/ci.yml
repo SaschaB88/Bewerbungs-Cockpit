@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - master
+      - dev
   # Wird von release.yml aufgerufen: kein Release ohne grüne Tests.
   workflow_call:
 
