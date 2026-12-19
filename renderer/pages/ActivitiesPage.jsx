@@ -9,6 +9,7 @@ import Modal from '../components/Modal.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import DateText from '../components/DateText.jsx'
 import ActivityForm from '../forms/ActivityForm.jsx'
+import InterviewPrepModal from '../components/InterviewPrepModal.jsx'
 
 // Aktivitäten mit Datum ab heute gelten als Termine (Review Punkt 9).
 function isUpcoming(value) {
@@ -35,6 +36,7 @@ export default function ActivitiesPage() {
   const openNewApplication = useNewApplication();
   const [editItem, setEditItem] = useState(null);
   const [confirmItem, setConfirmItem] = useState(null);
+  const [prepId, setPrepId] = useState(null);
   const [typeFilter, setTypeFilter] = useState('');
   const typeOptions = useActivityTypeOptions();
 
@@ -142,6 +144,13 @@ export default function ActivitiesPage() {
                             className="btn"
                             onClick={() => { setShowForm(false); setEditItem(act); }}
                           >Bearbeiten</button>
+                          {act.type === 'interview' && (
+                            <button
+                              className="btn"
+                              aria-label={`Gesprächsvorbereitung für ${companyLabel}`}
+                              onClick={() => setPrepId(act.id)}
+                            >Vorbereitung</button>
+                          )}
                           {isUpcoming(act.date) && (
                             <button
                               className="btn"
@@ -184,6 +193,7 @@ export default function ActivitiesPage() {
           />
         </Modal>
       )}
+      {prepId !== null && <InterviewPrepModal activityId={prepId} onClose={() => setPrepId(null)} />}
       {confirmItem && (
         <Modal label="Aktivität löschen?" role="alertdialog" onClose={() => setConfirmItem(null)}>
           <h2>Aktivität löschen?</h2>

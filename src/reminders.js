@@ -16,6 +16,7 @@
 
 const { localDayString } = require("./applicationFields");
 const { suggestsNoResponse } = require("./statusWorkflow");
+const { PREP_TYPE, hasPrepContent, prepProgress } = require("./interviewPrep.mjs");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -189,6 +190,11 @@ function collectReminders(applications, activities = [], now = new Date(), optio
       time,
       ...appInfo(app),
       activity_id: activity.id,
+      activity_type: activity.type,
+      // Gesprächsvorbereitung (F12): nur bei Vorstellungsgesprächen.
+      prep_available: activity.type === PREP_TYPE,
+      has_prep: hasPrepContent(activity.prep),
+      prep_progress: prepProgress(activity.prep),
       title: activity.type_label || activity.type || KIND_LABELS.appointment,
     });
   }
