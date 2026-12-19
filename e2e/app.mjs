@@ -10,12 +10,13 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 // (%APPDATA%\bewerbungs-cockpit) und das Dev-Profil bleiben unberührt.
 // firstRun=true startet ohne device-settings.json, damit der Willkommens-Dialog (F10)
 // erscheint; sonst ist er als gesehen vermerkt und blockiert die anderen Specs nicht.
-export async function launchApp({ firstRun = false } = {}) {
+export async function launchApp({ firstRun = false, userData: existingUserData = null } = {}) {
   if (!fs.existsSync(path.join(root, 'dist', 'index.html'))) {
     throw new Error('dist/index.html fehlt: zuerst "npm run build:renderer" ausführen (npm run test:e2e macht das automatisch).')
   }
-  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'bewerbungs-cockpit-e2e-'))
-  if (!firstRun) fs.writeFileSync(path.join(userData, 'device-settings.json'), JSON.stringify({ setupDone: true }), 'utf8')
+  // userData übergeben: Profil eines früheren Laufs weiterverwenden (Neustart-Tests); der Aufrufer räumt es auf.
+  const userData = existingUserData || fs.mkdtempSync(path.join(os.tmpdir(), 'bewerbungs-cockpit-e2e-'))
+  if (!firstRun && !existingUserData) fs.writeFileSync(path.join(userData, 'device-settings.json'), JSON.stringify({ setupDone: true }), 'utf8')
   // Auf Linux-Runnern hat chrome-sandbox kein SUID-Bit; dort ohne OS-Sandbox starten.
   const args = process.env.CI && process.platform === 'linux' ? ['--no-sandbox', root] : [root]
   const app = await electron.launch({
@@ -29,9 +30,9 @@ export async function launchApp({ firstRun = false } = {}) {
     app,
     page,
     userData,
-    async close() {
+    async close({ keep = false } = {}) {
       await app.close()
-      fs.rmSync(userData, { recursive: true, force: true })
+      if (!keep) fs.rmSync(userData, { recursive: true, force: true })
     },
   }
 }

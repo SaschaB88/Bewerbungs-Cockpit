@@ -156,3 +156,15 @@ test("ohne Unternehmensspalte gibt es eine verständliche Meldung", () => {
   assert.throws(() => buildImportPreview("Name;Telefon\nA;B\n"), /Keine Spalte für das Unternehmen/);
   assert.throws(() => buildImportPreview("\n\n"), /keine Daten/);
 });
+
+test("freie Fundstellen (Sonstiges, z. B. Zeitung) laufen durch CSV-Export und -Import", t => {
+  const { db } = tempDb(t);
+  createApplication(db, { company: "Zeitungs GmbH", role: "Fahrer", status: "applied", applied_at: "2026-11-02", source: "Hamburger Abendblatt" });
+  createApplication(db, { company: "Alt AG", role: "Dev", status: "applied", applied_at: "2026-11-03", source: "Sonstiges" });
+  const csv = renderProofCsv(buildProofReport(listApplications(db), { from: "2026-11-01", to: "2026-11-30" }, {}));
+  assert.match(csv, /Hamburger Abendblatt/);
+  const preview = buildImportPreview(decodeCsvBuffer(Buffer.from(csv, "utf8")), tempDb(t).db);
+  assert.strictEqual(preview.counts.importable, 2);
+  const sources = preview.rows.map(r => r.input.source).sort();
+  assert.deepStrictEqual(sources, ["Hamburger Abendblatt", "Sonstiges"]);
+});

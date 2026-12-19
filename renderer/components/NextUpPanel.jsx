@@ -3,6 +3,7 @@ import { userMessage } from '../../src/userMessage.mjs'
 import { formatDay } from '../../src/dateFormat.mjs'
 import { useDataActions, useResource } from '../DataStore.jsx'
 import { useOpenDetail, useToast } from '../appContext.js'
+import InterviewPrepModal from './InterviewPrepModal.jsx'
 
 const NEXT_UP_GROUPS = [
   { key: 'overdue', title: 'Überfällig' },
@@ -19,6 +20,7 @@ export default function NextUpPanel() {
   const data = useResource('reminders').data
   const { changed } = useDataActions()
   const [busyKey, setBusyKey] = React.useState(null)
+  const [prepId, setPrepId] = React.useState(null)
 
   async function exportIcs(item) {
     try {
@@ -53,7 +55,10 @@ export default function NextUpPanel() {
   const upcomingDays = data.upcomingDays || 7
   const groupTitle = g => (g.key === 'week' ? `Nächste ${upcomingDays} ${upcomingDays === 1 ? 'Tag' : 'Tage'}` : g.title)
 
+  // Der Dialog steht neben dem Panel, nicht darin: .panel bildet einen eigenen
+  // Stapelkontext (z-index 2), sonst läge der Dialog hinter späteren Panels.
   return (
+    <>
     <section className="panel next-up-panel" style={{ marginTop: 16 }}>
       <h2 className="panel-title">Als Nächstes</h2>
       {data.total === 0 ? (
@@ -85,6 +90,13 @@ export default function NextUpPanel() {
                   {item.kind === 'appointment' && (
                     <button type="button" className="btn btn-ghost btn-small" onClick={() => exportIcs(item)}>.ics</button>
                   )}
+                  {item.prep_available && (
+                    <button type="button" className="btn btn-ghost btn-small"
+                      aria-label={`Gesprächsvorbereitung für ${item.company}`}
+                      onClick={() => setPrepId(item.activity_id)}>
+                      Vorbereitung{prepBadge(item)}
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -92,5 +104,13 @@ export default function NextUpPanel() {
         ))
       )}
     </section>
+    {prepId !== null && <InterviewPrepModal activityId={prepId} onClose={() => setPrepId(null)} />}
+    </>
   )
+}
+
+// Kurzstand der Checkliste am Button, z. B. " (2/5)".
+function prepBadge(item) {
+  const p = item.prep_progress
+  return p && p.total ? ` (${p.done}/${p.total})` : ''
 }

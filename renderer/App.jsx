@@ -5,7 +5,10 @@ import { DataProvider } from './DataStore.jsx'
 import { DetailContext, DuplicateApplicationContext, NewApplicationContext, ToastContext } from './appContext.js'
 import { duplicateApplicationFormValues } from './forms/applicationFormState.js'
 import ToastRegion from './components/ToastRegion.jsx'
+import logoUrl from './assets/logo.png'
 import ThemeSwitcher from './components/ThemeSwitcher.jsx'
+import { useThemePreference, syncThemeWithSettings } from './hooks/useThemePreference.js'
+import { THEME_OPTIONS } from '../src/theme.mjs'
 import NewApplicationModal from './components/NewApplicationModal.jsx'
 import FirstRunSetup from './components/FirstRunSetup.jsx'
 import UpdateNotice from './components/UpdateNotice.jsx'
@@ -84,6 +87,37 @@ function AppShell() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  // Aktionen aus dem Anwendungsmenü des Main-Prozesses (B2-4). Strg+N und
+  // Strg+F laufen weiter über die Tastatur-Behandlung oben.
+  const [, setThemePref] = useThemePreference()
+  useEffect(() => { syncThemeWithSettings() }, [])
+  useEffect(() => {
+    const off = window.api?.onMenuAction?.((action) => {
+      if (typeof action !== 'string') return
+      if (action.startsWith('theme:')) {
+        const value = action.slice('theme:'.length)
+        if (THEME_OPTIONS.some(o => o.value === value)) setThemePref(value)
+        return
+      }
+      if (document.querySelector('.modal-backdrop')) return
+      if (action === 'new-application') {
+        setNewAppInitial(null)
+        setNewAppOpen(true)
+      } else if (action === 'search') {
+        setDetailId(null)
+        setPage('applications')
+        setSearchRequest(n => n + 1)
+      } else if (action === 'open-data') {
+        setDetailId(null)
+        setPage('data')
+      } else if (action === 'open-settings') {
+        setDetailId(null)
+        setPage('settings')
+      }
+    })
+    return () => { if (typeof off === 'function') off() }
+  }, [setThemePref])
+
   return (
     <ToastContext.Provider value={showToast}>
     <NewApplicationContext.Provider value={openNewApplication}>
@@ -92,6 +126,10 @@ function AppShell() {
     <div className="container">
       <div className="layout">
         <aside className="sidebar">
+          <div className="brand">
+            <img className="brand-logo" src={logoUrl} alt="" width="40" height="40" />
+            <span className="brand-name">Bewerbungs-Cockpit</span>
+          </div>
           <div className="nav-title">Navigation</div>
           <nav className="nav" aria-label="Hauptnavigation">
             <button className={`nav-item ${page==='dashboard'?'active':''}`} aria-current={page==='dashboard' ? 'page' : undefined} onClick={()=>setPage('dashboard')}>Dashboard</button>

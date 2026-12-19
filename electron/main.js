@@ -3,14 +3,17 @@
 // Main process for Electron. This file is used when running via Electron.
 // It won't run in our tests or fallback path.
 
-const { app, BrowserWindow, ipcMain, dialog, shell, Notification, Tray, Menu, nativeImage } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog, shell, Notification, Tray, Menu, nativeImage, nativeTheme } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
 const { dashboardData, renderDashboard, PRODUCT_NAME } = require("../src/dashboard");
+const { buildMenuTemplate } = require("../src/appMenu");
+const { windowBackgroundColor, explicitThemePreference, DEFAULT_THEME } = require("../src/theme.mjs");
 const { safeExternalUrl, safeContactLink } = require("../src/htmlSafety");
 const { describeApplicationDeleteImpact } = require("../src/deleteImpact");
 const { computeMonthlyGoal, monthlyGoalText } = require("../src/monthlyGoal");
 const { computeDashboardStats, dashboardStatsView } = require("../src/dashboardStats");
+const { computeSourceStats } = require("../src/sourceStats");
 const { proofMonthStatus, compareWithLastSubmission } = require("../src/proofHistory");
 const { buildProofReport, renderProofCsv, renderProofHtml, proofFileName, PDF_FOOTER_TEMPLATE } = require("../src/proofExport");
 const { openDatabase, getStats, seedSampleData, createApplication, listApplications, getApplicationDeleteImpact, recordProofSubmission, listProofSubmissions, updateApplication, bulkUpdateApplications, updateStatusHistoryEntry, listContacts, createContact, updateContact, deleteContact, linkContactToApplication, unlinkContactFromApplication, listCompanies, createCompany, updateCompany, deleteCompany, listActivities, createActivity, updateActivity, deleteActivity, getApplicationFull, listTags, getStatusOptions, getActivityTypeOptions, getApplicationFieldOptions, getSettings, updateSettings, getDocumentKinds, updateDocument, listTrash, restoreApplication, TRASH_RETENTION_DAYS } = require("../src/db");
@@ -80,10 +83,20 @@ function quitApp() {
   app.quit();
 }
 
+// Symbole liegen in electron/icons (tray.png 16 px, tray@2x.png 32 px, icon.png
+// 512 px). Fehlt die Datei, greift das eingebaute Ersatz-Symbol.
+const ICON_DIR = path.join(__dirname, "icons");
+const WINDOW_ICON = path.join(ICON_DIR, "icon.png");
+
+function loadTrayImage() {
+  const image = nativeImage.createFromPath(path.join(ICON_DIR, "tray.png"));
+  return image.isEmpty() ? nativeImage.createFromBuffer(buildTrayIconPng()) : image;
+}
+
 function ensureTray() {
   if (tray && !tray.isDestroyed()) return;
   try {
-    tray = new Tray(nativeImage.createFromBuffer(buildTrayIconPng()));
+    tray = new Tray(loadTrayImage());
     tray.setToolTip(PRODUCT_NAME);
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: `${PRODUCT_NAME} öffnen`, click: showMainWindow },
@@ -200,6 +213,58 @@ if (!gotSingleInstanceLock) {
   });
 }
 
+// Design aus den Einstellungen (B2-5): bestimmt Fensterhintergrund und
+// nativeTheme, damit ein heller Start nicht dunkel aufblitzt. null = nie gewählt.
+function currentThemePreference() {
+  try {
+    return dbHandle ? explicitThemePreference(getSettings(dbHandle).theme) : null;
+  } catch {
+    return null;
+  }
+}
+
+function applyThemePreference() {
+  const pref = currentThemePreference() || DEFAULT_THEME;
+  nativeTheme.themeSource = pref;
+  return pref;
+}
+
+function currentWindowBackground() {
+  return windowBackgroundColor(applyThemePreference(), nativeTheme.shouldUseDarkColors);
+}
+
+// Deutsches Menü (B2-4). Strg+Q bleibt ein Menü-Kurzbefehl, damit Beenden
+// auch bei "Schließen minimiert in den Tray" per Tastatur möglich ist. Wird
+// bei Design-Wechsel neu aufgebaut, damit das Häkchen im Menü stimmt (B2-5).
+function installAppMenu() {
+  Menu.setApplicationMenu(Menu.buildFromTemplate(buildMenuTemplate({
+    isDev,
+    theme: currentThemePreference() || DEFAULT_THEME,
+    handlers: {
+      send: (action) => {
+        const win = mainWindowRef;
+        if (!win || win.isDestroyed() || win.webContents.isDestroyed()) return;
+        showMainWindow();
+        win.webContents.send("menu-action", action);
+      },
+      quit: quitApp,
+      openDataFolder: async () => {
+        const error = await shell.openPath(app.getPath("userData"));
+        if (error) console.error("Datenordner konnte nicht geöffnet werden:", error);
+      },
+      showAbout: () => {
+        dialog.showMessageBox(mainWindowRef && !mainWindowRef.isDestroyed() ? mainWindowRef : undefined, {
+          type: "info",
+          title: `Über ${PRODUCT_NAME}`,
+          message: PRODUCT_NAME,
+          detail: `Version ${app.getVersion()}\n\nBewerbungen lokal verwalten und Nachweise für das Amt erstellen. Alle Daten bleiben auf diesem Gerät.`,
+          buttons: ["OK"],
+        }).catch(() => {});
+      },
+    },
+  })));
+}
+
 function createWindow({ hidden = false } = {}) {
   const win = new BrowserWindow({
     width: 1280,
@@ -208,7 +273,8 @@ function createWindow({ hidden = false } = {}) {
     minHeight: 720,
     center: true,
     show: !hidden,
-    backgroundColor: "#0f1115",
+    backgroundColor: currentWindowBackground(),
+    icon: WINDOW_ICON,
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
@@ -578,12 +644,21 @@ app.whenReady().then(() => {
 
   ipcMain.handle("update-settings", async (_evt, patch) => {
     if (!dbHandle) throw new Error("Datenbank nicht initialisiert");
-    return updateSettings(dbHandle, patch || {});
+    const result = updateSettings(dbHandle, patch || {});
+    if (patch && Object.prototype.hasOwnProperty.call(patch, "theme")) {
+      // Fensterhintergrund, nativeTheme und Menühäkchen nachziehen (B2-5).
+      const color = currentWindowBackground();
+      for (const w of BrowserWindow.getAllWindows()) w.setBackgroundColor(color);
+      installAppMenu();
+    }
+    return result;
   });
 
   // Kennzahlen fürs Dashboard (Review Punkt 10).
   ipcMain.handle("get-dashboard-stats", async () => {
-    return dashboardStatsView(computeDashboardStats(dbHandle ? listApplications(dbHandle) : []));
+    const applications = dbHandle ? listApplications(dbHandle) : [];
+    // "sources": Auswertung nach Fundstelle und Art (Review F11)
+    return { ...dashboardStatsView(computeDashboardStats(applications)), sources: computeSourceStats(applications) };
   });
 
   // Monatsziel fürs Dashboard: Fortschritt im laufenden Kalendermonat.
@@ -861,15 +936,7 @@ app.whenReady().then(() => {
     app.setAppUserModelId(isDev ? process.execPath : APP_ID);
   }
 
-  // Standardmenü, aber mit Strg+Q für "Beenden" (F10): Beenden muss auch bei
-  // "Schließen minimiert in den Tray" per Tastatur möglich sein. Ein Menü-
-  // Kurzbefehl statt eines Tastatur-Hooks, damit normale Eingaben unberührt bleiben.
-  Menu.setApplicationMenu(Menu.buildFromTemplate([
-    { label: "Datei", submenu: [{ role: "quit", label: "Beenden", accelerator: "CommandOrControl+Q" }] },
-    { role: "editMenu" },
-    { role: "viewMenu" },
-    { role: "windowMenu" },
-  ]));
+  installAppMenu();
 
   // Start im Hintergrund (Autostart mit --hidden): Fenster bleibt versteckt,
   // das Tray-Symbol ist der Weg zurück.

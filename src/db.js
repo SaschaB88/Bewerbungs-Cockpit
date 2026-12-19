@@ -28,6 +28,7 @@ const {
   getActivityTypeOptions,
 } = require("./activityTypes");
 const { isValidHttpUrl } = require("./httpUrl.mjs");
+const { PREP_TYPE, normalizePrep, parsePrep, clonePrep, samePrep } = require("./interviewPrep.mjs");
 const {
   DEFAULT_SETTINGS,
   NUMBER_SETTING_NAMES,
@@ -36,6 +37,7 @@ const {
   invalidNumberMessage,
   thresholdOrderError,
   normalizeAppSettings,
+  explicitThemePreference,
 } = require("./appSettings");
 const {
   normalizeSubmissionRow,
@@ -70,11 +72,14 @@ const {
 //      Format und die enthaltenen Bewerbungen (Review 2, F3)
 //  11: Einstellungen mit Schwellenwerten (follow_up_days, no_response_days,
 //      upcoming_days, event_minutes) und Schalter reminders_enabled
-//      (Review 2, F5 und B3-3)
+//      (Review 2, F5 und B3-3). Später dazu: theme (B2-5, ohne neue Version,
+//      fehlend = null)
 //  12: Papierkorb (trash): gelöschte Bewerbungen bleiben mit Aktivitäten,
 //      Dokument-Einträgen, Kontakt-Verknüpfungen und Tags 30 Tage wiederher-
 //      stellbar (Review 2, F8)
-const SCHEMA_VERSION = 12;
+//  13: Gesprächsvorbereitung (Review 2, F12): Feld prep an Aktivitäten
+//      (Fragen an die Firma, Gehaltsvorstellung, Anfahrt, Checkliste)
+const SCHEMA_VERSION = 13;
 
 // So lange bleibt eine gelöschte Bewerbung im Papierkorb (Review 2, F8).
 const TRASH_RETENTION_DAYS = 30;
@@ -108,6 +113,7 @@ const SETTINGS_FIELDS = Object.freeze([
   ...NUMBER_SETTINGS_FIELDS,
   ...NUMBER_SETTING_NAMES,
   ...BOOLEAN_SETTING_NAMES,
+  "theme",
 ]);
 const MAX_SETTING_LENGTH = 200;
 const MAX_MONTHLY_GOAL = 999;
@@ -607,6 +613,7 @@ function normalizeActivityRow(row) {
     date: normalizeDate(row.date, true),
     notes: typeof row.notes === "string" && row.notes ? row.notes : null,
     created_at: normalizeDate(row.created_at),
+    prep: normalizePrep(row.prep),
   };
   for (const name of ACTIVITY_TEXT_FIELDS) out[name] = cleanActivityText(row[name]);
   return out;
@@ -1179,6 +1186,14 @@ function companyAddressFor(state, companyId) {
 
 // Kopie ohne gemeinsame Referenzen, damit Aufrufer den Zustand nicht
 // versehentlich verändern.
+function copyActivity(row) {
+  return { ...row, prep: clonePrep(row.prep) };
+}
+
+function hasOwn(obj, key) {
+  return Object.prototype.hasOwnProperty.call(obj, key);
+}
+
 function copyApplication(row) {
   return { ...row, status_history: (row.status_history || []).map(entry => ({ ...entry })) };
 }
@@ -1198,7 +1213,7 @@ function deleteApplication(db, id) {
   const entry = {
     deleted_at: currentDate(db).toISOString(),
     application: copyApplication(app),
-    activities: db.state.activities.filter(row => row.application_id === appId).map(row => ({ ...row })),
+    activities: db.state.activities.filter(row => row.application_id === appId).map(copyActivity),
     documents: documents.map(row => ({ ...row })),
     contact_ids: db.state.contactApplications.filter(row => row.application_id === appId).map(row => row.contact_id),
     tag_names: tagNamesFor(db.state, appId),
@@ -1263,7 +1278,7 @@ function restoreApplication(db, id) {
   db.state.applications.push(app);
   const activityIds = new Set(db.state.activities.map(row => row.id));
   for (const row of entry.activities) {
-    if (!activityIds.has(row.id)) db.state.activities.push({ ...row });
+    if (!activityIds.has(row.id)) db.state.activities.push(copyActivity(row));
   }
   const documentIds = new Set(db.state.documents.map(row => row.id));
   for (const row of entry.documents) {
@@ -1981,6 +1996,8 @@ function createActivity(db, input = {}) {
     if (Number.isNaN(parsed.valueOf())) throw new Error("Invalid date");
   }
   const notes = typeof input.notes === "string" ? input.notes.trim() : "";
+  const prep = hasOwn(input, "prep") ? parsePrep(input.prep) : null;
+  if (prep && type !== PREP_TYPE) throw new Error("Interview preparation is only available for interviews");
   const id = nextId(db.state, "Activity");
   db.state.activities.push({
     id,
@@ -1990,6 +2007,7 @@ function createActivity(db, input = {}) {
     date: dateRaw ? new Date(dateRaw).toISOString() : null,
     notes: notes || null,
     ...texts,
+    prep,
     created_at: new Date().toISOString(),
   });
   persist(db);
@@ -2061,6 +2079,16 @@ function updateActivity(db, id, patch = {}) {
     const next = notes || null;
     if (next !== activity.notes) {
       activity.notes = next;
+      changed = true;
+    }
+  }
+  // Gesprächsvorbereitung (F12): nur bei Vorstellungsgesprächen. Ein späterer
+  // Typwechsel lässt bereits Eingetragenes bestehen (nichts geht verloren).
+  if (Object.prototype.hasOwnProperty.call(patch, "prep")) {
+    const next = parsePrep(patch.prep);
+    if (next && activity.type !== PREP_TYPE) throw new Error("Interview preparation is only available for interviews");
+    if (!samePrep(next, activity.prep)) {
+      activity.prep = next;
       changed = true;
     }
   }
@@ -2312,6 +2340,11 @@ function updateSettings(db, patch = {}) {
     if (!Object.prototype.hasOwnProperty.call(patch, name)) continue;
     if (typeof patch[name] !== "boolean") throw new Error(`Invalid value for '${name}'`);
     next[name] = patch[name];
+  }
+  if (Object.prototype.hasOwnProperty.call(patch, "theme")) {
+    const value = patch.theme === null ? null : explicitThemePreference(patch.theme);
+    if (patch.theme !== null && value === null) throw new Error("Invalid value for 'theme'");
+    next.theme = value;
   }
   const changed = SETTINGS_FIELDS.some(name => next[name] !== current[name]);
   db.state.settings = next;

@@ -1,11 +1,10 @@
 {
   "name": "bewerbungs-cockpit",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "description": "Bewerbungs-Cockpit: Bewerbungen lokal verwalten und Nachweise für das Amt erstellen",
   "main": "electron/main.js",
   "scripts": {
-    "start": "node scripts/start.js",
     "start:electron": "electron .",
     "dev": "vite",
     "build:renderer": "vite build",
@@ -14,9 +13,7 @@
     "test": "npm run test:unit && npm run test:ui",
     "test:unit": "node --test",
     "test:ui": "vitest run",
-    "test:e2e": "npm run build:renderer && playwright test",
-    "db:migrate": "node scripts/migrate.js",
-    "db:seed": "node scripts/seed.js"
+    "test:e2e": "npm run build:renderer && playwright test"
   },
   "author": "",
   "license": "UNLICENSED",
@@ -53,6 +50,7 @@
       "output": "release"
     },
     "win": {
+      "icon": "build/icon.ico",
       "target": [
         "nsis",
         "zip"
