@@ -7,6 +7,8 @@ import { duplicateApplicationFormValues } from './forms/applicationFormState.js'
 import ToastRegion from './components/ToastRegion.jsx'
 import logoUrl from './assets/logo.png'
 import ThemeSwitcher from './components/ThemeSwitcher.jsx'
+import { useThemePreference } from './hooks/useThemePreference.js'
+import { THEME_OPTIONS } from '../src/theme.mjs'
 import NewApplicationModal from './components/NewApplicationModal.jsx'
 import FirstRunSetup from './components/FirstRunSetup.jsx'
 import UpdateNotice from './components/UpdateNotice.jsx'
@@ -84,6 +86,36 @@ function AppShell() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
+
+  // Aktionen aus dem Anwendungsmenü des Main-Prozesses (B2-4). Strg+N und
+  // Strg+F laufen weiter über die Tastatur-Behandlung oben.
+  const [, setThemePref] = useThemePreference()
+  useEffect(() => {
+    const off = window.api?.onMenuAction?.((action) => {
+      if (typeof action !== 'string') return
+      if (action.startsWith('theme:')) {
+        const value = action.slice('theme:'.length)
+        if (THEME_OPTIONS.some(o => o.value === value)) setThemePref(value)
+        return
+      }
+      if (document.querySelector('.modal-backdrop')) return
+      if (action === 'new-application') {
+        setNewAppInitial(null)
+        setNewAppOpen(true)
+      } else if (action === 'search') {
+        setDetailId(null)
+        setPage('applications')
+        setSearchRequest(n => n + 1)
+      } else if (action === 'open-data') {
+        setDetailId(null)
+        setPage('data')
+      } else if (action === 'open-settings') {
+        setDetailId(null)
+        setPage('settings')
+      }
+    })
+    return () => { if (typeof off === 'function') off() }
+  }, [setThemePref])
 
   return (
     <ToastContext.Provider value={showToast}>
