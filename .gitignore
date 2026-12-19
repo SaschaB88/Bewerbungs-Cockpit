@@ -7,6 +7,9 @@ coverage/
 .parcel-cache/
 .cache/
 
+# Wird beim Build erzeugt (scripts/third-party-licenses.js)
+build/THIRD_PARTY_LICENSES.txt
+
 # Logs
 logs/
 *.log

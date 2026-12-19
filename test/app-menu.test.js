@@ -8,7 +8,7 @@ const { buildMenuTemplate, isMenuAction, MENU_ACTIONS } = require("../src/appMen
 
 function handlers() {
   const sent = [];
-  return { sent, send: (a) => sent.push(a), quit: () => sent.push("quit"), showAbout: () => sent.push("about"), openDataFolder: () => sent.push("folder") };
+  return { sent, send: (a) => sent.push(a), quit: () => sent.push("quit"), showAbout: () => sent.push("about"), openDataFolder: () => sent.push("folder"), openLicenses: () => sent.push("licenses") };
 }
 const top = (tpl, label) => tpl.find((m) => m.label === label);
 function walk(items, fn) {
@@ -79,14 +79,15 @@ test("Menü: Hilfe öffnet Datenordner und Über-Dialog", () => {
   const h = handlers();
   const help = top(buildMenuTemplate({ handlers: h }), "Hilfe").submenu;
   help.find((i) => i.label === "Datenordner öffnen").click();
+  help.find((i) => i.label === "Lizenzen anzeigen").click();
   help.find((i) => i.label && i.label.startsWith("Über")).click();
-  assert.deepEqual(h.sent, ["folder", "about"]);
+  assert.deepEqual(h.sent, ["folder", "licenses", "about"]);
 });
 
 test("Menü: alle gesendeten Aktionen sind in MENU_ACTIONS bekannt", () => {
   const h = handlers();
   walk(buildMenuTemplate({ isDev: true, handlers: h }), (it) => { if (it.click && it.role === undefined) it.click(); });
-  for (const a of h.sent.filter((x) => !["quit", "about", "folder"].includes(x))) assert.ok(isMenuAction(a), a);
+  for (const a of h.sent.filter((x) => !["quit", "about", "folder", "licenses"].includes(x))) assert.ok(isMenuAction(a), a);
   assert.equal(isMenuAction("theme:neon"), false);
   assert.equal(isMenuAction(5), false);
   assert.ok(MENU_ACTIONS.length >= 7);

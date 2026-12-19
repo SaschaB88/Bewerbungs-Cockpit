@@ -196,6 +196,14 @@ Per Doppelklick in Excel oder LibreOffice. Die Spalten und Umlaute werden direkt
 
 Bewerbungs-Cockpit ist freie Software unter der [GNU General Public License Version 3](LICENSE) (GPL-3.0). © 2026 SaschaB88.
 
+Die enthaltenen Open-Source-Pakete (React, React DOM, electron-updater und weitere) stehen unter eigenen Lizenzen. Ihre Lizenztexte liegen im **Programmordner**, also neben `Bewerbungs-Cockpit.exe` (bei der Installation `%LOCALAPPDATA%\Programs\bewerbungs-cockpit`, im Portable-ZIP der entpackte Ordner), und nicht im Datenordner unter `%APPDATA%`:
+
+- `LICENSE`: die GPL-3.0 dieser App
+- `THIRD_PARTY_LICENSES.txt`: Lizenztexte der enthaltenen Pakete, beim Build automatisch erzeugt (`npm run licenses`)
+- `LICENSE.electron.txt` und `LICENSES.chromium.html`: Electron und Chromium
+
+In der App öffnet **Hilfe → Lizenzen anzeigen** (oder die Schaltfläche im Über-Dialog) die Datei `THIRD_PARTY_LICENSES.txt`.
+
 ---
 
 ## Für Entwickler
