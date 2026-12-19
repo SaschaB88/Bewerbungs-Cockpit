@@ -259,7 +259,7 @@ function installAppMenu() {
           type: "info",
           title: `Über ${PRODUCT_NAME}`,
           message: PRODUCT_NAME,
-          detail: `Version ${app.getVersion()}\n\nBewerbungen lokal verwalten und Nachweise für das Amt erstellen. Alle Daten bleiben auf diesem Gerät.\n\n© 2026 Sascha Bermel\n\n© 2026 SaschaB88\nLizenz: GPL-3.0`,
+          detail: `Version ${app.getVersion()}\n\nBewerbungen lokal verwalten und Nachweise für das Amt erstellen. Alle Daten bleiben auf diesem Gerät.\n\n© 2026 Sascha Bermel\n© 2026 SaschaB88\n\nLizenz: GPL-3.0`,
           buttons: ["OK", "Lizenzen anzeigen"],
           defaultId: 0,
           cancelId: 0,
