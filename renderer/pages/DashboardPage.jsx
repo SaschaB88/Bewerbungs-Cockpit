@@ -5,6 +5,7 @@ import EmptyState from '../components/EmptyState.jsx'
 import MonthlyGoalPanel from '../components/MonthlyGoalPanel.jsx'
 import NextUpPanel from '../components/NextUpPanel.jsx'
 import ProofStatusPanel from '../components/ProofStatusPanel.jsx'
+import SourceStatsPanel from '../components/SourceStatsPanel.jsx'
 
 function Card({ label, value, hint }) {
   return (
@@ -109,6 +110,7 @@ export default function DashboardPage({ onOpenProof }) {
       <NextUpPanel />
       <ProofStatusPanel onOpenProof={onOpenProof} />
       <OverviewPanel stats={stats} onNew={openNewApplication} />
+      <SourceStatsPanel sources={stats?.sources} />
     </>
   )
 }

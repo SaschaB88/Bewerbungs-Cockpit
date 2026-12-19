@@ -11,6 +11,7 @@ const { safeExternalUrl, safeContactLink } = require("../src/htmlSafety");
 const { describeApplicationDeleteImpact } = require("../src/deleteImpact");
 const { computeMonthlyGoal, monthlyGoalText } = require("../src/monthlyGoal");
 const { computeDashboardStats, dashboardStatsView } = require("../src/dashboardStats");
+const { computeSourceStats } = require("../src/sourceStats");
 const { proofMonthStatus, compareWithLastSubmission } = require("../src/proofHistory");
 const { buildProofReport, renderProofCsv, renderProofHtml, proofFileName, PDF_FOOTER_TEMPLATE } = require("../src/proofExport");
 const { openDatabase, getStats, seedSampleData, createApplication, listApplications, getApplicationDeleteImpact, recordProofSubmission, listProofSubmissions, updateApplication, bulkUpdateApplications, updateStatusHistoryEntry, listContacts, createContact, updateContact, deleteContact, linkContactToApplication, unlinkContactFromApplication, listCompanies, createCompany, updateCompany, deleteCompany, listActivities, createActivity, updateActivity, deleteActivity, getApplicationFull, listTags, getStatusOptions, getActivityTypeOptions, getApplicationFieldOptions, getSettings, updateSettings, getDocumentKinds, updateDocument, listTrash, restoreApplication, TRASH_RETENTION_DAYS } = require("../src/db");
@@ -594,7 +595,9 @@ app.whenReady().then(() => {
 
   // Kennzahlen fürs Dashboard (Review Punkt 10).
   ipcMain.handle("get-dashboard-stats", async () => {
-    return dashboardStatsView(computeDashboardStats(dbHandle ? listApplications(dbHandle) : []));
+    const applications = dbHandle ? listApplications(dbHandle) : [];
+    // "sources": Auswertung nach Fundstelle und Art (Review F11)
+    return { ...dashboardStatsView(computeDashboardStats(applications)), sources: computeSourceStats(applications) };
   });
 
   // Monatsziel fürs Dashboard: Fortschritt im laufenden Kalendermonat.
