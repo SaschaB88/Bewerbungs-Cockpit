@@ -219,6 +219,8 @@ module.exports = {
   RESPONSE_STATUSES,
   FUNNEL_STAGES,
   weekPeriod,
+  isSent,
+  percent,
   hasResponse,
   hasInterview,
   hasOffer,
