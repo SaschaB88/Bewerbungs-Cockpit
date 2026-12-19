@@ -51,3 +51,23 @@ test('Standard-Fenstergröße: keine Seite läuft waagerecht über', async () =>
   const row = page.getByRole('main').getByRole('row', { name: /Zeitungs GmbH/ })
   await expect(row.getByRole('button', { name: 'Löschen', exact: true })).toBeInViewport()
 })
+
+test('Fundstelle: bei offenem Menü scrollt das Mausrad die Seite nicht', async () => {
+  const { page } = ctx
+  const nav = page.getByRole('navigation', { name: 'Hauptnavigation' })
+  await nav.getByRole('button', { name: 'Dashboard' }).click()
+  await page.keyboard.press('Control+n')
+  const dialog = page.getByRole('dialog', { name: 'Neue Bewerbung' })
+  const source = dialog.getByLabel('Fundstelle:', { exact: true })
+  const wheelPrevented = () => page.evaluate(() => {
+    const ev = new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true })
+    document.body.dispatchEvent(ev)
+    return ev.defaultPrevented
+  })
+  expect(await wheelPrevented()).toBe(false)
+  await source.dispatchEvent('mousedown', { button: 0 })
+  expect(await wheelPrevented()).toBe(true)
+  await source.press('Escape')
+  expect(await wheelPrevented()).toBe(false)
+  await expect(dialog).toBeVisible()
+})
