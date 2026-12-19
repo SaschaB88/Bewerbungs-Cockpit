@@ -47,3 +47,14 @@ describe('Modal: ungespeicherte Eingaben (B1-4)', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('Modal: Portal', () => {
+  it('wird direkt an document.body gerendert, nicht im Container', () => {
+    const { container } = render(
+      <Modal label="Portal" onClose={() => {}}><p>Inhalt</p></Modal>
+    )
+    const backdrop = document.querySelector('.modal-backdrop')
+    expect(backdrop.parentElement).toBe(document.body)
+    expect(container.contains(backdrop)).toBe(false)
+  })
+})

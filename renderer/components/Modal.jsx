@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { focusFirst, trapTabKey } from '../../src/focusTrap.mjs'
 
 // Fokus zurückgeben, wenn ein Dialog oder das Detailpanel schließt. Gibt es
@@ -48,7 +49,9 @@ export default function Modal({ label, onClose, children, wide = false, role = '
     }
     trapTabKey(e, ref.current)
   }
-  return (
+  // Per Portal an document.body: sonst liegt der Dialog im Stapelkontext von
+  // .content (z-index 1) und verschwindet hinter der Seitenleiste.
+  return createPortal(
     <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget && role === 'alertdialog') onClose() }}>
       <div
         ref={ref}
@@ -72,6 +75,7 @@ export default function Modal({ label, onClose, children, wide = false, role = '
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
