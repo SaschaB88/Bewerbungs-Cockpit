@@ -241,6 +241,12 @@ contextBridge.exposeInMainWorld("api", {
     ipcRenderer.on("window-shown", listener);
     return () => ipcRenderer.removeListener("window-shown", listener);
   },
+  // Aktionen aus dem Anwendungsmenü (B2-4), z. B. "new-application" oder "theme:dark".
+  onMenuAction: (callback) => {
+    const listener = (_evt, action) => callback(action);
+    ipcRenderer.on("menu-action", listener);
+    return () => ipcRenderer.removeListener("menu-action", listener);
+  },
   cancelPendingImport: async () => {
     return await ipcRenderer.invoke("cancel-pending-import");
   },

@@ -7,6 +7,7 @@ const { app, BrowserWindow, ipcMain, dialog, shell, Notification, Tray, Menu, na
 const path = require("node:path");
 const fs = require("node:fs");
 const { dashboardData, renderDashboard, PRODUCT_NAME } = require("../src/dashboard");
+const { buildMenuTemplate } = require("../src/appMenu");
 const { safeExternalUrl, safeContactLink } = require("../src/htmlSafety");
 const { describeApplicationDeleteImpact } = require("../src/deleteImpact");
 const { computeMonthlyGoal, monthlyGoalText } = require("../src/monthlyGoal");
@@ -875,15 +876,33 @@ app.whenReady().then(() => {
     app.setAppUserModelId(isDev ? process.execPath : APP_ID);
   }
 
-  // Standardmenü, aber mit Strg+Q für "Beenden" (F10): Beenden muss auch bei
-  // "Schließen minimiert in den Tray" per Tastatur möglich sein. Ein Menü-
-  // Kurzbefehl statt eines Tastatur-Hooks, damit normale Eingaben unberührt bleiben.
-  Menu.setApplicationMenu(Menu.buildFromTemplate([
-    { label: "Datei", submenu: [{ role: "quit", label: "Beenden", accelerator: "CommandOrControl+Q" }] },
-    { role: "editMenu" },
-    { role: "viewMenu" },
-    { role: "windowMenu" },
-  ]));
+  // Deutsches Menü (B2-4). Strg+Q bleibt ein Menü-Kurzbefehl, damit Beenden
+  // auch bei "Schließen minimiert in den Tray" per Tastatur möglich ist.
+  Menu.setApplicationMenu(Menu.buildFromTemplate(buildMenuTemplate({
+    isDev,
+    handlers: {
+      send: (action) => {
+        const win = mainWindowRef;
+        if (!win || win.isDestroyed() || win.webContents.isDestroyed()) return;
+        showMainWindow();
+        win.webContents.send("menu-action", action);
+      },
+      quit: quitApp,
+      openDataFolder: async () => {
+        const error = await shell.openPath(app.getPath("userData"));
+        if (error) console.error("Datenordner konnte nicht geöffnet werden:", error);
+      },
+      showAbout: () => {
+        dialog.showMessageBox(mainWindowRef && !mainWindowRef.isDestroyed() ? mainWindowRef : undefined, {
+          type: "info",
+          title: `Über ${PRODUCT_NAME}`,
+          message: PRODUCT_NAME,
+          detail: `Version ${app.getVersion()}\n\nBewerbungen lokal verwalten und Nachweise für das Amt erstellen. Alle Daten bleiben auf diesem Gerät.`,
+          buttons: ["OK"],
+        }).catch(() => {});
+      },
+    },
+  })));
 
   // Start im Hintergrund (Autostart mit --hidden): Fenster bleibt versteckt,
   // das Tray-Symbol ist der Weg zurück.
