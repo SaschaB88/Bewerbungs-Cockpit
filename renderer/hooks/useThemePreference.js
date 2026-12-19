@@ -1,10 +1,32 @@
 import { useEffect, useState } from 'react'
-import { loadThemePreference, saveThemePreference, resolveTheme } from '../../src/theme.mjs'
+import { loadThemePreference, saveThemePreference, resolveTheme, explicitThemePreference, THEME_STORAGE_KEY } from '../../src/theme.mjs'
 
 // Design-Wahl (hell, dunkel, wie System), geteilt zwischen allen Stellen, die
-// sie anzeigen: der Seitenleiste und der Einstellungsseite. Die Wahl liegt im
-// localStorage (pro Gerät); ein Fenster-Ereignis hält die Anzeigen synchron.
+// sie anzeigen: der Seitenleiste und der Einstellungsseite. Maßgeblich ist die
+// Einstellung in der Datenbank (B2-5, damit auch in der Sicherung und für den
+// Fensterhintergrund des Main-Prozesses); der localStorage bleibt Zwischen-
+// speicher, damit der Start ohne Warten das richtige Design zeigt. Ein
+// Fenster-Ereignis hält die Anzeigen synchron.
 const CHANGE_EVENT = 'bewerbungs-cockpit:theme-changed'
+
+// Beim Start einmal aufrufen: übernimmt das Design aus den Einstellungen. Ist
+// dort noch keines gespeichert, wandert eine frühere Wahl aus dem localStorage
+// dorthin (Übernahme für bestehende Nutzer).
+export async function syncThemeWithSettings() {
+  try {
+    const settings = await window.api?.getSettings?.()
+    if (!settings) return
+    const stored = explicitThemePreference(settings.theme)
+    if (stored) {
+      if (stored !== loadThemePreference(window.localStorage)) {
+        saveThemePreference(window.localStorage, stored)
+        window.dispatchEvent(new Event(CHANGE_EVENT))
+      }
+    } else if (window.localStorage.getItem(THEME_STORAGE_KEY) !== null) {
+      await window.api?.updateSettings?.({ theme: loadThemePreference(window.localStorage) })
+    }
+  } catch {}
+}
 
 export function useThemePreference() {
   const [pref, setPrefState] = useState(() => loadThemePreference(window.localStorage))
@@ -29,6 +51,7 @@ export function useThemePreference() {
 
   const setPref = (value) => {
     const saved = saveThemePreference(window.localStorage, value)
+    Promise.resolve(window.api?.updateSettings?.({ theme: saved })).catch(() => {})
     setPrefState(saved)
     window.dispatchEvent(new Event(CHANGE_EVENT))
   }

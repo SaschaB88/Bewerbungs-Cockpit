@@ -97,3 +97,12 @@ test("main.js nutzt das Menü aus appMenu und kein englisches Standardmenü mehr
   assert.match(main, /buildMenuTemplate\(/);
   assert.ok(!/role: "(editMenu|viewMenu|windowMenu)"/.test(main));
 });
+
+test("Menü: Design-Eintrag der aktuellen Wahl ist abgehakt (B2-5)", () => {
+  const checked = (theme) => top(buildMenuTemplate({ theme, handlers: handlers() }), "Ansicht").submenu
+    .find((i) => i.label === "Design").submenu.filter((i) => i.checked).map((i) => i.label);
+  assert.deepEqual(checked("light"), ["Hell"]);
+  assert.deepEqual(checked("dark"), ["Dunkel"]);
+  assert.deepEqual(checked("system"), ["Wie System"]);
+  assert.deepEqual(checked(undefined), ["Dunkel"]);
+});

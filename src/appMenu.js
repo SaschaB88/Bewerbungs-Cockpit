@@ -23,7 +23,7 @@ function isMenuAction(value) {
 }
 
 // handlers: { send(action), quit(), showAbout(), openDataFolder() }
-function buildMenuTemplate({ isDev = false, handlers }) {
+function buildMenuTemplate({ isDev = false, theme = "dark", handlers }) {
   const { send, quit, showAbout, openDataFolder } = handlers;
   const display = (label, accelerator, click) => ({ label, accelerator, registerAccelerator: false, click });
 
@@ -31,9 +31,9 @@ function buildMenuTemplate({ isDev = false, handlers }) {
     {
       label: "Design",
       submenu: [
-        { label: "Wie System", click: () => send("theme:system") },
-        { label: "Dunkel", click: () => send("theme:dark") },
-        { label: "Hell", click: () => send("theme:light") },
+        { label: "Wie System", type: "radio", checked: theme === "system", click: () => send("theme:system") },
+        { label: "Dunkel", type: "radio", checked: theme === "dark", click: () => send("theme:dark") },
+        { label: "Hell", type: "radio", checked: theme === "light", click: () => send("theme:light") },
       ],
     },
     { type: "separator" },

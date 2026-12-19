@@ -94,11 +94,12 @@ describe('Einstellungsseite', () => {
   })
 
   it('Design wählen ändert das Theme und die Seitenleiste bleibt synchron', async () => {
-    const { user } = setup()
+    const { api, user } = setup()
     const select = await screen.findByLabelText('Darstellung:')
     await user.selectOptions(select, 'light')
     expect(document.documentElement.dataset.theme).toBe('light')
     expect(window.localStorage.getItem('bewerbungs-cockpit.theme')).toBe('light')
+    expect(api.updateSettings).toHaveBeenCalledWith({ theme: 'light' })
   })
 
   it('lehnt „Nachfassen?“ ab, wenn es nicht kleiner als „Keine Rückmeldung?“ ist', async () => {
