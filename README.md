@@ -35,7 +35,8 @@ Alle Daten bleiben auf deinem Rechner. Es gibt kein Konto, keine Anmeldung und k
 - **Suchen und Filtern:** Nach Firma, Stelle, Notizen oder Tags suchen, nach Status, Zeitraum oder Fundstelle filtern und erledigte Bewerbungen archivieren.
 - **Detailansicht mit Zeitstrahl:** Ein Klick auf eine Bewerbung zeigt alles auf einen Blick, inklusive eines Zeitstrahls aller Ereignisse.
 - **Datensicherung und Import:** Alle Daten samt Dokumenten in einer Datei sichern und wiederherstellen, bestehende Excel-Listen als CSV übernehmen.
-- **Helles und dunkles Design:** wählbar oder automatisch wie im Betriebssystem eingestellt.
+- **Auswertung:** Im Dashboard siehst du, aus welchen Fundstellen deine Bewerbungen stammen und wie sie sich auf die Arten verteilen. Unter **Aktivitäten** zählt die App die Einträge je Art.
+- **Helles und dunkles Design:** Standard ist Dunkel. Wer will, stellt „Hell“ oder „Wie System“ ein.
 
 ---
 
@@ -49,7 +50,7 @@ Du musst nichts programmieren und nichts zusätzlich installieren.
    - Windows ohne Installation: `Bewerbungs-Cockpit-Portable-X.Y.Z.zip` (kein automatisches Update)
 
    Für macOS und Linux gibt es derzeit keinen fertigen Download.
-3. **Installer:** Datei doppelklicken, fertig. Die App wird für deinen Benutzer installiert (ohne Administratorrechte) und startet danach von selbst; im Startmenü und auf dem Desktop liegt eine Verknüpfung.
+3. **Installer:** Datei doppelklicken, fertig. Vorher zeigt der Installer die Lizenz der App (GPL-3.0) und fragt, ob du sie akzeptierst. Die App wird für deinen Benutzer installiert (ohne Administratorrechte) und startet danach von selbst; im Startmenü und auf dem Desktop liegt eine Verknüpfung.
    **ZIP:** an einen Ort deiner Wahl entpacken, zum Beispiel in `Dokumente\Bewerbungs-Cockpit` (Rechtsklick auf die Datei, dann „Alle extrahieren …“), und `Bewerbungs-Cockpit.exe` doppelklicken.
 
 **Warnhinweis beim ersten Start?** Die App ist nicht kostenpflichtig signiert, deshalb warnt Windows beim ersten Öffnen des Installers oder der ZIP-Version („Der Computer wurde durch Windows geschützt“). Auf **Weitere Informationen** und dann **Trotzdem ausführen** klicken. Spätere automatische Updates zeigen diese Warnung nicht noch einmal.
@@ -73,7 +74,7 @@ Du musst nichts programmieren und nichts zusätzlich installieren.
 
 ## Die Bereiche im Überblick
 
-Links in der Seitenleiste findest du sieben Bereiche.
+Links in der Seitenleiste findest du die Bereiche. Die Einstellungen öffnest du über den Eintrag **Einstellungen**; das Design stellst du unten in der Seitenleiste ein.
 
 ### Dashboard
 Deine Startseite mit
@@ -81,6 +82,7 @@ Deine Startseite mit
 - **Als Nächstes:** alles, was überfällig ist, heute ansteht oder in den nächsten 7 Tagen fällig wird. Dazu kommt ein Hinweis **„Nachfassen?“** für Bewerbungen, die seit 14 Tagen ohne Rückmeldung und ohne Aktivität sind. Termine lassen sich hier direkt als `.ics` speichern. Nachfass-Erinnerungen und -Hinweise lassen sich abhaken (**Erledigt** legt die Aktivität „Nachfassen“ an und leert das Datum) oder mit **+3 Tage** / **+1 Woche** ab heute verschieben.
 - **Monatsziel** mit Fortschrittsbalken.
 - **Offen nach Status** und **Verlauf aller Bewerbungen** als Übersicht.
+- **Auswertung nach Fundstelle und Art:** wo du dich am häufigsten beworben hast und welche Bewerbungsarten vorkommen.
 
 ### Deine Bewerbungen
 Die Liste aller Bewerbungen.
@@ -139,9 +141,10 @@ Gut zu wissen:
 
 | Taste | Wirkung |
 |---|---|
-| `Strg+N` (Mac: `Cmd+N`) | Neue Bewerbung eintragen, von überall in der App |
-| `Strg+F` (Mac: `Cmd+F`) | In die Suche der Bewerbungsliste springen |
-| `Esc` | Dialog oder Detailansicht schließen, Suchfeld leeren |
+| `Strg+N` | Neue Bewerbung eintragen, von überall in der App |
+| `Strg+F` | In die Suche der Bewerbungsliste springen |
+| `Strg+Q` | App beenden |
+| `Esc` | Dialog oder Detailansicht schließen |
 
 - **Erinnerungen:** Solange die App geöffnet ist, prüft sie stündlich, ob etwas fällig ist, und meldet sich mit einer Desktop-Benachrichtigung. Ist sie geschlossen, siehst du alles beim nächsten Start unter „Als Nächstes“.
 - **Tags** wie `remote`, `Wunschfirma` oder `Quereinstieg` helfen beim späteren Filtern.
@@ -242,7 +245,7 @@ Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Tem
 - `preload/index.js`: sichere Brücke zwischen Oberfläche und Main-Prozess (keine Node-APIs im Renderer)
 - `renderer/`: React-Oberfläche
   - `App.jsx`: Rahmen, Navigation, Tastenkürzel, Toasts
-  - `pages/`: eine Datei je Seite (Dashboard, Bewerbungen, Firmen, Kontakte, Aktivitäten, Nachweis, Datensicherung)
+  - `pages/`: eine Datei je Seite (`DashboardPage`, `ApplicationsPage`, `CompaniesPage`, `ContactsPage`, `ActivitiesPage`, `ProofPage`, `TrashPage`, `DataPage` für Datensicherung, `SettingsPage`)
   - `components/`: Dialog (`Modal.jsx` mit Fokusfalle), Detailseite, Statusauswahl, Dokumente, „Als Nächstes“, Monatsziel usw.
   - `forms/`: ein Formular je Datentyp, Anlegen und Bearbeiten gemeinsam
   - `hooks/`: Auswahllisten per IPC (`options.js`), Zustand über Seitenwechsel hinweg (`useSessionState.js`)
@@ -257,6 +260,9 @@ Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Tem
 - `src/reminderActions.js`: Erinnerungen abhaken und verschieben
 - `src/proofExport.js`: Nachweis als PDF (HTML für `printToPDF`) und CSV (Semikolon, UTF-8 mit BOM, Schutz vor CSV-Injection)
 - `src/dashboardStats.js`, `src/monthlyGoal.js`: Kennzahlen und Monatsziel
+- `src/sourceStats.js`: Auswertung nach Fundstelle und Art (Anzeige in `renderer/components/SourceStatsPanel.jsx`)
+- `src/interviewPrep.mjs`: Gesprächsvorbereitung (Notizen und Checkliste zu Vorstellungsgesprächen)
+- `src/appMenu.js`: Menü der Electron-App (Deutsch), `src/updater.js`: Zustand der automatischen Aktualisierung
 - `src/applicationFilter.mjs`, `src/applicationTimeline.mjs`: Suche/Filter/Sortierung und Zeitstrahl
 - `src/applicationFields.js`, `src/applicationForm.mjs`, `src/activityTypes.js`: Felder und Pflichtfeld-Prüfung der Bewerbung, feste Aktivitätstypen
 - `src/dataStore.mjs`: Logik des Renderer-Datenstores (welche Änderung welche Listen betrifft), ohne React und daher per `node --test` prüfbar
