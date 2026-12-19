@@ -192,6 +192,12 @@ Per Doppelklick in Excel oder LibreOffice. Die Spalten und Umlaute werden direkt
 
 ---
 
+## Lizenz
+
+Bewerbungs-Cockpit ist freie Software unter der [GNU General Public License Version 3](LICENSE) (GPL-3.0). © 2026 SaschaB88.
+
+---
+
 ## Für Entwickler
 
 Ab hier geht es um den Quellcode. Zum Benutzen der App brauchst du diesen Teil nicht.
