@@ -32,7 +32,7 @@ function openTemp(t) {
 
 test("Standardwerte entsprechen dem bisherigen Verhalten", () => {
   assert.deepStrictEqual({ ...DEFAULT_SETTINGS }, {
-    follow_up_days: 14, no_response_days: 42, upcoming_days: 7, event_minutes: 60, reminders_enabled: true,
+    follow_up_days: 14, no_response_days: 42, upcoming_days: 7, event_minutes: 60, reminders_enabled: true, theme: null,
   });
   assert.strictEqual(SCHEMA_VERSION, 13);
 });
@@ -134,4 +134,31 @@ test("„Nachfassen?“ muss kleiner sein als „Keine Rückmeldung?“", t => {
   assert.deepStrictEqual([getSettings(db).follow_up_days, getSettings(db).no_response_days], [14, 42]);
   updateSettings(db, { follow_up_days: 30, no_response_days: 31 });
   assert.strictEqual(getSettings(db).no_response_days, 31);
+});
+
+test("Design (B2-5): Standard null, prüfen, speichern, Neustart und Sicherung", t => {
+  const file = path.join(makeTempDir(t), "apptracker.json");
+  const db = openDatabase({ path: file });
+  assert.strictEqual(getSettings(db).theme, null);
+  assert.throws(() => updateSettings(db, { theme: "neon" }), /theme/);
+  assert.throws(() => updateSettings(db, { theme: 5 }), /theme/);
+  assert.deepStrictEqual(updateSettings(db, { theme: "light" }), { changes: 1 });
+  assert.deepStrictEqual(updateSettings(db, { theme: "light" }), { changes: 0 });
+  assert.strictEqual(getSettings(openDatabase({ path: file })).theme, "light");
+  assert.deepStrictEqual(updateSettings(db, { theme: null }), { changes: 1 });
+  assert.strictEqual(getSettings(db).theme, null);
+  assert.strictEqual(normalizeAppSettings({ theme: "dark" }).theme, "dark");
+  assert.strictEqual(normalizeAppSettings({ theme: "<b>" }).theme, null);
+});
+
+test("Design (B2-5): Einstellung kommt in die Sicherung", t => {
+  const { createBackup, parseBackup } = require("../src/backup");
+  const dir = makeTempDir(t);
+  const db = openDatabase({ path: path.join(dir, "apptracker.json") });
+  updateSettings(db, { theme: "dark" });
+  const docs = path.join(dir, "documents");
+  fs.mkdirSync(docs, { recursive: true });
+  const backup = createBackup(db, docs);
+  assert.strictEqual(backup.data.settings.theme, "dark");
+  assert.ok(parseBackup);
 });

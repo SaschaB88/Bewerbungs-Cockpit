@@ -9,6 +9,7 @@
 // Rein (kein Electron), damit testbar.
 
 const { thresholdOrderError } = require("./thresholdOrder.mjs");
+const { explicitThemePreference } = require("./theme.mjs");
 
 const DEFAULT_SETTINGS = Object.freeze({
   follow_up_days: 14,     // "Nachfassen?": Tage auf "Beworben" ohne Aktivität
@@ -16,6 +17,7 @@ const DEFAULT_SETTINGS = Object.freeze({
   upcoming_days: 7,       // "Als Nächstes": Fälliges bis so viele Tage im Voraus
   event_minutes: 60,      // Dauer eines .ics-Termins
   reminders_enabled: true, // Desktop-Benachrichtigungen für Erinnerungen
+  theme: null,            // "system" | "dark" | "light"; null = nie gewählt (B2-5)
 });
 
 // Ganzzahlige Einstellungen mit Wertebereich und Bezeichnung für Fehlermeldungen.
@@ -59,6 +61,7 @@ function normalizeAppSettings(raw) {
   for (const name of BOOLEAN_SETTING_NAMES) {
     out[name] = typeof src[name] === "boolean" ? src[name] : DEFAULT_SETTINGS[name];
   }
+  out.theme = explicitThemePreference(src.theme);
   return out;
 }
 
@@ -71,4 +74,5 @@ module.exports = {
   invalidNumberMessage,
   thresholdOrderError,
   normalizeAppSettings,
+  explicitThemePreference,
 };

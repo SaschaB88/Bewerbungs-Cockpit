@@ -37,6 +37,7 @@ const {
   invalidNumberMessage,
   thresholdOrderError,
   normalizeAppSettings,
+  explicitThemePreference,
 } = require("./appSettings");
 const {
   normalizeSubmissionRow,
@@ -71,7 +72,8 @@ const {
 //      Format und die enthaltenen Bewerbungen (Review 2, F3)
 //  11: Einstellungen mit Schwellenwerten (follow_up_days, no_response_days,
 //      upcoming_days, event_minutes) und Schalter reminders_enabled
-//      (Review 2, F5 und B3-3)
+//      (Review 2, F5 und B3-3). Später dazu: theme (B2-5, ohne neue Version,
+//      fehlend = null)
 //  12: Papierkorb (trash): gelöschte Bewerbungen bleiben mit Aktivitäten,
 //      Dokument-Einträgen, Kontakt-Verknüpfungen und Tags 30 Tage wiederher-
 //      stellbar (Review 2, F8)
@@ -111,6 +113,7 @@ const SETTINGS_FIELDS = Object.freeze([
   ...NUMBER_SETTINGS_FIELDS,
   ...NUMBER_SETTING_NAMES,
   ...BOOLEAN_SETTING_NAMES,
+  "theme",
 ]);
 const MAX_SETTING_LENGTH = 200;
 const MAX_MONTHLY_GOAL = 999;
@@ -2337,6 +2340,11 @@ function updateSettings(db, patch = {}) {
     if (!Object.prototype.hasOwnProperty.call(patch, name)) continue;
     if (typeof patch[name] !== "boolean") throw new Error(`Invalid value for '${name}'`);
     next[name] = patch[name];
+  }
+  if (Object.prototype.hasOwnProperty.call(patch, "theme")) {
+    const value = patch.theme === null ? null : explicitThemePreference(patch.theme);
+    if (patch.theme !== null && value === null) throw new Error("Invalid value for 'theme'");
+    next.theme = value;
   }
   const changed = SETTINGS_FIELDS.some(name => next[name] !== current[name]);
   db.state.settings = next;

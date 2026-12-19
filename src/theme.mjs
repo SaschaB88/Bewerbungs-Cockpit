@@ -1,6 +1,6 @@
 // Helles und dunkles Design (Review P4, optional). Die Wahl gilt pro Gerät
 // und liegt im localStorage des Renderers, nicht in der Datenbank.
-// "system" folgt der Einstellung des Betriebssystems.
+// Standard ist Dunkel; "system" folgt dem Betriebssystem, wenn der Nutzer es wählt.
 //
 // ES-Modul ohne DOM-Abhängigkeit, damit es auch die Node-Tests laden können.
 
@@ -11,8 +11,10 @@ export const THEME_OPTIONS = Object.freeze([
   { value: 'light', label: 'Hell' },
 ])
 
+export const DEFAULT_THEME = 'dark'
+
 export function normalizeThemePreference(value) {
-  return THEME_OPTIONS.some(o => o.value === value) ? value : 'system'
+  return THEME_OPTIONS.some(o => o.value === value) ? value : DEFAULT_THEME
 }
 
 // Tatsächlich angezeigtes Design: 'dark' oder 'light'.
@@ -28,7 +30,7 @@ export function loadThemePreference(storage) {
   try {
     return normalizeThemePreference(storage && storage.getItem(THEME_STORAGE_KEY))
   } catch {
-    return 'system'
+    return DEFAULT_THEME
   }
 }
 
@@ -38,4 +40,17 @@ export function saveThemePreference(storage, value) {
     if (storage) storage.setItem(THEME_STORAGE_KEY, pref)
   } catch {}
   return pref
+}
+
+// Gültige, ausdrücklich gewählte Vorgabe oder null (nie gewählt).
+export function explicitThemePreference(value) {
+  return THEME_OPTIONS.some(o => o.value === value) ? value : null
+}
+
+// Fensterhintergrund vor dem ersten Rendern (Main-Prozess), passend zu --bg
+// in renderer/style.css, damit beim Start nichts aufblitzt.
+export const WINDOW_BACKGROUND = Object.freeze({ dark: '#0f1115', light: '#f4f6fb' })
+
+export function windowBackgroundColor(preference, systemPrefersDark = true) {
+  return WINDOW_BACKGROUND[resolveTheme(preference, systemPrefersDark)]
 }

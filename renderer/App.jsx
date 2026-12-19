@@ -7,7 +7,7 @@ import { duplicateApplicationFormValues } from './forms/applicationFormState.js'
 import ToastRegion from './components/ToastRegion.jsx'
 import logoUrl from './assets/logo.png'
 import ThemeSwitcher from './components/ThemeSwitcher.jsx'
-import { useThemePreference } from './hooks/useThemePreference.js'
+import { useThemePreference, syncThemeWithSettings } from './hooks/useThemePreference.js'
 import { THEME_OPTIONS } from '../src/theme.mjs'
 import NewApplicationModal from './components/NewApplicationModal.jsx'
 import FirstRunSetup from './components/FirstRunSetup.jsx'
@@ -90,6 +90,7 @@ function AppShell() {
   // Aktionen aus dem Anwendungsmenü des Main-Prozesses (B2-4). Strg+N und
   // Strg+F laufen weiter über die Tastatur-Behandlung oben.
   const [, setThemePref] = useThemePreference()
+  useEffect(() => { syncThemeWithSettings() }, [])
   useEffect(() => {
     const off = window.api?.onMenuAction?.((action) => {
       if (typeof action !== 'string') return

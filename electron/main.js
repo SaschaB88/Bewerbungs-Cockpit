@@ -3,11 +3,12 @@
 // Main process for Electron. This file is used when running via Electron.
 // It won't run in our tests or fallback path.
 
-const { app, BrowserWindow, ipcMain, dialog, shell, Notification, Tray, Menu, nativeImage } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog, shell, Notification, Tray, Menu, nativeImage, nativeTheme } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
 const { dashboardData, renderDashboard, PRODUCT_NAME } = require("../src/dashboard");
 const { buildMenuTemplate } = require("../src/appMenu");
+const { windowBackgroundColor, explicitThemePreference, DEFAULT_THEME } = require("../src/theme.mjs");
 const { safeExternalUrl, safeContactLink } = require("../src/htmlSafety");
 const { describeApplicationDeleteImpact } = require("../src/deleteImpact");
 const { computeMonthlyGoal, monthlyGoalText } = require("../src/monthlyGoal");
@@ -212,6 +213,58 @@ if (!gotSingleInstanceLock) {
   });
 }
 
+// Design aus den Einstellungen (B2-5): bestimmt Fensterhintergrund und
+// nativeTheme, damit ein heller Start nicht dunkel aufblitzt. null = nie gewählt.
+function currentThemePreference() {
+  try {
+    return dbHandle ? explicitThemePreference(getSettings(dbHandle).theme) : null;
+  } catch {
+    return null;
+  }
+}
+
+function applyThemePreference() {
+  const pref = currentThemePreference() || DEFAULT_THEME;
+  nativeTheme.themeSource = pref;
+  return pref;
+}
+
+function currentWindowBackground() {
+  return windowBackgroundColor(applyThemePreference(), nativeTheme.shouldUseDarkColors);
+}
+
+// Deutsches Menü (B2-4). Strg+Q bleibt ein Menü-Kurzbefehl, damit Beenden
+// auch bei "Schließen minimiert in den Tray" per Tastatur möglich ist. Wird
+// bei Design-Wechsel neu aufgebaut, damit das Häkchen im Menü stimmt (B2-5).
+function installAppMenu() {
+  Menu.setApplicationMenu(Menu.buildFromTemplate(buildMenuTemplate({
+    isDev,
+    theme: currentThemePreference() || DEFAULT_THEME,
+    handlers: {
+      send: (action) => {
+        const win = mainWindowRef;
+        if (!win || win.isDestroyed() || win.webContents.isDestroyed()) return;
+        showMainWindow();
+        win.webContents.send("menu-action", action);
+      },
+      quit: quitApp,
+      openDataFolder: async () => {
+        const error = await shell.openPath(app.getPath("userData"));
+        if (error) console.error("Datenordner konnte nicht geöffnet werden:", error);
+      },
+      showAbout: () => {
+        dialog.showMessageBox(mainWindowRef && !mainWindowRef.isDestroyed() ? mainWindowRef : undefined, {
+          type: "info",
+          title: `Über ${PRODUCT_NAME}`,
+          message: PRODUCT_NAME,
+          detail: `Version ${app.getVersion()}\n\nBewerbungen lokal verwalten und Nachweise für das Amt erstellen. Alle Daten bleiben auf diesem Gerät.`,
+          buttons: ["OK"],
+        }).catch(() => {});
+      },
+    },
+  })));
+}
+
 function createWindow({ hidden = false } = {}) {
   const win = new BrowserWindow({
     width: 1280,
@@ -220,7 +273,7 @@ function createWindow({ hidden = false } = {}) {
     minHeight: 720,
     center: true,
     show: !hidden,
-    backgroundColor: "#0f1115",
+    backgroundColor: currentWindowBackground(),
     icon: WINDOW_ICON,
     webPreferences: {
       contextIsolation: true,
@@ -591,7 +644,14 @@ app.whenReady().then(() => {
 
   ipcMain.handle("update-settings", async (_evt, patch) => {
     if (!dbHandle) throw new Error("Datenbank nicht initialisiert");
-    return updateSettings(dbHandle, patch || {});
+    const result = updateSettings(dbHandle, patch || {});
+    if (patch && Object.prototype.hasOwnProperty.call(patch, "theme")) {
+      // Fensterhintergrund, nativeTheme und Menühäkchen nachziehen (B2-5).
+      const color = currentWindowBackground();
+      for (const w of BrowserWindow.getAllWindows()) w.setBackgroundColor(color);
+      installAppMenu();
+    }
+    return result;
   });
 
   // Kennzahlen fürs Dashboard (Review Punkt 10).
@@ -876,33 +936,7 @@ app.whenReady().then(() => {
     app.setAppUserModelId(isDev ? process.execPath : APP_ID);
   }
 
-  // Deutsches Menü (B2-4). Strg+Q bleibt ein Menü-Kurzbefehl, damit Beenden
-  // auch bei "Schließen minimiert in den Tray" per Tastatur möglich ist.
-  Menu.setApplicationMenu(Menu.buildFromTemplate(buildMenuTemplate({
-    isDev,
-    handlers: {
-      send: (action) => {
-        const win = mainWindowRef;
-        if (!win || win.isDestroyed() || win.webContents.isDestroyed()) return;
-        showMainWindow();
-        win.webContents.send("menu-action", action);
-      },
-      quit: quitApp,
-      openDataFolder: async () => {
-        const error = await shell.openPath(app.getPath("userData"));
-        if (error) console.error("Datenordner konnte nicht geöffnet werden:", error);
-      },
-      showAbout: () => {
-        dialog.showMessageBox(mainWindowRef && !mainWindowRef.isDestroyed() ? mainWindowRef : undefined, {
-          type: "info",
-          title: `Über ${PRODUCT_NAME}`,
-          message: PRODUCT_NAME,
-          detail: `Version ${app.getVersion()}\n\nBewerbungen lokal verwalten und Nachweise für das Amt erstellen. Alle Daten bleiben auf diesem Gerät.`,
-          buttons: ["OK"],
-        }).catch(() => {});
-      },
-    },
-  })));
+  installAppMenu();
 
   // Start im Hintergrund (Autostart mit --hidden): Fenster bleibt versteckt,
   // das Tray-Symbol ist der Weg zurück.
