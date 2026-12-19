@@ -1,4 +1,5 @@
 import React from 'react'
+import LockedSelect from '../components/LockedSelect.jsx'
 
 // Zusätzliche Bewerbungsfelder (Nachweis beim Amt). Die Auswahllisten kommen
 // aus src/applicationFields.js über IPC (useApplicationFieldOptions).
@@ -33,11 +34,11 @@ function SourceField({ form, onChange, sources, idPrefix }) {
     <>
       <div className="form-row">
         <label htmlFor={`${idPrefix}-source`}>Fundstelle:</label>
-        <select id={`${idPrefix}-source`} value={selectValue} onChange={choose}>
+        <LockedSelect id={`${idPrefix}-source`} value={selectValue} onChange={choose}>
           <option value="">–</option>
           {sources.map(s => <option key={s} value={s}>{s}</option>)}
           <option value={OTHER}>Sonstiges …</option>
-        </select>
+        </LockedSelect>
       </div>
       {other && (
         <div className="form-row">
@@ -61,10 +62,10 @@ export default function ApplicationExtraFields({ form, onChange, options, idPref
   const select = (name, label, list) => (
     <div className="form-row">
       <label htmlFor={id(name)}>{label}:</label>
-      <select id={id(name)} name={name} value={form[name]} onChange={onChange}>
+      <LockedSelect id={id(name)} name={name} value={form[name]} onChange={onChange}>
         <option value="">–</option>
         {list.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
+      </LockedSelect>
     </div>
   )
   const text = (name, label, props = {}) => (
