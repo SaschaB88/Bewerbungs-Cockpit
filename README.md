@@ -99,6 +99,8 @@ Ansprechpartner mit Position, E-Mail, Telefon und LinkedIn. Jeder Kontakt gehör
 ### Aktivitäten
 Alles, was nach dem Abschicken passiert: Eingangsbestätigung, Telefoninterview, Vorstellungsgespräch, Assessment, Nachfassen, Absage oder etwas Eigenes (zum Beispiel „Probearbeit“). Mit Datum, Uhrzeit, Ort oder Videocall-Link, Teilnehmern und Ergebnis. Über **.ics** speicherst du einen Termin für deinen Kalender.
 
+**Gesprächsvorbereitung:** Zu Vorstellungsgesprächen gibt es einen Dialog **Vorbereitung** mit Fragen an die Firma, Gehaltsvorstellung, Anfahrt und einer kleinen Checkliste (mit Vorschlag für Standardpunkte). Du erreichst ihn aus „Als Nächstes“ (mit Stand der Checkliste, z. B. „2/5“) und aus der Aktivitätenliste. Die Angaben gehören zur Aktivität und sind damit Teil von Papierkorb, Sicherung und automatischer Sicherung.
+
 ### Nachweis
 Hier erstellst du die Liste für das Amt, siehe nächster Abschnitt.
 

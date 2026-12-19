@@ -108,6 +108,8 @@ export function useResource(name) {
     data: res.data,
     loading: !res.loaded && !res.error,
     error: res.loaded ? null : res.error,
+    // true, sobald die Liste geladen ist und keine Änderung mehr aussteht.
+    fresh: res.loaded && !res.loading && !res.stale,
   }
 }
 
