@@ -75,7 +75,9 @@
       }
     ],
     "nsis": {
-      "oneClick": true,
+      "oneClick": false,
+      "license": "LICENSE",
+      "allowToChangeInstallationDirectory": false,
       "perMachine": false,
       "deleteAppDataOnUninstall": false,
       "artifactName": "Bewerbungs-Cockpit-Setup-${version}.${ext}"
