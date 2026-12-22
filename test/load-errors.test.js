@@ -54,9 +54,13 @@ test("Optionslisten behalten ihren Fallback (null)", async () => {
 });
 
 test("Main-Prozess: Lese-Handler melden fehlende Datenbank als Fehler", () => {
+  const dir = path.join(__dirname, "../electron/ipc");
+  const handlers = fs
+    .readdirSync(dir)
+    .map(file => fs.readFileSync(path.join(dir, file), "utf8"))
+    .join("\n");
   const main = fs.readFileSync(path.join(__dirname, "../electron/main.js"), "utf8");
-  const start = main.indexOf('ipcMain.handle("get-stats"');
-  const handlers = main.slice(start);
-  assert.ok(!/if \(!dbHandle\) return/.test(handlers), "kein stilles Leer-Ergebnis ohne Datenbank");
+  assert.ok(!/if \(!(dbHandle|getDb\(\))\) return/.test(handlers), "kein stilles Leer-Ergebnis ohne Datenbank");
+  assert.match(handlers, /handle\.db\("get-stats"/);
   assert.ok(/dialog\.showErrorBox\(/.test(main), "Dialog bei DB-Init-Fehler");
 });
