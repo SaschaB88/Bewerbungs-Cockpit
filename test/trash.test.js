@@ -28,7 +28,7 @@ const {
   emptyTrash,
   purgeExpiredTrash,
   getStats,
-} = require("../src/db");
+} = require("../src/domain");
 const { documentsRoot } = require("../src/documentStore");
 const { attachDocuments, documentFilePath, removeApplication, purgeTrash, deleteFromTrash, clearTrash } = require("../src/documentService");
 const { createBackup, parseBackup, restoreBackup } = require("../src/backup");
@@ -117,7 +117,7 @@ test("Wiederherstellen: gelöschter Kontakt wird nicht neu verknüpft, gelöscht
   const { app, contact } = fullApplication(db);
   const companyId = db.state.applications[0].company_id;
   deleteApplication(db, app.id);
-  require("../src/db").deleteContact(db, contact.id);
+  require("../src/domain").deleteContact(db, contact.id);
   assert.strictEqual(deleteCompany(db, companyId).changes, 1);
   assert.strictEqual(listCompanies(db).length, 0);
   restoreApplication(db, app.id);

@@ -253,7 +253,7 @@ Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Tem
   - `DataStore.jsx`: gemeinsamer Datenstore (Context + `useReducer`); nach einer Änderung werden nur die betroffenen Listen neu geladen
   - `appContext.js`: app-weite Kontexte für Toasts und „Neue Bewerbung“
   - `style.css`
-- `src/db.js`: Fachfunktionen (Bewerbungen, Firmen, Kontakte, Aktivitäten, Dokumente, Einstellungen) auf dem JSON-Speicher
+- `src/domain/`: Fachfunktionen je Bereich (`applications.js`, `companies.js`, `contacts.js`, `activities.js`, `documents.js`, `tags.js`, `trash.js`, `settings.js`, `proofs.js`); ohne Electron und Dateisystem. `index.js` ist die Schnittstelle für den Rest der App
 - `src/storage/`: der JSON-Speicher selbst: Dateiformat und Prüfung (`schema.js`, `rows.js`, `settings.js`, `integrity.js`), Umstellung alter Stände (`migrations.js`), atomares Schreiben (`atomicFile.js`), Backups `.bak1` bis `.bak5` sowie tägliche und wöchentliche (`backupRotation.js`), Wiederherstellung bei beschädigter Datei (`recovery.js`), Speichern und Transaktionen (`database.js`)
 - `src/statusWorkflow.js`: Status und erlaubte Übergänge; die Statusliste selbst steht in `src/statusOptions.json` (auch Ersatzliste im Renderer)
 - `src/httpUrl.mjs`: eine Prüfung für http(s)-Links in Renderer und Main-Prozess
@@ -275,7 +275,7 @@ Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Tem
 - `src/backup.js`: Sicherung als JSON mit allen Dokumenten (Base64 + SHA-256), Prüfung und Wiederherstellen mit Vorher-Kopie und Rücktausch bei Fehlern
 - `src/autoBackup.js`: automatische Sicherung in einen eigenen Ordner (Einstellung und letzter Lauf in `userData/auto-backup.json`, nicht in `apptracker.json`; Fälligkeit, Rotation nur eigener Dateien, Fehlerstatus)
 - `src/deviceSettings.js`, `src/trayIcon.js`: gerätebezogene Einstellungen für Autostart und Tray (`userData/device-settings.json`, nicht in `apptracker.json`) und das Tray-Symbol
-- `src/csvImport.js`: CSV-Import (UTF-8/Windows-1252, `;`/`,`/Tab), Spaltenzuordnung über Überschriften, Vorschau mit Probelauf, Import als Transaktion (`runInTransaction` in `src/db.js`)
+- `src/csvImport.js`: CSV-Import (UTF-8/Windows-1252, `;`/`,`/Tab), Spaltenzuordnung über Überschriften, Vorschau mit Probelauf, Import als Transaktion (`runInTransaction` in `src/storage/database.js`)
 - `src/dashboard.js`: Ersatzseite, falls `dist/` nicht gebaut ist
 - `test/`: Tests für die Logik (`node --test`)
 - `renderer/__tests__/`: Komponententests der Formulare (Vitest, jsdom, `window.api` gemockt)

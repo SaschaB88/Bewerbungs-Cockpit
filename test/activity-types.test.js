@@ -18,7 +18,7 @@ const {
   listActivities,
   getApplicationFull,
   getActivityTypeOptions,
-} = require("../src/db");
+} = require("../src/domain");
 const { ACTIVITY_TYPE_KEYS, toActivityTypeKey, migrateLegacyActivityType, activityTypeLabel, countActivitiesByType } = require("../src/activityTypes");
 const { collectReminders, buildIcs } = require("../src/reminders");
 

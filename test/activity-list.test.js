@@ -6,7 +6,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 
-const { openDatabase, createApplication, updateApplication, createActivity, listActivities } = require("../src/db");
+const { openDatabase, createApplication, updateApplication, createActivity, listActivities } = require("../src/domain");
 
 test("listActivities liefert Firma und Rolle der Bewerbung", () => {
   const db = openDatabase({ memory: true });

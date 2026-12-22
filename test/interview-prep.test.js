@@ -19,7 +19,7 @@ const {
   runInTransaction,
   exportState,
   stateFromObject,
-} = require("../src/db");
+} = require("../src/domain");
 const { createBackup, parseBackup, restoreBackup } = require("../src/backup");
 const { collectReminders } = require("../src/reminders");
 

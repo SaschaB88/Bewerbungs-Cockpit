@@ -14,7 +14,7 @@
 const { CHANNEL_OPTIONS, WORK_MODE_OPTIONS, EMPLOYMENT_TYPE_OPTIONS, RESULT_OPTIONS } = require("./applicationFields");
 const { toStatusKey, STATUS_OPTIONS } = require("./statusWorkflow");
 const { isValidHttpUrl } = require("./httpUrl.mjs");
-const { createApplication, runInTransaction, openDatabase, exportState } = require("./db");
+const { createApplication, runInTransaction, openDatabase, exportState } = require("./domain");
 
 const MAX_IMPORT_ROWS = 5000;
 const MAX_CSV_BYTES = 20 * 1024 * 1024;

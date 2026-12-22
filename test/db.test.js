@@ -21,7 +21,7 @@ const {
   deleteActivity,
   getApplicationFull,
   allowedStatuses,
-} = require("../src/db");
+} = require("../src/domain");
 
 function makeDb() {
   return openDatabase({ memory: true });

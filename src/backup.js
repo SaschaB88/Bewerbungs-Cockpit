@@ -18,7 +18,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const { exportState, stateFromObject, replaceState, SCHEMA_VERSION } = require("./db");
+const { exportState, stateFromObject, replaceState, SCHEMA_VERSION } = require("./domain");
 const { resolveDocumentPath, existingDocumentPath, idsOnDisk, MAX_DOCUMENT_BYTES } = require("./documentStore");
 const { localDayString } = require("./applicationFields");
 const { writeFileAtomic } = require("./storage/atomicFile");

@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const { openDatabase, createApplication, updateApplication, createActivity, listApplications, listActivities, SCHEMA_VERSION } = require("../src/db");
+const { openDatabase, createApplication, updateApplication, createActivity, listApplications, listActivities, SCHEMA_VERSION } = require("../src/domain");
 const {
   FOLLOW_UP_AFTER_DAYS,
   daysUntil,

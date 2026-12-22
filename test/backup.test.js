@@ -19,7 +19,7 @@ const {
   updateSettings,
   runInTransaction,
   SCHEMA_VERSION,
-} = require("../src/db");
+} = require("../src/domain");
 const { documentsRoot } = require("../src/documentStore");
 const { attachDocuments, documentFilePath, purgeTrash } = require("../src/documentService");
 const { BACKUP_FORMAT, createBackup, serializeBackup, backupFileName, writeBackupFile, parseBackup, readBackupFile, restoreBackup } = require("../src/backup");

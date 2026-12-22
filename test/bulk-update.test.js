@@ -11,7 +11,7 @@ const {
   listTags,
   deleteApplication,
   MAX_TAGS_PER_APPLICATION,
-} = require("../src/db");
+} = require("../src/domain");
 
 function setup(n = 3, extra = {}) {
   const db = openDatabase({ memory: true });

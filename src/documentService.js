@@ -6,7 +6,7 @@
 
 const path = require("node:path");
 const { copyIntoStore, existingDocumentPath, removeDocumentFile, removeApplicationDir, inspectSourceFile } = require("./documentStore");
-const { addDocument, getDocument, deleteDocument, deleteApplication, removeTrashEntry, emptyTrash, purgeExpiredTrash } = require("./db");
+const { addDocument, getDocument, deleteDocument, deleteApplication, removeTrashEntry, emptyTrash, purgeExpiredTrash } = require("./domain");
 
 // Kopiert die gewählten Dateien in die Ablage und legt je Datei einen
 // Eintrag an. Fehler einzelner Dateien brechen die übrigen nicht ab.

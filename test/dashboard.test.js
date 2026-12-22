@@ -6,7 +6,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const { dashboardData, renderDashboard } = require("../src/dashboard");
-const { openDatabase, createApplication, getStats } = require("../src/db");
+const { openDatabase, createApplication, getStats } = require("../src/domain");
 
 test("dashboardData übernimmt die echten Zählungen aus getStats", () => {
   const db = openDatabase({ memory: true });

@@ -46,7 +46,7 @@ export function useActivityTypeOptions() {
   return useOptionList('getActivityTypeOptions', DEFAULT_ACTIVITY_TYPE_OPTIONS)
 }
 
-// Dokumentarten (Review Punkt 14, Quelle: src/db.js).
+// Dokumentarten (Review Punkt 14, Quelle: src/storage/rows.js).
 export const DEFAULT_DOCUMENT_KINDS = [
   { value: 'cover_letter', label: 'Anschreiben' },
   { value: 'cv', label: 'Lebenslauf' },

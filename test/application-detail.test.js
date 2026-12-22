@@ -9,7 +9,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { rendererSource } = require("./rendererSource");
-const { openDatabase, createApplication, updateApplication, createActivity, getApplicationFull } = require("../src/db");
+const { openDatabase, createApplication, updateApplication, createActivity, getApplicationFull } = require("../src/domain");
 
 const load = () => import("../src/applicationTimeline.mjs");
 const loadCsp = () => import("../src/rendererCsp.mjs");

@@ -1,6 +1,6 @@
 // Fehlermeldungen für die Oberfläche (Review P4 "Sprache vereinheitlichen").
 //
-// Das Backend (src/db.js) wirft technische, englische Meldungen wie
+// Das Backend (src/domain/) wirft technische, englische Meldungen wie
 // "'company' is required"; Tests und Logs verlassen sich darauf. Der Renderer
 // zeigt sie über userMessage() auf Deutsch an. Unbekannte Meldungen bleiben
 // unverändert, nur der IPC-Präfix von Electron wird entfernt.

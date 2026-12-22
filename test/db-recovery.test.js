@@ -7,7 +7,7 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { openDatabase, createApplication, deleteApplication, listTrash, purgeExpiredTrash } = require("../src/db");
+const { openDatabase, createApplication, deleteApplication, listTrash, purgeExpiredTrash } = require("../src/domain");
 const { parseBackup } = require("../src/backup");
 const { recoveryMessage } = require("../src/recoveryMessage");
 

@@ -7,7 +7,7 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { openDatabase, createApplication, listApplications, updateApplication } = require("../src/db");
+const { openDatabase, createApplication, listApplications, updateApplication } = require("../src/domain");
 const { decodeCsvBuffer, detectDelimiter, parseCsv, mapColumns, parseImportDate, buildImportPreview, importApplications } = require("../src/csvImport");
 const { buildProofReport, renderProofCsv } = require("../src/proofExport");
 

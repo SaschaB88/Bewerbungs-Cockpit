@@ -13,7 +13,7 @@ const HINTS = {
   "no-electron": "Electron ist nicht installiert. Bitte <code>npm install</code> ausführen.",
 };
 
-// stats: Ergebnis von getStats() aus src/db.js, oder null ohne Datenbank.
+// stats: Ergebnis von getStats() aus src/domain/overview.js, oder null ohne Datenbank.
 // reason: "no-ui" (Standard) oder "no-electron", bestimmt den Hinweistext.
 function dashboardData(stats = null, { reason = "no-ui", now = new Date() } = {}) {
   const valid = stats && typeof stats === "object";

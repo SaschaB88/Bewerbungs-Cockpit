@@ -14,7 +14,7 @@
 //
 // Beides läuft als eine Transaktion (alles oder nichts).
 
-const { runInTransaction, getApplicationFull, createActivity, updateApplication } = require("./db");
+const { runInTransaction, getApplicationFull, createActivity, updateApplication } = require("./domain");
 const { localDayString } = require("./applicationFields");
 
 const SNOOZE_DAYS = Object.freeze({ snooze3: 3, snooze7: 7 });

@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const { openDatabase, createApplication, listApplications, BACKUP_COUNT, DAILY_BACKUP_COUNT, WEEKLY_BACKUP_COUNT } = require("../src/db");
+const { openDatabase, createApplication, listApplications, BACKUP_COUNT, DAILY_BACKUP_COUNT, WEEKLY_BACKUP_COUNT } = require("../src/domain");
 
 function makeTempDir(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "apptracker-test-"));
@@ -135,7 +135,7 @@ test("readOnly-Datenbank verweigert das Speichern", t => {
 });
 
 test("Fehlgeschlagenes Speichern nimmt jede Änderung zurück (alles oder nichts)", t => {
-  const { updateApplication, deleteApplication, createContact, createCompany, updateSettings } = require("../src/db");
+  const { updateApplication, deleteApplication, createContact, createCompany, updateSettings } = require("../src/domain");
   const dir = makeTempDir(t);
   const file = path.join(dir, "apptracker.json");
   const db = openDatabase({ path: file });
