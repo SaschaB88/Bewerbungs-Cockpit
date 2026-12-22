@@ -253,7 +253,8 @@ Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Tem
   - `DataStore.jsx`: gemeinsamer Datenstore (Context + `useReducer`); nach einer Änderung werden nur die betroffenen Listen neu geladen
   - `appContext.js`: app-weite Kontexte für Toasts und „Neue Bewerbung“
   - `style.css`
-- `src/db.js`: JSON-Speicher mit atomarem Schreiben (Temp-Datei + Umbenennen), Backups `.bak1` bis `.bak5` und Wiederherstellung bei beschädigter Datei
+- `src/db.js`: Fachfunktionen (Bewerbungen, Firmen, Kontakte, Aktivitäten, Dokumente, Einstellungen) auf dem JSON-Speicher
+- `src/storage/`: der JSON-Speicher selbst: Dateiformat und Prüfung (`schema.js`, `rows.js`, `settings.js`, `integrity.js`), Umstellung alter Stände (`migrations.js`), atomares Schreiben (`atomicFile.js`), Backups `.bak1` bis `.bak5` sowie tägliche und wöchentliche (`backupRotation.js`), Wiederherstellung bei beschädigter Datei (`recovery.js`), Speichern und Transaktionen (`database.js`)
 - `src/statusWorkflow.js`: Status und erlaubte Übergänge; die Statusliste selbst steht in `src/statusOptions.json` (auch Ersatzliste im Renderer)
 - `src/httpUrl.mjs`: eine Prüfung für http(s)-Links in Renderer und Main-Prozess
 - `src/reminders.js`: Fristen, „Als Nächstes“, Desktop-Benachrichtigungen, `.ics`-Export
