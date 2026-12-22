@@ -8,11 +8,16 @@ export default function DateText({ value, primary = 'absolute' }) {
   if (!absolute) return null
   const relative = formatRelative(value)
   if (primary === 'relative') {
-    return <time dateTime={machineDate(value)} title={absolute}>{relative}</time>
+    return (
+      <time dateTime={machineDate(value)} title={absolute}>
+        {relative}
+      </time>
+    )
   }
   return (
     <time dateTime={machineDate(value)} title={relative}>
-      {absolute}{relative && <span className="date-relative"> · {relative}</span>}
+      {absolute}
+      {relative && <span className="date-relative"> · {relative}</span>}
     </time>
   )
 }

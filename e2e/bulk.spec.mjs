@@ -5,8 +5,12 @@ import { launchApp } from './app.mjs'
 
 let ctx
 
-test.beforeAll(async () => { ctx = await launchApp() })
-test.afterAll(async () => { await ctx?.close() })
+test.beforeAll(async () => {
+  ctx = await launchApp()
+})
+test.afterAll(async () => {
+  await ctx?.close()
+})
 
 function readDb(userData) {
   return JSON.parse(fs.readFileSync(path.join(userData, 'apptracker.json'), 'utf8'))

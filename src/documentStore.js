@@ -17,11 +17,7 @@ const path = require("node:path");
 
 const DOCUMENTS_DIR_NAME = "documents";
 
-const ALLOWED_EXTENSIONS = Object.freeze([
-  "pdf", "doc", "docx", "odt", "rtf", "txt", "md",
-  "png", "jpg", "jpeg", "webp",
-  "html", "htm", "mht", "mhtml",
-]);
+const ALLOWED_EXTENSIONS = Object.freeze(["pdf", "doc", "docx", "odt", "rtf", "txt", "md", "png", "jpg", "jpeg", "webp", "html", "htm", "mht", "mhtml"]);
 
 // Obergrenze je Datei. Bewerbungsunterlagen sind fast immer deutlich kleiner.
 const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024;
@@ -39,7 +35,10 @@ function documentsRoot(userDataDir) {
 }
 
 function extensionOf(fileName) {
-  const ext = path.extname(String(fileName || "")).slice(1).toLowerCase();
+  const ext = path
+    .extname(String(fileName || ""))
+    .slice(1)
+    .toLowerCase();
   return ext;
 }
 
@@ -95,8 +94,7 @@ function applicationDir(root, applicationId) {
 // Pfad einer gespeicherten Datei. Wirft, wenn Name oder Ziel nicht passen,
 // also auch bei manipulierten Metadaten wie "../../x.exe".
 function resolveDocumentPath(root, applicationId, storedName) {
-  if (typeof storedName !== "string" || !STORED_NAME_PATTERN.test(storedName) ||
-      storedName !== path.basename(storedName) || /[.\s]$/.test(storedName)) {
+  if (typeof storedName !== "string" || !STORED_NAME_PATTERN.test(storedName) || storedName !== path.basename(storedName) || /[.\s]$/.test(storedName)) {
     throw new Error("Ungültiger Dateiname");
   }
   if (!isAllowedExtension(storedName)) throw new Error("Dateityp nicht erlaubt");
@@ -197,7 +195,11 @@ function idsOnDisk(root) {
   let application = 0;
   let document = 0;
   const entries = dir => {
-    try { return fs.readdirSync(dir, { withFileTypes: true }); } catch { return []; }
+    try {
+      return fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return [];
+    }
   };
   for (const folder of entries(root)) {
     if (!folder.isDirectory() || !/^\d+$/.test(folder.name)) continue;

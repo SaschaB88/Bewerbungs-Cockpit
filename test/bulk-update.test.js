@@ -11,7 +11,7 @@ const {
   listTags,
   deleteApplication,
   MAX_TAGS_PER_APPLICATION,
-} = require("../src/db");
+} = require("../src/domain");
 
 function setup(n = 3, extra = {}) {
   const db = openDatabase({ memory: true });
@@ -64,7 +64,13 @@ test("Tag hinzufügen behält vorhandene Tags, ignoriert Groß-/Kleinschreibung 
   assert.strictEqual(res.changes, 3, "die Bewerbung mit Tag bleibt unverändert");
   assert.deepStrictEqual(row(db, id).tags, ["Alt", "Remote"]);
   assert.deepStrictEqual(row(db, ids[0]).tags, ["Remote"]);
-  assert.deepStrictEqual(listTags(db).map(t => [t.name, t.count]), [["Alt", 1], ["Remote", 4]]);
+  assert.deepStrictEqual(
+    listTags(db).map(t => [t.name, t.count]),
+    [
+      ["Alt", 1],
+      ["Remote", 4],
+    ],
+  );
 });
 
 test("Alles oder nichts: Tag-Grenze bei einer Bewerbung rollt alle Änderungen zurück", () => {
@@ -74,10 +80,7 @@ test("Alles oder nichts: Tag-Grenze bei einer Bewerbung rollt alle Änderungen z
     tags: Array.from({ length: MAX_TAGS_PER_APPLICATION }, (_, i) => `t${i}`),
   }).id;
   const before = JSON.stringify(db.state);
-  assert.throws(
-    () => bulkUpdateApplications(db, [...ids, full], { add_tag: "neu" }),
-    /Voll GmbH: Höchstens/,
-  );
+  assert.throws(() => bulkUpdateApplications(db, [...ids, full], { add_tag: "neu" }), /Voll GmbH: Höchstens/);
   assert.strictEqual(JSON.stringify(db.state), before);
 });
 

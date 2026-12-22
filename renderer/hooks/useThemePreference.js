@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { loadThemePreference, saveThemePreference, resolveTheme, explicitThemePreference, THEME_STORAGE_KEY } from '../../src/theme.mjs'
+import { settingsApi } from '../api/settings.js'
 
 // Design-Wahl (hell, dunkel, wie System), geteilt zwischen allen Stellen, die
 // sie anzeigen: der Seitenleiste und der Einstellungsseite. Maßgeblich ist die
@@ -14,7 +15,7 @@ const CHANGE_EVENT = 'bewerbungs-cockpit:theme-changed'
 // dorthin (Übernahme für bestehende Nutzer).
 export async function syncThemeWithSettings() {
   try {
-    const settings = await window.api?.getSettings?.()
+    const settings = await settingsApi.getSettings?.()
     if (!settings) return
     const stored = explicitThemePreference(settings.theme)
     if (stored) {
@@ -23,7 +24,7 @@ export async function syncThemeWithSettings() {
         window.dispatchEvent(new Event(CHANGE_EVENT))
       }
     } else if (window.localStorage.getItem(THEME_STORAGE_KEY) !== null) {
-      await window.api?.updateSettings?.({ theme: loadThemePreference(window.localStorage) })
+      await settingsApi.updateSettings?.({ theme: loadThemePreference(window.localStorage) })
     }
   } catch {}
 }
@@ -49,9 +50,9 @@ export function useThemePreference() {
     return () => media.removeEventListener('change', apply)
   }, [pref])
 
-  const setPref = (value) => {
+  const setPref = value => {
     const saved = saveThemePreference(window.localStorage, value)
-    Promise.resolve(window.api?.updateSettings?.({ theme: saved })).catch(() => {})
+    Promise.resolve(settingsApi.updateSettings?.({ theme: saved })).catch(() => {})
     setPrefState(saved)
     window.dispatchEvent(new Event(CHANGE_EVENT))
   }

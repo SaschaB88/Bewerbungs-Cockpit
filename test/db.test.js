@@ -21,14 +21,14 @@ const {
   deleteActivity,
   getApplicationFull,
   allowedStatuses,
-} = require("../src/db");
+} = require("../src/domain");
 
 function makeDb() {
   return openDatabase({ memory: true });
 }
 
 function expectThrow(fn, pattern) {
-  assert.throws(fn, (err) => {
+  assert.throws(fn, err => {
     assert.ok(err instanceof Error);
     assert.match(err.message, pattern);
     return true;
@@ -147,7 +147,12 @@ test("getApplicationDeleteImpact counts linked contacts and the application's ac
   createContact(db, { applicationId: other.id, name: "Fremd" });
   createActivity(db, { applicationId: other.id, type: "follow_up" });
   assert.deepStrictEqual(getApplicationDeleteImpact(db, app.id), { contacts: 2, activities: 1, documents: 0, proofs: 0 });
-  assert.deepStrictEqual(getApplicationDeleteImpact(db, createApplication(db, { company: "Leer" }).id), { contacts: 0, activities: 0, documents: 0, proofs: 0 });
+  assert.deepStrictEqual(getApplicationDeleteImpact(db, createApplication(db, { company: "Leer" }).id), {
+    contacts: 0,
+    activities: 0,
+    documents: 0,
+    proofs: 0,
+  });
   assert.strictEqual(getApplicationDeleteImpact(db, 9999), null);
   expectThrow(() => getApplicationDeleteImpact(db, "abc"), /Invalid id/);
   // Activities go with the application, linked contacts stay and only lose the link.
@@ -156,6 +161,16 @@ test("getApplicationDeleteImpact counts linked contacts and the application's ac
   const after = getStats(db);
   assert.strictEqual(before.contacts, after.contacts);
   assert.strictEqual(before.activities - after.activities, 1);
-  assert.deepStrictEqual(listContacts(db).map(c => c.name).sort(), ["Erika", "Fremd", "Max"]);
-  assert.deepStrictEqual(listContacts(db).filter(c => c.application_ids.length).map(c => c.name), ["Fremd"]);
+  assert.deepStrictEqual(
+    listContacts(db)
+      .map(c => c.name)
+      .sort(),
+    ["Erika", "Fremd", "Max"],
+  );
+  assert.deepStrictEqual(
+    listContacts(db)
+      .filter(c => c.application_ids.length)
+      .map(c => c.name),
+    ["Fremd"],
+  );
 });

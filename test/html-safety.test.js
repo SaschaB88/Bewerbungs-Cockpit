@@ -9,8 +9,16 @@ test("safeContactLink erlaubt nur schlichte mailto:- und tel:-Links", () => {
   assert.strictEqual(safeContactLink("tel:+4930123456"), "tel:+4930123456");
   assert.strictEqual(safeContactLink("TEL:030123"), "tel:030123");
   for (const bad of [
-    "mailto:max@example.com?subject=x", "mailto:a@b.c&bcc=x@y.z", "tel:+49 30 1", "tel:12",
-    "tel:javascript:alert(1)", "sms:+491", "https://example.com", "", null, 42,
+    "mailto:max@example.com?subject=x",
+    "mailto:a@b.c&bcc=x@y.z",
+    "tel:+49 30 1",
+    "tel:12",
+    "tel:javascript:alert(1)",
+    "sms:+491",
+    "https://example.com",
+    "",
+    null,
+    42,
   ]) {
     assert.strictEqual(safeContactLink(bad), null, String(bad));
   }

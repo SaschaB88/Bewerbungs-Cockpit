@@ -44,16 +44,9 @@ export function applicationDay(app) {
 }
 
 function searchText(app) {
-  return [
-    app.company,
-    app.role,
-    app.notes,
-    app.location,
-    app.employer_city,
-    app.reference_number,
-    app.source,
-    ...(Array.isArray(app.tags) ? app.tags : []),
-  ].map(lower).join("\n");
+  return [app.company, app.role, app.notes, app.location, app.employer_city, app.reference_number, app.source, ...(Array.isArray(app.tags) ? app.tags : [])]
+    .map(lower)
+    .join("\n");
 }
 
 // Suchbegriff in Wörter zerlegen; jedes Wort muss vorkommen (UND).
@@ -92,15 +85,20 @@ export function filterApplications(apps, filters = {}) {
 // wird in dieser Reihenfolge sortiert, nicht alphabetisch.
 function sortValue(app, key, statusOrder) {
   switch (key) {
-    case "company": return app.company || "";
-    case "role": return app.role || "";
+    case "company":
+      return app.company || "";
+    case "role":
+      return app.role || "";
     case "status": {
       const idx = statusOrder.indexOf(app.status);
       return idx === -1 ? "" : idx;
     }
-    case "applied_at": return applicationDay(app);
-    case "created_at": return app.created_at || "";
-    default: return "";
+    case "applied_at":
+      return applicationDay(app);
+    case "created_at":
+      return app.created_at || "";
+    default:
+      return "";
   }
 }
 
@@ -156,7 +154,10 @@ export function distinctSources(apps) {
 // Das Backend prüft und vereinheitlicht noch einmal.
 export function parseTagInput(text) {
   if (typeof text !== "string") return [];
-  return text.split(/[,;]/).map(part => part.replace(/\s+/g, " ").trim()).filter(Boolean);
+  return text
+    .split(/[,;]/)
+    .map(part => part.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
 }
 
 export function formatTagInput(tags) {

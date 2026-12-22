@@ -18,9 +18,10 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const { exportState, stateFromObject, replaceState, SCHEMA_VERSION } = require("./db");
+const { exportState, stateFromObject, replaceState, SCHEMA_VERSION } = require("./domain");
 const { resolveDocumentPath, existingDocumentPath, idsOnDisk, MAX_DOCUMENT_BYTES } = require("./documentStore");
 const { localDayString } = require("./applicationFields");
+const { writeFileAtomic } = require("./storage/atomicFile");
 
 const BACKUP_FORMAT = "bewerbungs-cockpit-backup";
 const BACKUP_FORMAT_VERSION = 1;
@@ -100,24 +101,8 @@ function backupFileName(now = new Date()) {
 // Umbenennen wird sie auf den Datenträger geschrieben und zurückgelesen, damit
 // eine halbe Datei (USB-Stick, Netzlaufwerk) keinen guten Stand ersetzt.
 function writeBackupFile(filePath, backup) {
-  const tmp = `${filePath}.tmp-${process.pid}-${Date.now()}`;
-  try {
-    const payload = Buffer.from(serializeBackup(backup), "utf8");
-    const fd = fs.openSync(tmp, "w");
-    try {
-      fs.writeFileSync(fd, payload);
-      fs.fsyncSync(fd);
-    } finally {
-      fs.closeSync(fd);
-    }
-    if (!fs.readFileSync(tmp).equals(payload)) {
-      throw new Error("Die Sicherung wurde nicht vollständig geschrieben.");
-    }
-    fs.renameSync(tmp, filePath);
-  } catch (err) {
-    try { fs.rmSync(tmp, { force: true }); } catch { /* ignore */ }
-    throw err;
-  }
+  const payload = Buffer.from(serializeBackup(backup), "utf8");
+  writeFileAtomic(filePath, payload, { sync: true, verify: "Die Sicherung wurde nicht vollständig geschrieben." });
   return { path: filePath, counts: backup.counts, files: backup.files.length, missingDocuments: backup.missingDocuments };
 }
 
@@ -228,7 +213,8 @@ function freeStamp(bases, now) {
 // Zeitstempel der vorhandenen Vorher-Stände zu base, älteste zuerst.
 function beforeRestoreStamps(base) {
   const prefix = `${path.basename(base)}${BEFORE_RESTORE_SUFFIX}-`;
-  return fs.readdirSync(path.dirname(base))
+  return fs
+    .readdirSync(path.dirname(base))
     .filter(name => name.startsWith(prefix))
     .map(name => name.slice(prefix.length))
     .filter(stamp => STAMP_PATTERN.test(stamp))
@@ -325,25 +311,33 @@ function restoreBackup(db, documentsDir, parsedBackup) {
       swapped = true;
     }
 
-    const state = databaseOnly
-      ? keepTrashDates(keepIdCounters(parsedBackup.state, db.state, root), db.state, now)
-      : parsedBackup.state;
+    const state = databaseOnly ? keepTrashDates(keepIdCounters(parsedBackup.state, db.state, root), db.state, now) : parsedBackup.state;
     replaceState(db, state);
   } catch (err) {
     try {
       if (swapped) fs.rmSync(root, { recursive: true, force: true });
       else if (staging) fs.rmSync(staging, { recursive: true, force: true });
       if (previousDocs && !fs.existsSync(root)) fs.renameSync(previousDocs, root);
-    } catch { /* der bisherige Ordner bleibt als Vorher-Stand erhalten */ }
+    } catch {
+      /* der bisherige Ordner bleibt als Vorher-Stand erhalten */
+    }
     // Die Datenbank ist unverändert, die Kopie davon also überflüssig.
     if (previousDbCopy) {
-      try { fs.rmSync(previousDbCopy, { force: true }); } catch { /* ignore */ }
+      try {
+        fs.rmSync(previousDbCopy, { force: true });
+      } catch {
+        /* ignore */
+      }
     }
     throw err;
   }
 
   // Ab hier ist die Wiederherstellung erfolgreich.
-  try { pruneBeforeRestore(db.path, root); } catch { /* alte Stände bleiben liegen */ }
+  try {
+    pruneBeforeRestore(db.path, root);
+  } catch {
+    /* alte Stände bleiben liegen */
+  }
   return {
     counts: countsOf(db.state),
     files: parsedBackup.files.length,

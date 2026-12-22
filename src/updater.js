@@ -103,13 +103,13 @@ function createUpdateManager(options) {
     updater.allowPrerelease = false;
     updater.allowDowngrade = false;
     updater.on("checking-for-update", () => setState({ status: "checking", error: null }));
-    updater.on("update-available", (info) => setState({ status: "downloading", version: info && info.version ? String(info.version) : null, percent: 0 }));
+    updater.on("update-available", info => setState({ status: "downloading", version: info && info.version ? String(info.version) : null, percent: 0 }));
     updater.on("update-not-available", () => {
       setState({ status: "uptodate", version: null, percent: 0, error: null });
       manualCheck = false;
     });
-    updater.on("download-progress", (p) => setState({ status: "downloading", percent: Math.max(0, Math.min(100, Math.round(Number(p && p.percent) || 0))) }));
-    updater.on("update-downloaded", (info) => {
+    updater.on("download-progress", p => setState({ status: "downloading", percent: Math.max(0, Math.min(100, Math.round(Number(p && p.percent) || 0))) }));
+    updater.on("update-downloaded", info => {
       setState({ status: "ready", version: info && info.version ? String(info.version) : state.version, percent: 100, error: null });
       manualCheck = false;
     });
@@ -141,7 +141,9 @@ function createUpdateManager(options) {
     if (unsupported) return;
     check({ manual: false });
     if (timer) clearInterval(timer);
-    timer = setInterval(() => { check({ manual: false }); }, intervalMs);
+    timer = setInterval(() => {
+      check({ manual: false });
+    }, intervalMs);
     if (typeof timer.unref === "function") timer.unref();
   }
 
@@ -161,7 +163,10 @@ function createUpdateManager(options) {
 
   return {
     getState: () => ({ ...state }),
-    onChange: (fn) => { emitter.on("change", fn); return () => emitter.off("change", fn); },
+    onChange: fn => {
+      emitter.on("change", fn);
+      return () => emitter.off("change", fn);
+    },
     check,
     start,
     stop,

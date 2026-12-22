@@ -23,8 +23,7 @@ export function nextFocusIndex(count, current, backwards) {
 
 export function focusableElements(container) {
   if (!container) return []
-  return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR))
-    .filter(el => !el.closest('[hidden]') && el.getAttribute('aria-hidden') !== 'true')
+  return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(el => !el.closest('[hidden]') && el.getAttribute('aria-hidden') !== 'true')
 }
 
 // Für onKeyDown des Dialogs: hält Tab im Container.

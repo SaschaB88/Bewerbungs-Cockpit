@@ -5,8 +5,16 @@ import { mockApi, renderForm } from './helpers.jsx'
 import AutoBackupSection from '../components/AutoBackupSection.jsx'
 
 const info = (extra = {}) => ({
-  enabled: false, folder: null, interval: 'daily', keep: 7,
-  lastSuccessAt: null, lastAttemptAt: null, lastError: null, lastFile: null, existing: 0, ...extra,
+  enabled: false,
+  folder: null,
+  interval: 'daily',
+  keep: 7,
+  lastSuccessAt: null,
+  lastAttemptAt: null,
+  lastError: null,
+  lastFile: null,
+  existing: 0,
+  ...extra,
 })
 
 describe('Einstellungen: automatische Sicherung', () => {
@@ -23,7 +31,7 @@ describe('Einstellungen: automatische Sicherung', () => {
     const api = mockApi({
       getAutoBackup: vi.fn(async () => info({ folder: 'D:\\Sicherung' })),
       chooseAutoBackupFolder: vi.fn(async () => ({ ok: true, ...info({ folder: 'E:\\Stick' }) })),
-      updateAutoBackup: vi.fn(async (patch) => info({ folder: 'D:\\Sicherung', ...patch })),
+      updateAutoBackup: vi.fn(async patch => info({ folder: 'D:\\Sicherung', ...patch })),
     })
     const { user } = renderForm(<AutoBackupSection />)
     await screen.findByText('D:\\Sicherung')
@@ -46,11 +54,16 @@ describe('Einstellungen: automatische Sicherung', () => {
 
   it('zeigt die letzte erfolgreiche Sicherung und den Fehler bei nicht erreichbarem Ordner', async () => {
     mockApi({
-      getAutoBackup: vi.fn(async () => info({
-        enabled: true, folder: 'F:\\NAS', existing: 4,
-        lastSuccessAt: '2026-03-01T10:00:00.000Z', lastAttemptAt: '2026-03-02T10:00:00.000Z',
-        lastError: 'Der Zielordner ist nicht erreichbar (nicht vorhanden oder Laufwerk nicht angeschlossen).',
-      })),
+      getAutoBackup: vi.fn(async () =>
+        info({
+          enabled: true,
+          folder: 'F:\\NAS',
+          existing: 4,
+          lastSuccessAt: '2026-03-01T10:00:00.000Z',
+          lastAttemptAt: '2026-03-02T10:00:00.000Z',
+          lastError: 'Der Zielordner ist nicht erreichbar (nicht vorhanden oder Laufwerk nicht angeschlossen).',
+        }),
+      ),
     })
     renderForm(<AutoBackupSection />)
     expect(await screen.findByText(/Letzte erfolgreiche Sicherung/)).toBeTruthy()
@@ -62,7 +75,11 @@ describe('Einstellungen: automatische Sicherung', () => {
   it('„Jetzt sichern“ ruft die Sicherung auf und meldet Erfolg', async () => {
     const api = mockApi({
       getAutoBackup: vi.fn(async () => info({ enabled: true, folder: 'D:\\S' })),
-      runAutoBackup: vi.fn(async () => ({ ok: true, error: null, ...info({ enabled: true, folder: 'D:\\S', existing: 1, lastSuccessAt: '2026-03-01T10:00:00.000Z' }) })),
+      runAutoBackup: vi.fn(async () => ({
+        ok: true,
+        error: null,
+        ...info({ enabled: true, folder: 'D:\\S', existing: 1, lastSuccessAt: '2026-03-01T10:00:00.000Z' }),
+      })),
     })
     const toast = vi.fn()
     const { user } = renderForm(<AutoBackupSection toast={toast} />)

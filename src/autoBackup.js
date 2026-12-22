@@ -24,6 +24,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { createBackup, writeBackupFile } = require("./backup");
 const { localDayString } = require("./applicationFields");
+const { writeFileAtomic } = require("./storage/atomicFile");
+const { hasOwn } = require("./shared/input");
 
 const CONFIG_FILE = "auto-backup.json";
 const INTERVALS = Object.freeze(["daily", "weekly"]);
@@ -94,16 +96,8 @@ function loadConfig(userDataDir) {
 }
 
 function saveConfig(userDataDir, config) {
-  const file = configPath(userDataDir);
-  const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
-  try {
-    fs.mkdirSync(userDataDir, { recursive: true });
-    fs.writeFileSync(tmp, JSON.stringify(normalizeConfig(config), null, 2), "utf8");
-    fs.renameSync(tmp, file);
-  } catch (err) {
-    try { fs.rmSync(tmp, { force: true }); } catch { /* ignore */ }
-    throw err;
-  }
+  fs.mkdirSync(userDataDir, { recursive: true });
+  writeFileAtomic(configPath(userDataDir), JSON.stringify(normalizeConfig(config), null, 2));
 }
 
 // Übernimmt Änderungen aus der Oberfläche. Der Ordner ist absichtlich nicht
@@ -111,15 +105,15 @@ function saveConfig(userDataDir, config) {
 function applySettingsPatch(config, patch) {
   if (!patch || typeof patch !== "object") throw new Error("Invalid settings");
   const next = { ...config };
-  if (Object.prototype.hasOwnProperty.call(patch, "enabled")) {
+  if (hasOwn(patch, "enabled")) {
     if (typeof patch.enabled !== "boolean") throw new Error("Invalid value for 'enabled'");
     next.enabled = patch.enabled;
   }
-  if (Object.prototype.hasOwnProperty.call(patch, "interval")) {
+  if (hasOwn(patch, "interval")) {
     if (!INTERVALS.includes(patch.interval)) throw new Error("Invalid value for 'interval'");
     next.interval = patch.interval;
   }
-  if (Object.prototype.hasOwnProperty.call(patch, "keep")) {
+  if (hasOwn(patch, "keep")) {
     const keep = parseKeep(patch.keep);
     if (keep === undefined) throw new Error(`Die Anzahl muss eine ganze Zahl zwischen ${MIN_KEEP} und ${MAX_KEEP} sein.`);
     next.keep = keep;
@@ -182,7 +176,9 @@ function pruneAutoBackups(folder, keep) {
     try {
       fs.rmSync(path.join(folder, name), { force: true });
       removed.push(name);
-    } catch { /* bleibt liegen, kein Abbruch */ }
+    } catch {
+      /* bleibt liegen, kein Abbruch */
+    }
   }
   return removed;
 }
@@ -199,7 +195,9 @@ function removeStaleTmpFiles(folder) {
     const full = path.join(folder, name);
     try {
       if (Date.now() - fs.statSync(full).mtimeMs > STALE_TMP_MS) fs.rmSync(full, { force: true });
-    } catch { /* bleibt liegen */ }
+    } catch {
+      /* bleibt liegen */
+    }
   }
 }
 
@@ -252,7 +250,11 @@ function performAutoBackup({ db, documentsDir, userDataDir, config, now = new Da
   } catch (err) {
     const message = err && err.message ? err.message : String(err);
     const failed = { ...attempt, lastError: message };
-    try { saveConfig(userDataDir, failed); } catch { /* Fehler bleibt im Rückgabewert */ }
+    try {
+      saveConfig(userDataDir, failed);
+    } catch {
+      /* Fehler bleibt im Rückgabewert */
+    }
     return { ok: false, config: failed, error: message };
   }
 }

@@ -10,7 +10,7 @@ const path = require("node:path");
 const { rendererFiles, rendererSource } = require("./rendererSource");
 
 const load = () => import("../src/dataStore.mjs");
-const read = (rel) => fs.readFileSync(path.join(__dirname, "..", rel), "utf8");
+const read = rel => fs.readFileSync(path.join(__dirname, "..", rel), "utf8");
 
 function loaded(state, name, data, request = 1) {
   const { dataReducer } = state.__mod;
@@ -61,6 +61,9 @@ test("Store: Bewerbungsänderung erreicht Dashboard und Listen", async () => {
   }
   assert.deepStrictEqual(AFFECTS.settings, ["goal", "reminders", "applications"]);
   assert.deepStrictEqual(AFFECTS.document, ["detail"]);
+  // Die Zahl am Papierkorb folgt Löschen, Wiederherstellen und Leeren.
+  assert.ok(AFFECTS.application.includes("trash"));
+  assert.deepStrictEqual(AFFECTS.trash, ["trash"]);
   // Wiederherstellen einer Sicherung lädt alles neu.
   assert.deepStrictEqual(AFFECTS.restore, [...(await load()).RESOURCES, "detail"]);
 });
@@ -123,9 +126,17 @@ test("Renderer: kein globales statsChanged-Event mehr, Seiten lesen aus dem Stor
 
 test("Fokus: keine Workarounds pro Button, keine nativen Dialoge im Renderer", () => {
   const app = rendererSource();
-  const main = read("electron/main.js");
+  const main = fs
+    .readdirSync(path.join(__dirname, "..", "electron"), { recursive: true })
+    .filter(file => file.endsWith(".js"))
+    .map(file => fs.readFileSync(path.join(__dirname, "..", "electron", file), "utf8"))
+    .join("\n");
   const preload = read("preload/index.js");
-  for (const [name, src] of [["Renderer", app], ["main.js", main], ["preload", preload]]) {
+  for (const [name, src] of [
+    ["Renderer", app],
+    ["main.js", main],
+    ["preload", preload],
+  ]) {
     assert.ok(!/hardFocusReset|focusWindow|focus-window/.test(src), `${name}: alter Fokus-Workaround`);
   }
   // window.confirm/alert/prompt lösen unter Windows den Fokusverlust aus.

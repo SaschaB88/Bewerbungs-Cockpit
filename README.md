@@ -44,7 +44,7 @@ Alle Daten bleiben auf deinem Rechner. Es gibt kein Konto, keine Anmeldung und k
 
 Du musst nichts programmieren und nichts zusätzlich installieren.
 
-1. Öffne die Seite **[Releases](https://github.com/SaschaB88/Bewerbungsnachweise/releases)** (rechts auf der GitHub-Seite des Projekts).
+1. Öffne die Seite **[Releases](https://github.com/SaschaB88/Bewerbungs-Cockpit/releases)** (rechts auf der GitHub-Seite des Projekts).
 2. Lade beim obersten (neuesten) Eintrag die Datei für dein System herunter:
    - Windows: `Bewerbungs-Cockpit-Setup-X.Y.Z.exe` (empfohlen, Installer mit automatischen Updates)
    - Windows ohne Installation: `Bewerbungs-Cockpit-Portable-X.Y.Z.zip` (kein automatisches Update)
@@ -107,7 +107,7 @@ Alles, was nach dem Abschicken passiert: Eingangsbestätigung, Telefoninterview,
 Hier erstellst du die Liste für das Amt, siehe nächster Abschnitt.
 
 ### Papierkorb
-- **Löschen ist rückgängig zu machen:** Eine gelöschte Bewerbung kommt in den Papierkorb (eigener Eintrag in der Navigation) und bleibt dort 30 Tage mit Aktivitäten, Dokumenten und Tags erhalten. Direkt nach dem Löschen bietet ein Hinweis 10 Sekunden lang **Rückgängig** an. Im Papierkorb kannst du Bewerbungen wiederherstellen, einzeln endgültig löschen oder den Papierkorb leeren. Er ist Teil jeder Sicherung (auch der automatischen) und wird beim Wiederherstellen einer Sicherung mit zurückgespielt.
+- **Löschen ist rückgängig zu machen:** Eine gelöschte Bewerbung kommt in den Papierkorb (eigener Eintrag in der Navigation, mit der Anzahl daneben) und bleibt dort 30 Tage mit Aktivitäten, Dokumenten und Tags erhalten. Direkt nach dem Löschen bietet ein Hinweis 10 Sekunden lang **Rückgängig** an. Im Papierkorb kannst du Bewerbungen wiederherstellen, einzeln endgültig löschen oder den Papierkorb leeren. Er ist Teil jeder Sicherung (auch der automatischen) und wird beim Wiederherstellen einer Sicherung mit zurückgespielt.
 
 ### Datensicherung
 - **Sicherung erstellen:** schreibt alle Daten und angehängten Dokumente (auch die des Papierkorbs) in eine einzige Datei (`Bewerbungs-Cockpit-Sicherung_<Datum>.json`).
@@ -241,19 +241,24 @@ Entwicklungsläufe (`electron .`) verwenden einen eigenen Datenordner mit der En
 Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Temp-Verzeichnis (Umgebungsvariable `BEWERBUNGS_COCKPIT_USER_DATA`, wirkt nur ungepackt) und löscht ihn danach. Echte Daten und das `-dev`-Profil bleiben unberührt. Falls Electron nach `npm install` nicht entpackt ist (z. B. unter neueren Node-Versionen), einmal `node node_modules/electron/install.js` ausführen.
 
 ### Projektaufbau
-- `electron/main.js`: Fenster, IPC, Datenzugriff, Erinnerungs-Timer, PDF-Export, Dokumentablage
+- `electron/main.js`: verbindet beim Start die Module in `electron/`: Fenster (`window.js`), Menü, Tray, Autostart, Datenbank, Design, Benachrichtigungen (`notifications.js`), Zeitpläne (`scheduler.js`), Updates, Linkschutz (`navigation.js`), PDF-Druck (`pdf.js`), Berechtigungen (`permissions.js`). `channels.js` enthält alle IPC-Kanalnamen; der Preload läuft in der Sandbox und bekommt sie als Startargument
+- `electron/ipc/`: Schnittstelle zur Oberfläche, je Bereich eine Datei. Der Wrapper (`handle.js`) lässt nur die eigene, gebaute Oberfläche aufrufen und prüft, ob die Datenbank geöffnet ist
 - `preload/index.js`: sichere Brücke zwischen Oberfläche und Main-Prozess (keine Node-APIs im Renderer)
+- `renderer/api/`: Zugriff der Oberfläche auf den Main-Prozess, je Bereich eine Datei; `window.api` wird nur dort benutzt (ESLint-Regel)
 - `renderer/`: React-Oberfläche
-  - `App.jsx`: Rahmen, Navigation, Tastenkürzel, Toasts
+  - `App.jsx`: Rahmen und Navigation; Tastenkürzel, Toasts und der Dialog „Neue Bewerbung“ liegen in Hooks
   - `pages/`: eine Datei je Seite (`DashboardPage`, `ApplicationsPage`, `CompaniesPage`, `ContactsPage`, `ActivitiesPage`, `ProofPage`, `TrashPage`, `DataPage` für Datensicherung, `SettingsPage`)
-  - `components/`: Dialog (`Modal.jsx` mit Fokusfalle), Detailseite, Statusauswahl, Dokumente, „Als Nächstes“, Monatsziel usw.
-  - `forms/`: ein Formular je Datentyp, Anlegen und Bearbeiten gemeinsam
-  - `hooks/`: Auswahllisten per IPC (`options.js`), Zustand über Seitenwechsel hinweg (`useSessionState.js`)
-  - `lib/format.js`: Anzeige-Helfer (Anschrift, Aktivitätstyp usw.)
+  - `components/`: Dialog (`Modal.jsx` mit Fokusfalle, `ConfirmDialog.jsx` für Lösch-Rückfragen), Detailseite, Statusauswahl, Dokumente, „Als Nächstes“, Monatsziel usw.; die Teile größerer Bereiche liegen in Unterordnern (`applications/`, `detail/`, `data/`, `proof/`, `settings/` …)
+  - `forms/`: ein Formular je Datentyp, Anlegen und Bearbeiten gemeinsam; Feldgruppen und Fußzeile in `forms/fields/`
+  - `hooks/`: Zustand und Abläufe der Oberfläche (Laden, Speichern, Löschen), Auswahllisten per IPC (`options.js`), Zustand über Seitenwechsel hinweg (`useSessionState.js`)
+  - `lib/`: Helfer ohne React: Anzeige (`format.js`: Anschrift, Aktivitätstyp usw.), Formularwerte, Zählwörter
   - `DataStore.jsx`: gemeinsamer Datenstore (Context + `useReducer`); nach einer Änderung werden nur die betroffenen Listen neu geladen
   - `appContext.js`: app-weite Kontexte für Toasts und „Neue Bewerbung“
-  - `style.css`
-- `src/db.js`: JSON-Speicher mit atomarem Schreiben (Temp-Datei + Umbenennen), Backups `.bak1` bis `.bak5` und Wiederherstellung bei beschädigter Datei
+  - `style.css`: bindet die Stile aus `styles/` ein (je Bereich eine Datei, die Reihenfolge bestimmt die Kaskade)
+- `src/domain/`: Fachfunktionen je Bereich (`applications.js`, `companies.js`, `contacts.js`, `activities.js`, `documents.js`, `tags.js`, `trash.js`, `settings.js`, `proofs.js`); ohne Electron und Dateisystem. `index.js` ist die Schnittstelle für den Rest der App
+  - `input/`: Eingabeprüfung, eine Stelle je Bereich; prüft und normalisiert, ändert nichts (Ausnahme: eine neu genannte Firma wird angelegt)
+- `src/shared/input.js`: Bausteine der Eingabeprüfung ohne Fachwissen
+- `src/storage/`: der JSON-Speicher selbst: Dateiformat und Prüfung (`schema.js`, `rows.js`, `settings.js`, `integrity.js`), Umstellung alter Stände (`migrations.js`), atomares Schreiben (`atomicFile.js`), Backups `.bak1` bis `.bak5` sowie tägliche und wöchentliche (`backupRotation.js`), Wiederherstellung bei beschädigter Datei (`recovery.js`), Speichern und Transaktionen (`database.js`)
 - `src/statusWorkflow.js`: Status und erlaubte Übergänge; die Statusliste selbst steht in `src/statusOptions.json` (auch Ersatzliste im Renderer)
 - `src/httpUrl.mjs`: eine Prüfung für http(s)-Links in Renderer und Main-Prozess
 - `src/reminders.js`: Fristen, „Als Nächstes“, Desktop-Benachrichtigungen, `.ics`-Export
@@ -274,7 +279,7 @@ Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Tem
 - `src/backup.js`: Sicherung als JSON mit allen Dokumenten (Base64 + SHA-256), Prüfung und Wiederherstellen mit Vorher-Kopie und Rücktausch bei Fehlern
 - `src/autoBackup.js`: automatische Sicherung in einen eigenen Ordner (Einstellung und letzter Lauf in `userData/auto-backup.json`, nicht in `apptracker.json`; Fälligkeit, Rotation nur eigener Dateien, Fehlerstatus)
 - `src/deviceSettings.js`, `src/trayIcon.js`: gerätebezogene Einstellungen für Autostart und Tray (`userData/device-settings.json`, nicht in `apptracker.json`) und das Tray-Symbol
-- `src/csvImport.js`: CSV-Import (UTF-8/Windows-1252, `;`/`,`/Tab), Spaltenzuordnung über Überschriften, Vorschau mit Probelauf, Import als Transaktion (`runInTransaction` in `src/db.js`)
+- `src/csvImport.js`: CSV-Import (UTF-8/Windows-1252, `;`/`,`/Tab), Spaltenzuordnung über Überschriften, Vorschau mit Probelauf, Import als Transaktion (`runInTransaction` in `src/storage/database.js`)
 - `src/dashboard.js`: Ersatzseite, falls `dist/` nicht gebaut ist
 - `test/`: Tests für die Logik (`node --test`)
 - `renderer/__tests__/`: Komponententests der Formulare (Vitest, jsdom, `window.api` gemockt)

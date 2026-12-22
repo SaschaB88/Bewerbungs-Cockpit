@@ -5,10 +5,23 @@ import { todayDayString } from '../lib/format.js'
 // Bearbeiten, forms/ApplicationForm.jsx).
 
 export const EXTRA_TEXT_FIELDS = [
-  'applied_at', 'channel', 'source', 'vv_number', 'vv_response_due',
-  'employer_street', 'employer_zip', 'employer_city', 'location', 'work_mode',
-  'employment_type', 'salary_range', 'reference_number', 'result', 'closed_at',
-  'deadline', 'follow_up_at',
+  'applied_at',
+  'channel',
+  'source',
+  'vv_number',
+  'vv_response_due',
+  'employer_street',
+  'employer_zip',
+  'employer_city',
+  'location',
+  'work_mode',
+  'employment_type',
+  'salary_range',
+  'reference_number',
+  'result',
+  'closed_at',
+  'deadline',
+  'follow_up_at',
 ]
 
 // Formularwerte aus einer gespeicherten Bewerbung (oder leer für eine neue).
@@ -72,7 +85,7 @@ export function applicationFormValues(item = null) {
 // nur das Formular nicht, weil es sie gar nicht kennt.
 // tags: Namen der Tags (Liste) oder, falls leer, item.tags.
 export function duplicateApplicationFormValues(item, tags = null) {
-  const names = Array.isArray(tags) ? tags : (Array.isArray(item?.tags) ? item.tags : [])
+  const names = Array.isArray(tags) ? tags : Array.isArray(item?.tags) ? item.tags : []
   const values = applicationFormValues(null)
   for (const name of ['company', 'role']) values[name] = item?.[name] || ''
   for (const name of ['channel', 'source', 'employer_street', 'employer_zip', 'employer_city', 'location', 'work_mode', 'employment_type', 'salary_range']) {
@@ -108,9 +121,7 @@ export function applicationPayload(form, item = null) {
     // Status nur senden, wenn er im Formular geändert wurde. Sonst würde
     // ein zwischendurch in der Tabelle gesetzter Status (Schnellauswahl)
     // mit dem alten Wert überschrieben.
-    ...(form.status !== item.status
-      ? { status: form.status, ...(form.status_changed_at ? { status_changed_at: form.status_changed_at } : {}) }
-      : {}),
+    ...(form.status !== item.status ? { status: form.status, ...(form.status_changed_at ? { status_changed_at: form.status_changed_at } : {}) } : {}),
     // Leere Strings statt undefined, damit geleerte Felder auch gespeichert werden.
     url: form.url,
     notes: form.notes,

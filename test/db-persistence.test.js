@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const { openDatabase, createApplication, listApplications, BACKUP_COUNT, DAILY_BACKUP_COUNT, WEEKLY_BACKUP_COUNT } = require("../src/db");
+const { openDatabase, createApplication, listApplications, BACKUP_COUNT, DAILY_BACKUP_COUNT, WEEKLY_BACKUP_COUNT } = require("../src/domain");
 
 function makeTempDir(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "apptracker-test-"));
@@ -15,7 +15,9 @@ function makeTempDir(t) {
 }
 
 function companies(db) {
-  return listApplications(db).map(row => row.company).sort();
+  return listApplications(db)
+    .map(row => row.company)
+    .sort();
 }
 
 function filesIn(dir) {
@@ -92,11 +94,7 @@ test("ungültige Backups werden übersprungen", t => {
   const file = path.join(dir, "apptracker.json");
   fs.writeFileSync(file, "kaputt", "utf8");
   fs.writeFileSync(`${file}.bak1`, "auch kaputt", "utf8");
-  fs.writeFileSync(
-    `${file}.bak2`,
-    JSON.stringify({ meta: {}, applications: [{ id: 7, company: "Gerettet", created_at: new Date().toISOString() }] }),
-    "utf8"
-  );
+  fs.writeFileSync(`${file}.bak2`, JSON.stringify({ meta: {}, applications: [{ id: 7, company: "Gerettet", created_at: new Date().toISOString() }] }), "utf8");
   const db = openDatabase({ path: file });
   assert.strictEqual(db.recovery.restoredFrom, `${file}.bak2`);
   assert.deepStrictEqual(companies(db), ["Gerettet"]);
@@ -137,7 +135,7 @@ test("readOnly-Datenbank verweigert das Speichern", t => {
 });
 
 test("Fehlgeschlagenes Speichern nimmt jede Änderung zurück (alles oder nichts)", t => {
-  const { updateApplication, deleteApplication, createContact, createCompany, updateSettings } = require("../src/db");
+  const { updateApplication, deleteApplication, createContact, createCompany, updateSettings } = require("../src/domain");
   const dir = makeTempDir(t);
   const file = path.join(dir, "apptracker.json");
   const db = openDatabase({ path: file });

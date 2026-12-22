@@ -12,12 +12,12 @@ const { thresholdOrderError } = require("./thresholdOrder.mjs");
 const { explicitThemePreference } = require("./theme.mjs");
 
 const DEFAULT_SETTINGS = Object.freeze({
-  follow_up_days: 14,     // "Nachfassen?": Tage auf "Beworben" ohne Aktivität
-  no_response_days: 42,   // "Keine Rückmeldung?": Tage im Warte-Status ohne Aktivität
-  upcoming_days: 7,       // "Als Nächstes": Fälliges bis so viele Tage im Voraus
-  event_minutes: 60,      // Dauer eines .ics-Termins
+  follow_up_days: 14, // "Nachfassen?": Tage auf "Beworben" ohne Aktivität
+  no_response_days: 42, // "Keine Rückmeldung?": Tage im Warte-Status ohne Aktivität
+  upcoming_days: 7, // "Als Nächstes": Fälliges bis so viele Tage im Voraus
+  event_minutes: 60, // Dauer eines .ics-Termins
   reminders_enabled: true, // Desktop-Benachrichtigungen für Erinnerungen
-  theme: null,            // "system" | "dark" | "light"; null = nie gewählt (B2-5)
+  theme: null, // "system" | "dark" | "light"; null = nie gewählt (B2-5)
 });
 
 // Ganzzahlige Einstellungen mit Wertebereich und Bezeichnung für Fehlermeldungen.

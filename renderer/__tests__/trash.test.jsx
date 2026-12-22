@@ -6,14 +6,23 @@ import { DataProvider } from '../DataStore.jsx'
 import { ToastContext } from '../appContext.js'
 import ToastRegion from '../components/ToastRegion.jsx'
 import TrashSection from '../components/TrashSection.jsx'
+import Sidebar from '../components/Sidebar.jsx'
 import ApplicationsPage from '../pages/ApplicationsPage.jsx'
 import { createToast } from '../../src/toasts.mjs'
 import { mockApi } from './helpers.jsx'
 
 const trashItem = {
-  id: 7, company: 'Muster GmbH', role: 'Entwickler', status: 'applied', applied_at: '2026-01-05',
-  deleted_at: '2026-12-01T10:00:00.000Z', expires_at: '2026-12-31T10:00:00.000Z', days_left: 13,
-  activities: 2, documents: 1, contacts: 1,
+  id: 7,
+  company: 'Muster GmbH',
+  role: 'Entwickler',
+  status: 'applied',
+  applied_at: '2026-01-05',
+  deleted_at: '2026-12-01T10:00:00.000Z',
+  expires_at: '2026-12-31T10:00:00.000Z',
+  days_left: 13,
+  activities: 2,
+  documents: 1,
+  contacts: 1,
 }
 
 function renderTrash(overrides = {}, toast = vi.fn()) {
@@ -25,9 +34,50 @@ function renderTrash(overrides = {}, toast = vi.fn()) {
     ...overrides,
   })
   const user = userEvent.setup()
-  render(<DataProvider><TrashSection toast={toast} /></DataProvider>)
+  render(
+    <DataProvider>
+      <TrashSection toast={toast} />
+    </DataProvider>,
+  )
   return { api, user, toast }
 }
+
+describe('Zahl am Papierkorb in der Seitenleiste', () => {
+  const renderWithSidebar = items => {
+    let current = items
+    const api = mockApi({
+      listTrash: vi.fn(async () => ({ retentionDays: 30, items: current })),
+      emptyTrash: vi.fn(async () => {
+        current = []
+        return { changes: 1 }
+      }),
+    })
+    const user = userEvent.setup()
+    render(
+      <DataProvider>
+        <Sidebar page="trash" onNavigate={() => {}} />
+        <TrashSection toast={() => {}} />
+      </DataProvider>,
+    )
+    const entry = () => screen.getByRole('button', { name: 'Papierkorb' })
+    return { api, user, entry }
+  }
+
+  it('zeigt die Anzahl und nach dem Leeren keine mehr', async () => {
+    const { user, entry } = renderWithSidebar([trashItem, { ...trashItem, id: 8 }])
+    await waitFor(() => expect(entry()).toHaveTextContent('Papierkorb2'))
+    await user.click(await screen.findByRole('button', { name: 'Papierkorb leeren…' }))
+    await user.click(screen.getByRole('button', { name: 'Ja, Papierkorb leeren' }))
+    await waitFor(() => expect(entry()).toHaveTextContent(/^Papierkorb$/))
+    expect(screen.getByText('Der Papierkorb ist leer.')).toBeInTheDocument()
+  })
+
+  it('zeigt bei leerem Papierkorb keine Zahl', async () => {
+    const { entry } = renderWithSidebar([])
+    await screen.findByText('Der Papierkorb ist leer.')
+    expect(entry()).toHaveTextContent(/^Papierkorb$/)
+  })
+})
 
 describe('Papierkorb-Bereich (F8)', () => {
   it('zeigt gelöschte Bewerbungen mit Umfang und Restzeit', async () => {
@@ -90,7 +140,15 @@ describe('Rückgängig-Toast', () => {
   })
 
   it('Löschen in der Liste zeigt "Rückgängig" und holt die Bewerbung zurück', async () => {
-    const app = { id: 7, company: 'Muster GmbH', role: 'Entwickler', status: 'applied', applied_at: '2026-01-05', tags: [], created_at: '2026-01-05T10:00:00.000Z' }
+    const app = {
+      id: 7,
+      company: 'Muster GmbH',
+      role: 'Entwickler',
+      status: 'applied',
+      applied_at: '2026-01-05',
+      tags: [],
+      created_at: '2026-01-05T10:00:00.000Z',
+    }
     const api = mockApi({
       listApplications: vi.fn(async () => [app]),
       getApplicationDeleteImpact: vi.fn(async () => ({ message: null })),
@@ -102,8 +160,10 @@ describe('Rückgängig-Toast', () => {
     const showToast = vi.fn((message, kind, options) => calls.push({ message, kind, options }))
     render(
       <ToastContext.Provider value={showToast}>
-        <DataProvider><ApplicationsPage onBack={() => {}} /></DataProvider>
-      </ToastContext.Provider>
+        <DataProvider>
+          <ApplicationsPage onBack={() => {}} />
+        </DataProvider>
+      </ToastContext.Provider>,
     )
     await user.click(await screen.findByRole('button', { name: 'Löschen' }))
     const dialog = await screen.findByRole('alertdialog')

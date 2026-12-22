@@ -6,11 +6,14 @@
 const test = require("node:test");
 const assert = require("node:assert");
 
-const { openDatabase, createApplication, updateApplication, listApplications } = require("../src/db");
+const { openDatabase, createApplication, updateApplication, listApplications } = require("../src/domain");
 
 const load = () => import("../src/applicationForm.mjs");
 
-const STATUS = [{ value: "planned", label: "Geplant" }, { value: "applied", label: "Beworben" }];
+const STATUS = [
+  { value: "planned", label: "Geplant" },
+  { value: "applied", label: "Beworben" },
+];
 
 function form(fields = {}) {
   return { company: "Acme", role: "", status: "planned", url: "", ...fields };

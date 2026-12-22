@@ -5,8 +5,12 @@ import { launchApp } from './app.mjs'
 
 let ctx
 
-test.beforeAll(async () => { ctx = await launchApp() })
-test.afterAll(async () => { await ctx?.close() })
+test.beforeAll(async () => {
+  ctx = await launchApp()
+})
+test.afterAll(async () => {
+  await ctx?.close()
+})
 
 function readDb(userData) {
   return JSON.parse(fs.readFileSync(path.join(userData, 'apptracker.json'), 'utf8'))
@@ -19,7 +23,10 @@ test('Papierkorb: Rückgängig im Toast, Wiederherstellen und endgültig Lösche
 
   // Zwei Bewerbungen anlegen
   const dialog = page.getByRole('dialog', { name: 'Neue Bewerbung' })
-  for (const [company, role] of [['Papier GmbH', 'Tester'], ['Korb AG', 'Entwicklerin']]) {
+  for (const [company, role] of [
+    ['Papier GmbH', 'Tester'],
+    ['Korb AG', 'Entwicklerin'],
+  ]) {
     await page.keyboard.press('Control+n')
     await dialog.getByLabel('Unternehmen*:').fill(company)
     await dialog.getByLabel('Rolle:').fill(role)
@@ -28,6 +35,7 @@ test('Papierkorb: Rückgängig im Toast, Wiederherstellen und endgültig Lösche
   }
   await nav.getByRole('button', { name: 'Bewerbungen' }).click()
   const main = page.getByRole('main')
+  const badge = nav.getByRole('button', { name: 'Papierkorb' }).locator('.nav-count')
   await expect(main.getByRole('row', { name: /Papier GmbH/ })).toBeVisible()
 
   // 1. Löschen und sofort "Rückgängig" im Toast
@@ -43,13 +51,18 @@ test('Papierkorb: Rückgängig im Toast, Wiederherstellen und endgültig Lösche
   await expect(page.getByText('Bewerbung „Papier GmbH“ wiederhergestellt')).toBeVisible()
   await expect(main.getByRole('row', { name: /Papier GmbH/ })).toBeVisible()
   expect(readDb(userData).trash).toHaveLength(0)
+  await expect(badge).toHaveCount(0)
 
   // 2. Löschen ohne Rückgängig, danach aus dem Papierkorb wiederherstellen
-  await main.getByRole('row', { name: /Papier GmbH/ }).getByRole('button', { name: 'Löschen', exact: true }).click()
+  await main
+    .getByRole('row', { name: /Papier GmbH/ })
+    .getByRole('button', { name: 'Löschen', exact: true })
+    .click()
   await confirm.getByRole('button', { name: 'Löschen', exact: true }).click()
   await expect(confirm).toBeHidden()
   await expect(main.getByRole('row', { name: /Papier GmbH/ })).toHaveCount(0)
   await expect.poll(() => readDb(userData).trash.length).toBe(1)
+  await expect(badge).toHaveText('1')
   await page.getByRole('button', { name: 'Meldung schließen' }).first().click()
 
   await nav.getByRole('button', { name: 'Papierkorb' }).click()
@@ -58,20 +71,26 @@ test('Papierkorb: Rückgängig im Toast, Wiederherstellen und endgültig Lösche
   await expect(trash.getByText('noch 30 Tage')).toBeVisible()
   await trash.getByRole('button', { name: 'Papier GmbH (Tester) wiederherstellen' }).click()
   await expect(trash.getByText('Der Papierkorb ist leer.')).toBeVisible()
+  await expect(badge).toHaveCount(0)
   await nav.getByRole('button', { name: 'Bewerbungen' }).click()
   await expect(main.getByRole('row', { name: /Papier GmbH/ })).toBeVisible()
   expect(readDb(userData).trash).toHaveLength(0)
 
   // 3. Endgültig löschen (mit Rückfrage)
-  await main.getByRole('row', { name: /Korb AG/ }).getByRole('button', { name: 'Löschen', exact: true }).click()
+  await main
+    .getByRole('row', { name: /Korb AG/ })
+    .getByRole('button', { name: 'Löschen', exact: true })
+    .click()
   await confirm.getByRole('button', { name: 'Löschen', exact: true }).click()
   await expect(confirm).toBeHidden()
   await expect(main.getByRole('row', { name: /Korb AG/ })).toHaveCount(0)
   await nav.getByRole('button', { name: 'Papierkorb' }).click()
+  await expect(badge).toHaveText('1')
   await trash.getByRole('button', { name: 'Korb AG (Entwicklerin) endgültig löschen' }).click()
   await expect(trash.getByText(/lässt sich nicht rückgängig machen/)).toBeVisible()
   await trash.getByRole('button', { name: 'Bewerbung Korb AG endgültig löschen' }).click()
   await expect(trash.getByText('Der Papierkorb ist leer.')).toBeVisible()
+  await expect(badge).toHaveCount(0)
   expect(readDb(userData).trash).toHaveLength(0)
   await nav.getByRole('button', { name: 'Bewerbungen' }).click()
   await expect(main.getByRole('row', { name: /Korb AG/ })).toHaveCount(0)

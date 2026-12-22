@@ -5,7 +5,10 @@ import ApplicationForm from '../forms/ApplicationForm.jsx'
 import { mockApi, renderForm } from './helpers.jsx'
 
 const FIELD_OPTIONS = {
-  channels: [], workModes: [], employmentTypes: [], results: [],
+  channels: [],
+  workModes: [],
+  employmentTypes: [],
+  results: [],
   sources: ['LinkedIn', 'Zeitung'],
 }
 

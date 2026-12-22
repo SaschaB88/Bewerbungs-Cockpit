@@ -16,7 +16,7 @@ const MAIN = [
 ]
 
 const MANAGE = [
-  { page: 'trash', label: 'Papierkorb' },
+  { page: 'trash', label: 'Papierkorb', count: 'trash' },
   { page: 'data', label: 'Datensicherung' },
   { page: 'settings', label: 'Einstellungen' },
 ]
@@ -26,8 +26,9 @@ export default function Sidebar({ page, onNavigate }) {
     applications: useResource('applications').data?.length,
     companies: useResource('companies').data?.length,
     contacts: useResource('contacts').data?.length,
+    trash: useResource('trash').data?.items?.length,
   }
-  const item = (entry) => (
+  const item = entry => (
     <button
       key={entry.page}
       type="button"
@@ -37,7 +38,11 @@ export default function Sidebar({ page, onNavigate }) {
     >
       <Icon name={entry.page} />
       <span className="nav-label">{entry.label}</span>
-      {counts[entry.count] > 0 && <span className="nav-count" aria-hidden="true">{counts[entry.count]}</span>}
+      {counts[entry.count] > 0 && (
+        <span className="nav-count" aria-hidden="true">
+          {counts[entry.count]}
+        </span>
+      )}
     </button>
   )
   return (

@@ -2,17 +2,22 @@
 
 const { contextBridge, ipcRenderer } = require("electron");
 
+// Kanalnamen aus electron/channels.js, als Startargument übergeben: In der
+// Sandbox kann der Preload die Datei nicht selbst laden.
+const PREFIX = "--ipc-channels=";
+const channels = JSON.parse(decodeURIComponent(process.argv.find(arg => arg.startsWith(PREFIX)).slice(PREFIX.length)));
+
 // Ladefehler (list*, getStats) werden bewusst durchgereicht: Der DataStore im
 // Renderer zeigt sie an. Ein leeres Ergebnis sähe wie „keine Daten“ aus.
 contextBridge.exposeInMainWorld("api", {
   getStats: async () => {
-    return await ipcRenderer.invoke("get-stats");
+    return await ipcRenderer.invoke(channels.getStats);
   },
   // [{ value, label }]; null, wenn der Main-Prozess nicht antwortet (der
   // Renderer nutzt dann seine eingebaute Liste).
   getStatusOptions: async () => {
     try {
-      return await ipcRenderer.invoke("get-status-options");
+      return await ipcRenderer.invoke(channels.getStatusOptions);
     } catch {
       return null;
     }
@@ -20,236 +25,234 @@ contextBridge.exposeInMainWorld("api", {
   // [{ value, label }] der Aktivitätstypen; null wie bei getStatusOptions.
   getActivityTypeOptions: async () => {
     try {
-      return await ipcRenderer.invoke("get-activity-type-options");
+      return await ipcRenderer.invoke(channels.getActivityTypeOptions);
     } catch {
       return null;
     }
   },
   getApplicationFieldOptions: async () => {
     try {
-      return await ipcRenderer.invoke("get-application-field-options");
+      return await ipcRenderer.invoke(channels.getApplicationFieldOptions);
     } catch {
       return null;
     }
   },
-  createApplication: async (payload) => {
-    return await ipcRenderer.invoke("create-application", payload);
+  createApplication: async payload => {
+    return await ipcRenderer.invoke(channels.createApplication, payload);
   },
   listApplications: async () => {
-    return await ipcRenderer.invoke("list-applications");
+    return await ipcRenderer.invoke(channels.listApplications);
   },
   // [{ id, name, count }] (Review Punkt 11)
   listTags: async () => {
-    return await ipcRenderer.invoke("list-tags");
+    return await ipcRenderer.invoke(channels.listTags);
   },
   listContacts: async () => {
-    return await ipcRenderer.invoke("list-contacts");
+    return await ipcRenderer.invoke(channels.listContacts);
   },
-  createContact: async (payload) => {
-    return await ipcRenderer.invoke("create-contact", payload);
+  createContact: async payload => {
+    return await ipcRenderer.invoke(channels.createContact, payload);
   },
-  updateContact: async (payload) => {
-    return await ipcRenderer.invoke("update-contact", payload);
+  updateContact: async payload => {
+    return await ipcRenderer.invoke(channels.updateContact, payload);
   },
-  deleteContact: async (id) => {
-    return await ipcRenderer.invoke("delete-contact", id);
+  deleteContact: async id => {
+    return await ipcRenderer.invoke(channels.deleteContact, id);
   },
   // Kontakt mit Bewerbung verknüpfen bzw. Verknüpfung lösen (Review Punkt 13)
   linkContact: async (contactId, applicationId) => {
-    return await ipcRenderer.invoke("link-contact", { contactId, applicationId });
+    return await ipcRenderer.invoke(channels.linkContact, { contactId, applicationId });
   },
   unlinkContact: async (contactId, applicationId) => {
-    return await ipcRenderer.invoke("unlink-contact", { contactId, applicationId });
+    return await ipcRenderer.invoke(channels.unlinkContact, { contactId, applicationId });
   },
   // Firmen mit Anschrift (Review Punkt 13)
   listCompanies: async () => {
-    return await ipcRenderer.invoke("list-companies");
+    return await ipcRenderer.invoke(channels.listCompanies);
   },
-  createCompany: async (payload) => {
-    return await ipcRenderer.invoke("create-company", payload);
+  createCompany: async payload => {
+    return await ipcRenderer.invoke(channels.createCompany, payload);
   },
-  updateCompany: async (payload) => {
-    return await ipcRenderer.invoke("update-company", payload);
+  updateCompany: async payload => {
+    return await ipcRenderer.invoke(channels.updateCompany, payload);
   },
-  deleteCompany: async (id) => {
-    return await ipcRenderer.invoke("delete-company", id);
+  deleteCompany: async id => {
+    return await ipcRenderer.invoke(channels.deleteCompany, id);
   },
   listActivities: async () => {
-    return await ipcRenderer.invoke("list-activities");
+    return await ipcRenderer.invoke(channels.listActivities);
   },
-  createActivity: async (payload) => {
-    return await ipcRenderer.invoke("create-activity", payload);
+  createActivity: async payload => {
+    return await ipcRenderer.invoke(channels.createActivity, payload);
   },
-  updateActivity: async (payload) => {
-    return await ipcRenderer.invoke("update-activity", payload);
+  updateActivity: async payload => {
+    return await ipcRenderer.invoke(channels.updateActivity, payload);
   },
-  deleteActivity: async (id) => {
-    return await ipcRenderer.invoke("delete-activity", id);
+  deleteActivity: async id => {
+    return await ipcRenderer.invoke(channels.deleteActivity, id);
   },
-  getApplicationDeleteImpact: async (id) => {
-    return await ipcRenderer.invoke("get-application-delete-impact", id);
+  getApplicationDeleteImpact: async id => {
+    return await ipcRenderer.invoke(channels.getApplicationDeleteImpact, id);
   },
-  deleteApplication: async (id) => {
-    return await ipcRenderer.invoke("delete-application", id);
+  deleteApplication: async id => {
+    return await ipcRenderer.invoke(channels.deleteApplication, id);
   },
   // Papierkorb (F8)
   listTrash: async () => {
-    return await ipcRenderer.invoke("list-trash");
+    return await ipcRenderer.invoke(channels.listTrash);
   },
-  restoreApplication: async (id) => {
-    return await ipcRenderer.invoke("restore-application", id);
+  restoreApplication: async id => {
+    return await ipcRenderer.invoke(channels.restoreApplication, id);
   },
-  deleteTrashEntry: async (id) => {
-    return await ipcRenderer.invoke("delete-trash-entry", id);
+  deleteTrashEntry: async id => {
+    return await ipcRenderer.invoke(channels.deleteTrashEntry, id);
   },
   emptyTrash: async () => {
-    return await ipcRenderer.invoke("empty-trash");
+    return await ipcRenderer.invoke(channels.emptyTrash);
   },
-  updateApplication: async (payload) => {
-    return await ipcRenderer.invoke("update-application", payload);
+  updateApplication: async payload => {
+    return await ipcRenderer.invoke(channels.updateApplication, payload);
   },
   // Sammelaktion für mehrere Bewerbungen (F9): { ids, change }.
-  bulkUpdateApplications: async (payload) => {
-    return await ipcRenderer.invoke("bulk-update-applications", payload);
+  bulkUpdateApplications: async payload => {
+    return await ipcRenderer.invoke(channels.bulkUpdateApplications, payload);
   },
   // Datum eines Statushistorie-Eintrags korrigieren: { id, index, at }.
-  updateStatusHistoryEntry: async (payload) => {
-    return await ipcRenderer.invoke("update-status-history-entry", payload);
+  updateStatusHistoryEntry: async payload => {
+    return await ipcRenderer.invoke(channels.updateStatusHistoryEntry, payload);
   },
-  getApplicationFull: async (id) => {
-    return await ipcRenderer.invoke("get-application-full", id);
+  getApplicationFull: async id => {
+    return await ipcRenderer.invoke(channels.getApplicationFull, id);
   },
   // Dokumente pro Bewerbung (Review Punkt 14): nur IDs, keine Pfade.
   getDocumentKinds: async () => {
     try {
-      return await ipcRenderer.invoke("get-document-kinds");
+      return await ipcRenderer.invoke(channels.getDocumentKinds);
     } catch {
       return null;
     }
   },
   attachDocuments: async (applicationId, kind) => {
-    return await ipcRenderer.invoke("attach-documents", { applicationId, kind });
+    return await ipcRenderer.invoke(channels.attachDocuments, { applicationId, kind });
   },
-  openDocument: async (id) => {
-    return await ipcRenderer.invoke("open-document", id);
+  openDocument: async id => {
+    return await ipcRenderer.invoke(channels.openDocument, id);
   },
-  showDocumentInFolder: async (id) => {
-    return await ipcRenderer.invoke("show-document-in-folder", id);
+  showDocumentInFolder: async id => {
+    return await ipcRenderer.invoke(channels.showDocumentInFolder, id);
   },
-  updateDocument: async (payload) => {
-    return await ipcRenderer.invoke("update-document", payload);
+  updateDocument: async payload => {
+    return await ipcRenderer.invoke(channels.updateDocument, payload);
   },
-  deleteDocument: async (id) => {
-    return await ipcRenderer.invoke("delete-document", id);
+  deleteDocument: async id => {
+    return await ipcRenderer.invoke(channels.deleteDocument, id);
   },
   getSettings: async () => {
-    return await ipcRenderer.invoke("get-settings");
+    return await ipcRenderer.invoke(channels.getSettings);
   },
-  updateSettings: async (patch) => {
-    return await ipcRenderer.invoke("update-settings", patch);
+  updateSettings: async patch => {
+    return await ipcRenderer.invoke(channels.updateSettings, patch);
   },
   // Dashboard-Kennzahlen (Review Punkt 10), siehe src/dashboardStats.js
   getDashboardStats: async () => {
-    return await ipcRenderer.invoke("get-dashboard-stats");
+    return await ipcRenderer.invoke(channels.getDashboardStats);
   },
   getMonthlyGoal: async () => {
-    return await ipcRenderer.invoke("get-monthly-goal");
+    return await ipcRenderer.invoke(channels.getMonthlyGoal);
   },
-  getProofPreview: async (period) => {
-    return await ipcRenderer.invoke("get-proof-preview", period);
+  getProofPreview: async period => {
+    return await ipcRenderer.invoke(channels.getProofPreview, period);
   },
-  exportProof: async (payload) => {
-    return await ipcRenderer.invoke("export-proof", payload);
+  exportProof: async payload => {
+    return await ipcRenderer.invoke(channels.exportProof, payload);
   },
   // Nachweis-Historie (Review 2, F3)
   listProofSubmissions: async () => {
-    return await ipcRenderer.invoke("list-proof-submissions");
+    return await ipcRenderer.invoke(channels.listProofSubmissions);
   },
   getProofStatus: async () => {
-    return await ipcRenderer.invoke("get-proof-status");
+    return await ipcRenderer.invoke(channels.getProofStatus);
   },
   // Als Nächstes (Review Punkt 9): { groups, counts, total }
   getReminders: async () => {
-    return await ipcRenderer.invoke("get-reminders");
+    return await ipcRenderer.invoke(channels.getReminders);
   },
   // Erinnerung abhaken ("done") oder verschieben ("snooze3", "snooze7")
-  actOnReminder: async (payload) => {
-    return await ipcRenderer.invoke("act-on-reminder", payload);
+  actOnReminder: async payload => {
+    return await ipcRenderer.invoke(channels.actOnReminder, payload);
   },
-  exportActivityIcs: async (activityId) => {
-    return await ipcRenderer.invoke("export-activity-ics", activityId);
+  exportActivityIcs: async activityId => {
+    return await ipcRenderer.invoke(channels.exportActivityIcs, activityId);
   },
   // Datensicherung und CSV-Import: Auswahl per Dialog im Main-Prozess,
   // Bestätigung nur über das zurückgegebene Token.
   exportBackup: async () => {
-    return await ipcRenderer.invoke("export-backup");
+    return await ipcRenderer.invoke(channels.exportBackup);
   },
   chooseRestoreFile: async () => {
-    return await ipcRenderer.invoke("choose-restore-file");
+    return await ipcRenderer.invoke(channels.chooseRestoreFile);
   },
-  restoreBackup: async (token) => {
-    return await ipcRenderer.invoke("restore-backup", token);
+  restoreBackup: async token => {
+    return await ipcRenderer.invoke(channels.restoreBackup, token);
   },
   chooseImportCsv: async () => {
-    return await ipcRenderer.invoke("choose-import-csv");
+    return await ipcRenderer.invoke(channels.chooseImportCsv);
   },
-  importCsv: async (token) => {
-    return await ipcRenderer.invoke("import-csv", token);
+  importCsv: async token => {
+    return await ipcRenderer.invoke(channels.importCsv, token);
   },
   // Automatische Sicherung in einen eigenen Ordner (Review 2, F4)
   getAutoBackup: async () => {
-    return await ipcRenderer.invoke("get-auto-backup");
+    return await ipcRenderer.invoke(channels.getAutoBackup);
   },
-  updateAutoBackup: async (patch) => {
-    return await ipcRenderer.invoke("update-auto-backup", patch);
+  updateAutoBackup: async patch => {
+    return await ipcRenderer.invoke(channels.updateAutoBackup, patch);
   },
   chooseAutoBackupFolder: async () => {
-    return await ipcRenderer.invoke("choose-auto-backup-folder");
+    return await ipcRenderer.invoke(channels.chooseAutoBackupFolder);
   },
   runAutoBackup: async () => {
-    return await ipcRenderer.invoke("run-auto-backup");
+    return await ipcRenderer.invoke(channels.runAutoBackup);
   },
   // Autostart und Tray, gerätebezogen (Review 2, F10)
   getDeviceSettings: async () => {
-    return await ipcRenderer.invoke("get-device-settings");
+    return await ipcRenderer.invoke(channels.getDeviceSettings);
   },
-  updateDeviceSettings: async (patch) => {
-    return await ipcRenderer.invoke("update-device-settings", patch);
+  updateDeviceSettings: async patch => {
+    return await ipcRenderer.invoke(channels.updateDeviceSettings, patch);
   },
   // Automatische Updates (Review 2, F14)
   getUpdateState: async () => {
-    return await ipcRenderer.invoke("get-update-state");
+    return await ipcRenderer.invoke(channels.getUpdateState);
   },
   checkForUpdates: async () => {
-    return await ipcRenderer.invoke("check-for-updates");
+    return await ipcRenderer.invoke(channels.checkForUpdates);
   },
   installUpdate: async () => {
-    return await ipcRenderer.invoke("install-update");
+    return await ipcRenderer.invoke(channels.installUpdate);
   },
-  onUpdateState: (callback) => {
+  onUpdateState: callback => {
     const listener = (_evt, state) => callback(state);
-    ipcRenderer.on("update-state", listener);
-    return () => ipcRenderer.removeListener("update-state", listener);
+    ipcRenderer.on(channels.updateState, listener);
+    return () => ipcRenderer.removeListener(channels.updateState, listener);
   },
   // Sichtbarkeit des Fensters (Start im Hintergrund, F10): document.visibilityState
   // meldet bei einem versteckten Electron-Fenster weiter "visible".
   isWindowVisible: async () => {
-    return await ipcRenderer.invoke("is-window-visible");
+    return await ipcRenderer.invoke(channels.isWindowVisible);
   },
-  onWindowShown: (callback) => {
+  onWindowShown: callback => {
     const listener = () => callback();
-    ipcRenderer.on("window-shown", listener);
-    return () => ipcRenderer.removeListener("window-shown", listener);
+    ipcRenderer.on(channels.windowShown, listener);
+    return () => ipcRenderer.removeListener(channels.windowShown, listener);
   },
   // Aktionen aus dem Anwendungsmenü (B2-4), z. B. "new-application" oder "theme:dark".
-  onMenuAction: (callback) => {
+  onMenuAction: callback => {
     const listener = (_evt, action) => callback(action);
-    ipcRenderer.on("menu-action", listener);
-    return () => ipcRenderer.removeListener("menu-action", listener);
+    ipcRenderer.on(channels.menuAction, listener);
+    return () => ipcRenderer.removeListener(channels.menuAction, listener);
   },
   cancelPendingImport: async () => {
-    return await ipcRenderer.invoke("cancel-pending-import");
+    return await ipcRenderer.invoke(channels.cancelPendingImport);
   },
 });
-
-

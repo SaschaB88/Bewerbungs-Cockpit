@@ -97,8 +97,14 @@ describe('Formular „Neue Bewerbung“', () => {
 
 describe('Formular „Bewerbung bearbeiten“', () => {
   const item = {
-    id: 7, company: 'Acme', role: 'Entwickler', status: 'applied', url: '', notes: '',
-    tags: ['remote'], applied_at: '2026-11-01',
+    id: 7,
+    company: 'Acme',
+    role: 'Entwickler',
+    status: 'applied',
+    url: '',
+    notes: '',
+    tags: ['remote'],
+    applied_at: '2026-11-01',
   }
 
   it('sendet den Status nur, wenn er geändert wurde, und leert die Rolle', async () => {

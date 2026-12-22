@@ -1,6 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useReducer, useRef } from 'react'
 import { dataReducer, initialDataState, needsLoad, dayKey } from '../src/dataStore.mjs'
 import { userMessage } from '../src/userMessage.mjs'
+import { applicationsApi } from './api/applications.js'
+import { contactsApi } from './api/contacts.js'
+import { activitiesApi } from './api/activities.js'
+import { dashboardApi } from './api/dashboard.js'
+import { proofsApi } from './api/proofs.js'
+import { trashApi } from './api/trash.js'
 
 // Store für Listen und Kennzahlen (Logik in src/dataStore.mjs).
 //
@@ -12,16 +18,17 @@ import { userMessage } from '../src/userMessage.mjs'
 // jeder Änderung alles neu geladen hat.
 
 const LOADERS = {
-  applications: () => window.api?.listApplications?.(),
-  tags: () => window.api?.listTags?.(),
-  companies: () => window.api?.listCompanies?.(),
-  contacts: () => window.api?.listContacts?.(),
-  activities: () => window.api?.listActivities?.(),
-  stats: () => window.api?.getDashboardStats?.(),
-  goal: () => window.api?.getMonthlyGoal?.(),
-  reminders: () => window.api?.getReminders?.(),
-  proofs: () => window.api?.listProofSubmissions?.(),
-  proofStatus: () => window.api?.getProofStatus?.(),
+  applications: () => applicationsApi.listApplications?.(),
+  tags: () => applicationsApi.listTags?.(),
+  companies: () => contactsApi.listCompanies?.(),
+  contacts: () => contactsApi.listContacts?.(),
+  activities: () => activitiesApi.listActivities?.(),
+  stats: () => dashboardApi.getDashboardStats?.(),
+  goal: () => dashboardApi.getMonthlyGoal?.(),
+  reminders: () => dashboardApi.getReminders?.(),
+  proofs: () => proofsApi.listProofSubmissions?.(),
+  proofStatus: () => proofsApi.getProofStatus?.(),
+  trash: () => trashApi.listTrash?.(),
 }
 
 // Listen kommen immer als Array an, auch wenn die API fehlt.
@@ -37,7 +44,7 @@ export function DataProvider({ children }) {
   // einmal geladen.
   const pendingRef = useRef(new Set())
 
-  const load = useCallback(async (name) => {
+  const load = useCallback(async name => {
     if (pendingRef.current.has(name)) return
     pendingRef.current.add(name)
     const request = ++requestRef.current
@@ -59,11 +66,19 @@ export function DataProvider({ children }) {
   useEffect(() => {
     const refresh = () => dispatch({ type: 'changed', kind: 'time' })
     let today = dayKey()
-    const onFocus = () => { today = dayKey(); refresh() }
-    const onVisible = () => { if (document.visibilityState === 'visible') onFocus() }
+    const onFocus = () => {
+      today = dayKey()
+      refresh()
+    }
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') onFocus()
+    }
     const timer = setInterval(() => {
       const now = dayKey()
-      if (now !== today) { today = now; refresh() }
+      if (now !== today) {
+        today = now
+        refresh()
+      }
     }, 60 * 1000)
     window.addEventListener('focus', onFocus)
     document.addEventListener('visibilitychange', onVisible)
@@ -74,17 +89,18 @@ export function DataProvider({ children }) {
     }
   }, [])
 
-  const actions = useMemo(() => ({
-    load,
-    changed: (kind) => dispatch({ type: 'changed', kind }),
-    removeItem: (name, id) => dispatch({ type: 'remove', name, id }),
-  }), [load])
+  const actions = useMemo(
+    () => ({
+      load,
+      changed: kind => dispatch({ type: 'changed', kind }),
+      removeItem: (name, id) => dispatch({ type: 'remove', name, id }),
+    }),
+    [load],
+  )
 
   return (
     <ActionsContext.Provider value={actions}>
-      <StateContext.Provider value={state}>
-        {children}
-      </StateContext.Provider>
+      <StateContext.Provider value={state}>{children}</StateContext.Provider>
     </ActionsContext.Provider>
   )
 }

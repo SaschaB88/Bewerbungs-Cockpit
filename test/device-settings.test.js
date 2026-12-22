@@ -24,10 +24,15 @@ test("Standard: beides aus (Verhalten wie bisher)", () => {
 });
 
 test("normalizeConfig: nur echte Booleans, fremde Felder fallen weg", () => {
-  assert.deepStrictEqual(ds.normalizeConfig({ autostart: "yes", closeToTray: true, x: 1 }), { autostart: false, closeToTray: true, setupDone: false, autoUpdate: true });
+  assert.deepStrictEqual(ds.normalizeConfig({ autostart: "yes", closeToTray: true, x: 1 }), {
+    autostart: false,
+    closeToTray: true,
+    setupDone: false,
+    autoUpdate: true,
+  });
 });
 
-test("loadConfig/saveConfig: Rundreise, fehlende oder kaputte Datei ergibt Standard", (t) => {
+test("loadConfig/saveConfig: Rundreise, fehlende oder kaputte Datei ergibt Standard", t => {
   const dir = tmp(t);
   assert.deepStrictEqual(ds.loadConfig(dir), ds.defaultConfig());
   ds.saveConfig(dir, { autostart: true, closeToTray: true });
@@ -53,7 +58,13 @@ test("Autostart nur unter Windows und macOS", () => {
   assert.strictEqual(ds.autostartSupported("darwin"), true);
   assert.strictEqual(ds.autostartSupported("linux"), false);
   assert.strictEqual(ds.describeDeviceSettings({ autostart: true }, "linux").autostartSupported, false);
-  assert.deepStrictEqual(ds.describeDeviceSettings({ closeToTray: true }, "win32"), { autostart: false, closeToTray: true, setupDone: false, autoUpdate: true, autostartSupported: true });
+  assert.deepStrictEqual(ds.describeDeviceSettings({ closeToTray: true }, "win32"), {
+    autostart: false,
+    closeToTray: true,
+    setupDone: false,
+    autoUpdate: true,
+    autostartSupported: true,
+  });
 });
 
 test("loginItemSettings: Start mit --hidden, beim Ausschalten ohne Argumente", () => {
@@ -94,7 +105,7 @@ test("Tray-Symbol ist ein gültiges PNG in der erwarteten Größe", () => {
   assert.strictEqual(raw.length, (1 + 4 * SIZE) * SIZE);
 });
 
-test("setupDone: Standard aus, Erststart wird am Feld erkannt, nicht an der fehlenden Datei", (t) => {
+test("setupDone: Standard aus, Erststart wird am Feld erkannt, nicht an der fehlenden Datei", t => {
   assert.strictEqual(ds.defaultConfig().setupDone, false);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "device-settings-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -111,7 +122,7 @@ test("setupDone: Standard aus, Erststart wird am Feld erkannt, nicht an der fehl
   assert.throws(() => ds.applySettingsPatch(next, { setupDone: "ja" }), /Invalid value/);
 });
 
-test("autoUpdate (F14): Standard an, per Patch abschaltbar, nur Booleans", (t) => {
+test("autoUpdate (F14): Standard an, per Patch abschaltbar, nur Booleans", t => {
   assert.strictEqual(ds.defaultConfig().autoUpdate, true);
   // Alte Dateien ohne das Feld bekommen den Standard (an).
   const dir = tmp(t);

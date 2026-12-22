@@ -8,19 +8,19 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { rendererSource } = require("./rendererSource");
-const { openDatabase, createApplication, updateApplication, createActivity, getApplicationFull } = require("../src/db");
+const { rendererFiles, rendererSource } = require("./rendererSource");
+const { openDatabase, createApplication, updateApplication, createActivity, getApplicationFull } = require("../src/domain");
 
 const load = () => import("../src/applicationTimeline.mjs");
 const loadCsp = () => import("../src/rendererCsp.mjs");
 
 const ROOT = path.join(__dirname, "..");
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+const read = rel => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
 // 18.11.2026, 12:00 Ortszeit
 const NOW = new Date(2026, 10, 18, 12, 0).getTime();
 const LABELS = { planned: "Geplant", applied: "Beworben", interview: "Vorstellungsgespräch" };
-const statusLabel = (k) => LABELS[k] || k;
+const statusLabel = k => LABELS[k] || k;
 
 function full(app = {}, activities = []) {
   return {
@@ -45,17 +45,14 @@ function full(app = {}, activities = []) {
 
 test("Zeitstrahl: Erfassung, Bewerbung, Statuswechsel und Aktivitäten, neueste zuerst", async () => {
   const { buildTimeline } = await load();
-  const entries = buildTimeline(full({}, [
-    { id: 5, type: "Telefoninterview", date: new Date(2026, 10, 8, 14, 0).toISOString(), notes: "mit HR" },
-  ]), { statusLabel, now: NOW });
-  assert.deepStrictEqual(entries.map(e => e.title), [
-    "Status: Beworben → Vorstellungsgespräch",
-    "Telefoninterview",
-    "Status: Geplant → Beworben",
-    "Beworben",
-    "Status: Geplant",
-    "Erfasst",
-  ]);
+  const entries = buildTimeline(full({}, [{ id: 5, type: "Telefoninterview", date: new Date(2026, 10, 8, 14, 0).toISOString(), notes: "mit HR" }]), {
+    statusLabel,
+    now: NOW,
+  });
+  assert.deepStrictEqual(
+    entries.map(e => e.title),
+    ["Status: Beworben → Vorstellungsgespräch", "Telefoninterview", "Status: Geplant → Beworben", "Beworben", "Status: Geplant", "Erfasst"],
+  );
   const act = entries.find(e => e.kind === "activity");
   assert.strictEqual(act.detail, "mit HR");
   assert.strictEqual(act.activityId, 5);
@@ -65,23 +62,30 @@ test("Zeitstrahl: Erfassung, Bewerbung, Statuswechsel und Aktivitäten, neueste 
 
 test("Zeitstrahl: kommende Termine und Fristen stehen oben und sind markiert", async () => {
   const { buildTimeline } = await load();
-  const entries = buildTimeline(full({ deadline: "2026-11-30", follow_up_at: "2026-11-18" }, [
-    { id: 1, type: "Vorstellungsgespräch", date: new Date(2026, 10, 20, 10, 0).toISOString() },
-    { id: 2, type: "Vorbei", date: new Date(2026, 10, 18, 9, 0).toISOString() },
-  ]), { statusLabel, now: NOW });
-  assert.deepStrictEqual(entries.slice(0, 4).map(e => [e.kind, e.upcoming]), [
-    ["deadline", true],
-    ["activity", true],
-    ["activity", false], // heute 9 Uhr, jetzt ist 12 Uhr
-    ["follow_up", true], // Frist am heutigen Tag gilt noch als offen
-  ]);
+  const entries = buildTimeline(
+    full({ deadline: "2026-11-30", follow_up_at: "2026-11-18" }, [
+      { id: 1, type: "Vorstellungsgespräch", date: new Date(2026, 10, 20, 10, 0).toISOString() },
+      { id: 2, type: "Vorbei", date: new Date(2026, 10, 18, 9, 0).toISOString() },
+    ]),
+    { statusLabel, now: NOW },
+  );
+  assert.deepStrictEqual(
+    entries.slice(0, 4).map(e => [e.kind, e.upcoming]),
+    [
+      ["deadline", true],
+      ["activity", true],
+      ["activity", false], // heute 9 Uhr, jetzt ist 12 Uhr
+      ["follow_up", true], // Frist am heutigen Tag gilt noch als offen
+    ],
+  );
 });
 
 test("Zeitstrahl: Aktivität ohne Datum steht beim Erfassungszeitpunkt", async () => {
   const { buildTimeline } = await load();
-  const entries = buildTimeline(full({}, [
-    { id: 3, type: "Notiz", date: null, created_at: new Date(2026, 10, 3, 9, 0).toISOString() },
-  ]), { statusLabel, now: NOW });
+  const entries = buildTimeline(full({}, [{ id: 3, type: "Notiz", date: null, created_at: new Date(2026, 10, 3, 9, 0).toISOString() }]), {
+    statusLabel,
+    now: NOW,
+  });
   const e = entries.find(x => x.kind === "activity");
   assert.strictEqual(e.undated, true);
   assert.strictEqual(e.upcoming, false);
@@ -91,9 +95,15 @@ test("Zeitstrahl: Aktivität ohne Datum steht beim Erfassungszeitpunkt", async (
 
 test("Zeitstrahl: Bewerbungsdatum und Abschluss sind nie offen, auch heute oder künftig", async () => {
   const { buildTimeline } = await load();
-  const entries = buildTimeline(full({ applied_at: "2026-11-18", closed_at: "2026-11-25", created_at: new Date(NOW + 3600e3).toISOString() }), { statusLabel, now: NOW });
+  const entries = buildTimeline(full({ applied_at: "2026-11-18", closed_at: "2026-11-25", created_at: new Date(NOW + 3600e3).toISOString() }), {
+    statusLabel,
+    now: NOW,
+  });
   for (const kind of ["applied", "closed", "created", "status"]) {
-    assert.ok(entries.filter(e => e.kind === kind).every(e => e.upcoming === false), kind);
+    assert.ok(
+      entries.filter(e => e.kind === kind).every(e => e.upcoming === false),
+      kind,
+    );
   }
 });
 
@@ -101,10 +111,16 @@ test("Zeitstrahl: robust bei fehlenden und ungültigen Daten", async () => {
   const { buildTimeline } = await load();
   assert.deepStrictEqual(buildTimeline(null), []);
   assert.deepStrictEqual(buildTimeline({ application: null }), []);
-  const entries = buildTimeline({
-    application: { id: 1, created_at: "kaputt", status_history: [null, { to: "applied", at: "2026-11-02T10:00:00.000Z" }] },
-  }, { now: NOW });
-  assert.deepStrictEqual(entries.map(e => e.title), ["Status: applied"]);
+  const entries = buildTimeline(
+    {
+      application: { id: 1, created_at: "kaputt", status_history: [null, { to: "applied", at: "2026-11-02T10:00:00.000Z" }] },
+    },
+    { now: NOW },
+  );
+  assert.deepStrictEqual(
+    entries.map(e => e.title),
+    ["Status: applied"],
+  );
 });
 
 test("Zeitstrahl übernimmt Texte unverändert (Maskierung macht React)", async () => {
@@ -128,7 +144,18 @@ test("safeHttpUrl, safeMailto und safeTel lassen nur harmlose Links zu", async (
   const { safeHttpUrl, safeMailto, safeTel } = await load();
   assert.strictEqual(safeHttpUrl("https://firma.de/stelle"), "https://firma.de/stelle");
   assert.strictEqual(safeHttpUrl(" http://example.com "), "http://example.com/");
-  for (const bad of ["javascript:alert(1)", "JaVaScRiPt:alert(1)", " javascript:alert(1)", "data:text/html,x", "file:///C:/Windows", "vbscript:x", "example.com", "", null, 42]) {
+  for (const bad of [
+    "javascript:alert(1)",
+    "JaVaScRiPt:alert(1)",
+    " javascript:alert(1)",
+    "data:text/html,x",
+    "file:///C:/Windows",
+    "vbscript:x",
+    "example.com",
+    "",
+    null,
+    42,
+  ]) {
     assert.strictEqual(safeHttpUrl(bad), null, String(bad));
   }
   assert.strictEqual(safeMailto(" hr@firma.de "), "mailto:hr@firma.de");
@@ -141,7 +168,7 @@ test("safeHttpUrl, safeMailto und safeTel lassen nur harmlose Links zu", async (
   }
 });
 
-test("Zeitstrahl aus echten Datenbankdaten", async (t) => {
+test("Zeitstrahl aus echten Datenbankdaten", async t => {
   const { buildTimeline } = await load();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "detail-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -170,7 +197,7 @@ test("Renderer-CSP verbietet Inline-Script, eval und fremde Quellen", async () =
 });
 
 test("Detailseite: kein separates Detailfenster und kein ungeprüftes HTML im Renderer", () => {
-  const main = read("electron/main.js");
+  const main = read("electron/main.js") + read("electron/navigation.js") + read("electron/window.js") + read("electron/ipc/applications.js");
   const preload = read("preload/index.js");
   const app = rendererSource();
   assert.ok(!main.includes("open-application-window"), "IPC für das alte Detailfenster entfernt");
@@ -181,7 +208,9 @@ test("Detailseite: kein separates Detailfenster und kein ungeprüftes HTML im Re
   assert.match(main, /setWindowOpenHandler/);
   assert.match(main, /will-navigate/);
   // Die Detailseite verlinkt nur geprüfte Werte.
-  const detail = read("renderer/components/ApplicationDetailPanel.jsx") + read("renderer/components/links.jsx");
+  const detail = [...rendererFiles().filter(rel => /ApplicationDetailPanel|components\/detail\//.test(rel)), "renderer/components/links.jsx"]
+    .map(read)
+    .join("\n");
   const hrefs = detail.match(/href=\{[^}]+\}/g) || [];
   assert.ok(hrefs.length >= 2);
   for (const h of hrefs) assert.match(h, /^href=\{(href|mail|tel)\}$/, h);
@@ -206,8 +235,7 @@ test("Zeitstrahl zeigt Aktivitätsart und Ergebnis, Ort/Link, Teilnehmer", async
   assert.strictEqual(activityDetail(act), "Ergebnis: Zweite Runde\nOrt/Link: https://meet.example/abc\nTeilnehmer: Frau Meier\ngut gelaufen");
   assert.strictEqual(activityDetail({ notes: "nur Notiz" }), "nur Notiz");
   assert.strictEqual(activityDetail(null), "");
-  const entry = buildTimeline(full({}, [act]), { statusLabel: (k) => k, now: new Date(2026, 10, 18, 12, 0).getTime() })
-    .find(e => e.kind === "activity");
+  const entry = buildTimeline(full({}, [act]), { statusLabel: k => k, now: new Date(2026, 10, 18, 12, 0).getTime() }).find(e => e.kind === "activity");
   assert.strictEqual(entry.title, "Vorstellungsgespräch");
   assert.match(entry.detail, /^Ergebnis: Zweite Runde/);
 });
@@ -215,7 +243,9 @@ test("buildTimeline: Statuseinträge tragen ihren Index in der Historie (F2)", a
   const { buildTimeline } = await load();
   const entries = buildTimeline({
     application: {
-      id: 1, created_at: "2026-11-01T10:00:00.000Z", status: "rejected",
+      id: 1,
+      created_at: "2026-11-01T10:00:00.000Z",
+      status: "rejected",
       status_history: [
         { from: null, to: "applied", at: "2026-11-01T10:00:00.000Z" },
         { from: "applied", to: "rejected", at: "2026-11-10T12:00:00.000Z" },

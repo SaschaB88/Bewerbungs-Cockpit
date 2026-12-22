@@ -14,18 +14,34 @@ function setup(initial, overrides = {}) {
   let shownListener = null
   const api = mockApi({
     getDeviceSettings: vi.fn(async () => device()),
-    updateDeviceSettings: vi.fn(async (patch) => device(patch)),
+    updateDeviceSettings: vi.fn(async patch => device(patch)),
     getUpdateState: vi.fn(async () => initial),
     checkForUpdates: vi.fn(async () => initial),
     installUpdate: vi.fn(async () => ({ ok: true })),
-    onUpdateState: vi.fn((cb) => { listener = cb; return () => { listener = null } }),
-    onWindowShown: vi.fn((cb) => { shownListener = cb; return () => { shownListener = null } }),
+    onUpdateState: vi.fn(cb => {
+      listener = cb
+      return () => {
+        listener = null
+      }
+    }),
+    onWindowShown: vi.fn(cb => {
+      shownListener = cb
+      return () => {
+        shownListener = null
+      }
+    }),
     ...overrides,
   })
   return {
     api,
-    emit: (s) => act(() => { listener && listener(s) }),
-    shown: () => act(() => { shownListener && shownListener() }),
+    emit: s =>
+      act(() => {
+        listener && listener(s)
+      }),
+    shown: () =>
+      act(() => {
+        shownListener && shownListener()
+      }),
   }
 }
 

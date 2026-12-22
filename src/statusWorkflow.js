@@ -19,13 +19,13 @@ const DEFAULT_STATUS = "planned";
 // Deutsche Anzeigetexte bis Schema-Version 4. "Abgelehnt" war nicht nach
 // Richtung unterschieden; die Absage durch die Firma ist der häufige Fall.
 const LEGACY_STATUS_KEYS = Object.freeze({
-  "Geplant": "planned",
-  "Beworben": "applied",
-  "Vorstellungsgespräch": "interview",
-  "Angebot": "offer",
-  "Eingestellt": "hired",
-  "Abgelehnt": "rejected",
-  "Zurückgestellt": "on_hold",
+  Geplant: "planned",
+  Beworben: "applied",
+  Vorstellungsgespräch: "interview",
+  Angebot: "offer",
+  Eingestellt: "hired",
+  Abgelehnt: "rejected",
+  Zurückgestellt: "on_hold",
 });
 
 // Status, in denen eine Antwort der Firma aussteht. Nur hier wird

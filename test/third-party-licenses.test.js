@@ -11,7 +11,7 @@ const { licensesFilePath, LICENSES_FILE } = require("../src/licenseFiles");
 const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "package.json"), "utf8"));
 
 test("Lizenzen: alle Produktions-Abhängigkeiten samt Unterpaketen sind enthalten", () => {
-  const names = collectPackages().map((p) => p.name);
+  const names = collectPackages().map(p => p.name);
   for (const dep of Object.keys(pkg.dependencies)) assert.ok(names.includes(dep), dep);
   assert.ok(names.includes("scheduler"), "Unterpaket von react-dom");
   assert.ok(names.includes("builder-util-runtime"), "Unterpaket von electron-updater");
@@ -19,7 +19,7 @@ test("Lizenzen: alle Produktions-Abhängigkeiten samt Unterpaketen sind enthalte
 });
 
 test("Lizenzen: reine Entwicklungswerkzeuge sind nicht enthalten", () => {
-  const names = collectPackages().map((p) => p.name);
+  const names = collectPackages().map(p => p.name);
   for (const dev of ["vite", "vitest", "electron-builder", "@playwright/test", "jsdom"]) {
     assert.ok(!names.includes(dev), dev);
   }
@@ -43,7 +43,7 @@ test("Lizenzen: erzeugte Datei enthält Paketliste und Lizenztexte", () => {
 test("Lizenzen: electron-builder packt LICENSE und Lizenzdatei neben die .exe", () => {
   const extra = pkg.build.extraFiles;
   assert.ok(extra.includes("LICENSE"));
-  const entry = extra.find((e) => e && e.to === LICENSES_FILE);
+  const entry = extra.find(e => e && e.to === LICENSES_FILE);
   assert.ok(entry, "THIRD_PARTY_LICENSES.txt fehlt in extraFiles");
   assert.equal(entry.from, `build/${LICENSES_FILE}`);
 });

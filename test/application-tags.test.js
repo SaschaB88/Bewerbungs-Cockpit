@@ -13,7 +13,7 @@ const {
   getApplicationFull,
   MAX_TAG_LENGTH,
   MAX_TAGS_PER_APPLICATION,
-} = require("../src/db");
+} = require("../src/domain");
 
 function makeDb() {
   return openDatabase({ memory: true });
@@ -27,7 +27,10 @@ test("createApplication stores tags and listApplications returns them sorted", (
   const db = makeDb();
   const { id } = createApplication(db, { company: "Acme", tags: ["Wunschfirma", "remote"] });
   assert.deepStrictEqual(tagsOf(db, id), ["remote", "Wunschfirma"]);
-  assert.deepStrictEqual(getApplicationFull(db, id).tags.map(t => t.name), ["remote", "Wunschfirma"]);
+  assert.deepStrictEqual(
+    getApplicationFull(db, id).tags.map(t => t.name),
+    ["remote", "Wunschfirma"],
+  );
 });
 
 test("applications without tags get an empty list", () => {
@@ -48,7 +51,10 @@ test("existing tags are reused regardless of case", () => {
   const a = createApplication(db, { company: "Acme", tags: ["Remote"] });
   const b = createApplication(db, { company: "Beta", tags: ["remote"] });
   assert.deepStrictEqual(tagsOf(db, b.id), ["Remote"]);
-  assert.deepStrictEqual(listTags(db).map(t => [t.name, t.count]), [["Remote", 2]]);
+  assert.deepStrictEqual(
+    listTags(db).map(t => [t.name, t.count]),
+    [["Remote", 2]],
+  );
   assert.strictEqual(db.state.tags.length, 1);
   assert.ok(a.id);
 });
@@ -70,7 +76,10 @@ test("updateApplication with a new tag set changes the tags", () => {
   assert.deepStrictEqual(tagsOf(db, id), ["Teilzeit"]);
   assert.notStrictEqual(db.state.applications[0].updated_at, "2026-01-01T00:00:00.000Z");
   // "remote" wird nicht mehr verwendet und verschwindet.
-  assert.deepStrictEqual(listTags(db).map(t => t.name), ["Teilzeit"]);
+  assert.deepStrictEqual(
+    listTags(db).map(t => t.name),
+    ["Teilzeit"],
+  );
 });
 
 test("updateApplication without tags leaves them alone; empty list clears them", () => {
@@ -88,7 +97,10 @@ test("deleteApplication removes its tag links and unused tags", () => {
   const a = createApplication(db, { company: "Acme", tags: ["remote", "Wunschfirma"] });
   createApplication(db, { company: "Beta", tags: ["remote"] });
   deleteApplication(db, a.id);
-  assert.deepStrictEqual(listTags(db).map(t => [t.name, t.count]), [["remote", 1]]);
+  assert.deepStrictEqual(
+    listTags(db).map(t => [t.name, t.count]),
+    [["remote", 1]],
+  );
   assert.ok(db.state.applicationTags.every(row => row.application_id !== a.id));
 });
 
@@ -96,11 +108,14 @@ test("listTags counts applications and sorts alphabetically (German collation)",
   const db = makeDb();
   createApplication(db, { company: "A", tags: ["Öffentlicher Dienst", "remote"] });
   createApplication(db, { company: "B", tags: ["remote", "Ausbildung"] });
-  assert.deepStrictEqual(listTags(db).map(t => [t.name, t.count]), [
-    ["Ausbildung", 1],
-    ["Öffentlicher Dienst", 1],
-    ["remote", 2],
-  ]);
+  assert.deepStrictEqual(
+    listTags(db).map(t => [t.name, t.count]),
+    [
+      ["Ausbildung", 1],
+      ["Öffentlicher Dienst", 1],
+      ["remote", 2],
+    ],
+  );
 });
 
 test("invalid tag input is rejected without creating the application", () => {
@@ -113,7 +128,7 @@ test("invalid tag input is rejected without creating the application", () => {
   assert.strictEqual(db.state.meta.nextApplicationId, 1);
 });
 
-test("tags survive a save and reload of the database file", (t) => {
+test("tags survive a save and reload of the database file", t => {
   const fs = require("node:fs");
   const os = require("node:os");
   const path = require("node:path");
@@ -125,5 +140,8 @@ test("tags survive a save and reload of the database file", (t) => {
   const reopened = openDatabase({ path: file });
   assert.deepStrictEqual(tagsOf(reopened, id), ["remote"]);
   createApplication(reopened, { company: "Beta", tags: ["neu"] });
-  assert.ok(reopened.state.tags.every((tag, i, all) => all.findIndex(o => o.id === tag.id) === i), "tag ids stay unique");
+  assert.ok(
+    reopened.state.tags.every((tag, i, all) => all.findIndex(o => o.id === tag.id) === i),
+    "tag ids stay unique",
+  );
 });

@@ -21,7 +21,9 @@ export function activityDetail(act) {
     act.location ? `Ort/Link: ${act.location}` : '',
     act.participants ? `Teilnehmer: ${act.participants}` : '',
     act.notes || '',
-  ].filter(Boolean).join('\n')
+  ]
+    .filter(Boolean)
+    .join('\n')
 }
 
 // mailto:-Link nur für schlichte Adressen (keine Parameter, keine Leerzeichen).
@@ -83,7 +85,7 @@ export function buildTimeline(full, { statusLabel = k => k, now = Date.now() } =
   if (!a) return []
   const today = startOfDay(now)
   const entries = []
-  const push = (entry) => {
+  const push = entry => {
     const ms = toMillis(entry.at)
     if (Number.isNaN(ms)) return
     entries.push({ ...entry, ms, dateOnly: DAY_RE.test(String(entry.at)) })
@@ -95,9 +97,7 @@ export function buildTimeline(full, { statusLabel = k => k, now = Date.now() } =
   const history = Array.isArray(a.status_history) ? a.status_history : []
   history.forEach((h, i) => {
     if (!h || !h.to) return
-    const title = h.from
-      ? `Status: ${statusLabel(h.from)} → ${statusLabel(h.to)}`
-      : `Status: ${statusLabel(h.to)}`
+    const title = h.from ? `Status: ${statusLabel(h.from)} → ${statusLabel(h.to)}` : `Status: ${statusLabel(h.to)}`
     push({ key: `status-${i}`, kind: 'status', at: h.at, title, detail: '', historyIndex: i })
   })
 
@@ -127,6 +127,6 @@ export function buildTimeline(full, { statusLabel = k => k, now = Date.now() } =
     e.upcoming = canBeUpcoming && (e.dateOnly ? e.ms >= today : e.ms >= Number(now))
   }
 
-  entries.sort((x, y) => (y.ms - x.ms) || (KIND_ORDER[y.kind] - KIND_ORDER[x.kind]))
+  entries.sort((x, y) => y.ms - x.ms || KIND_ORDER[y.kind] - KIND_ORDER[x.kind])
   return entries.map(({ ms, ...rest }) => rest)
 }

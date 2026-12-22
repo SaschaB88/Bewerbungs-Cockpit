@@ -6,7 +6,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
-const { rendererSource } = require("./rendererSource");
+const { rendererCss, rendererSource } = require("./rendererSource");
 
 const load = () => import("../src/theme.mjs");
 
@@ -14,8 +14,10 @@ function memoryStorage(initial = {}) {
   const data = { ...initial };
   return {
     data,
-    getItem: (k) => (Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null),
-    setItem: (k, v) => { data[k] = String(v); },
+    getItem: k => (Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null),
+    setItem: (k, v) => {
+      data[k] = String(v);
+    },
   };
 }
 
@@ -40,14 +42,21 @@ test("Wahl wird gespeichert und wieder gelesen", async () => {
 
 test("gesperrter Speicher führt nicht zum Absturz", async () => {
   const { loadThemePreference, saveThemePreference } = await load();
-  const broken = { getItem() { throw new Error("gesperrt"); }, setItem() { throw new Error("gesperrt"); } };
+  const broken = {
+    getItem() {
+      throw new Error("gesperrt");
+    },
+    setItem() {
+      throw new Error("gesperrt");
+    },
+  };
   assert.strictEqual(loadThemePreference(broken), "dark");
   assert.strictEqual(saveThemePreference(broken, "dark"), "dark");
   assert.strictEqual(loadThemePreference(null), "dark");
 });
 
 test("CSS: helles Theme überschreibt die Farbvariablen", () => {
-  const css = fs.readFileSync(path.join(__dirname, "..", "renderer", "style.css"), "utf8");
+  const css = rendererCss();
   const block = /:root\[data-theme="light"\] \{([^}]*)\}/.exec(css);
   assert.ok(block, "Block für das helle Theme fehlt");
   for (const v of ["--bg", "--text", "--muted", "--border", "--surface", "--accent", "--danger"]) {
@@ -77,16 +86,16 @@ test("explicitThemePreference und Fensterhintergrund (B2-5)", async () => {
 
 test("Fensterhintergrund passt zu den Farben in style.css", async () => {
   const { WINDOW_BACKGROUND } = await load();
-  const css = fs.readFileSync(path.join(__dirname, "..", "renderer", "style.css"), "utf8");
+  const css = rendererCss();
   assert.match(css, new RegExp(`:root \\{[^}]*--bg: ${WINDOW_BACKGROUND.dark}`, "i"));
   assert.match(css, new RegExp(`:root\\[data-theme="light"\\] \\{[^}]*--bg: ${WINDOW_BACKGROUND.light}`, "i"));
 });
 
 test("main.js setzt backgroundColor und nativeTheme aus den Einstellungen (B2-5)", () => {
-  const main = fs.readFileSync(path.join(__dirname, "..", "electron", "main.js"), "utf8");
-  assert.ok(!main.includes('backgroundColor: "#0f1115"'));
-  assert.match(main, /backgroundColor: currentWindowBackground\(\)/);
-  assert.match(main, /nativeTheme\.themeSource = /);
+  const read = file => fs.readFileSync(path.join(__dirname, "..", "electron", file), "utf8");
+  assert.ok(!read("window.js").includes('backgroundColor: "#0f1115"'));
+  assert.match(read("main.js"), /backgroundColor: theme\.windowBackground\(\)/);
+  assert.match(read("theme.js"), /nativeTheme\.themeSource = /);
 });
 
 test("Standard ist Dunkel, auch wenn das System hell ist (B2-5)", async () => {

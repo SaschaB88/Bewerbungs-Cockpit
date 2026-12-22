@@ -7,14 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { DEFAULT_SETTINGS } = require("../src/appSettings");
 
-const {
-  openDatabase,
-  createApplication,
-  listApplications,
-  getSettings,
-  updateSettings,
-  SCHEMA_VERSION,
-} = require("../src/db");
+const { openDatabase, createApplication, listApplications, getSettings, updateSettings, SCHEMA_VERSION } = require("../src/domain");
 const {
   parsePeriod,
   monthPeriod,
@@ -82,7 +75,10 @@ test("Auswahl: nur Bewerbungen im Zeitraum, ohne geplante, inkl. archivierter, c
   const db = openDatabase({ memory: true });
   seed(db);
   const selected = selectProofApplications(listApplications(db), NOVEMBER);
-  assert.deepStrictEqual(selected.map(a => a.company), ["Alpha AG", "Beta GmbH", "Gamma"]);
+  assert.deepStrictEqual(
+    selected.map(a => a.company),
+    ["Alpha AG", "Beta GmbH", "Gamma"],
+  );
 });
 
 test("buildProofReport erzeugt Zeilen im Stil des Vordrucks", () => {
@@ -127,12 +123,15 @@ test("formatDayDe wandelt ISO-Tage um und ignoriert anderes", () => {
 test("CSV: Semikolon, CRLF, BOM und korrektes Quoting", () => {
   const db = openDatabase({ memory: true });
   seed(db);
-  createApplication(db, { company: 'Firma "Quote"; mit Semikolon', role: "=HYPERLINK(\"x\")", status: "Beworben", applied_at: "2026-11-20" });
+  createApplication(db, { company: 'Firma "Quote"; mit Semikolon', role: '=HYPERLINK("x")', status: "Beworben", applied_at: "2026-11-20" });
   const csv = renderProofCsv(buildProofReport(listApplications(db), NOVEMBER, getSettings(db)));
   assert.ok(csv.startsWith("﻿"), "BOM für Excel");
   const lines = csv.slice(1).split("\r\n");
   assert.strictEqual(lines[lines.length - 1], "", "endet mit CRLF");
-  assert.strictEqual(lines[0], "Lfd. Nr.;Bewerbungsdatum;Arbeitgeber;Straße;PLZ;Ort;Stelle;Kennziffer;Art der Bewerbung;Fundstelle;Vermittlungsvorschlag;Ergebnis / Stand");
+  assert.strictEqual(
+    lines[0],
+    "Lfd. Nr.;Bewerbungsdatum;Arbeitgeber;Straße;PLZ;Ort;Stelle;Kennziffer;Art der Bewerbung;Fundstelle;Vermittlungsvorschlag;Ergebnis / Stand",
+  );
   assert.strictEqual(lines[2], "2;10.11.2026;Beta GmbH;Hauptstr. 1;10115;Berlin;Buchhalter;;E-Mail;StepStone;;Beworben");
   const quoted = lines.find(l => l.includes("Quote"));
   assert.ok(quoted.includes('"Firma ""Quote""; mit Semikolon"'));
@@ -210,11 +209,17 @@ test("Datei aus Schema 2 wird ohne Einstellungen auf das aktuelle Schema gehoben
   assert.ok(SCHEMA_VERSION >= 3);
   const dir = makeTempDir(t);
   const file = path.join(dir, "apptracker.json");
-  fs.writeFileSync(file, JSON.stringify({
-    meta: { schemaVersion: 2, nextApplicationId: 2, nextContactId: 1, nextActivityId: 1, nextTagId: 1 },
-    applications: [{ id: 1, company: "Alt", status: "Beworben", applied_at: "2026-11-02", created_at: "2026-11-02T10:00:00.000Z" }],
-    contacts: [], activities: [], tags: [], applicationTags: [],
-  }));
+  fs.writeFileSync(
+    file,
+    JSON.stringify({
+      meta: { schemaVersion: 2, nextApplicationId: 2, nextContactId: 1, nextActivityId: 1, nextTagId: 1 },
+      applications: [{ id: 1, company: "Alt", status: "Beworben", applied_at: "2026-11-02", created_at: "2026-11-02T10:00:00.000Z" }],
+      contacts: [],
+      activities: [],
+      tags: [],
+      applicationTags: [],
+    }),
+  );
   const db = openDatabase({ path: file });
   assert.strictEqual(db.recovery, null);
   assert.strictEqual(db.state.meta.schemaVersion, SCHEMA_VERSION);

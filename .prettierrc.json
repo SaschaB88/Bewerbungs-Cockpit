@@ -1,0 +1,19 @@
+{
+  "printWidth": 160,
+  "endOfLine": "auto",
+  "arrowParens": "avoid",
+  "overrides": [
+    {
+      "files": ["renderer/**", "e2e/**", "src/**/*.mjs", "*.config.js", "*.config.mjs"],
+      "options": { "semi": false, "singleQuote": true }
+    },
+    {
+      "files": ["src/applicationFilter.mjs", "src/interviewPrep.mjs"],
+      "options": { "semi": true, "singleQuote": false }
+    },
+    {
+      "files": ["renderer/**/*.css", "renderer/**/*.html"],
+      "options": { "singleQuote": false }
+    }
+  ]
+}

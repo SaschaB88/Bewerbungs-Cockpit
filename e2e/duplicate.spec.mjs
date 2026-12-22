@@ -5,8 +5,12 @@ import { launchApp } from './app.mjs'
 
 let ctx
 
-test.beforeAll(async () => { ctx = await launchApp() })
-test.afterAll(async () => { await ctx?.close() })
+test.beforeAll(async () => {
+  ctx = await launchApp()
+})
+test.afterAll(async () => {
+  await ctx?.close()
+})
 
 test('Bewerbung duplizieren aus Liste und Detailansicht (F7)', async () => {
   const { page, userData } = ctx
@@ -42,7 +46,10 @@ test('Bewerbung duplizieren aus Liste und Detailansicht (F7)', async () => {
   await expect(page.getByRole('main').getByText('Tester (Kopie 1)')).toBeVisible()
 
   // 2. Duplizieren aus der Detailansicht
-  await page.getByRole('button', { name: /Details zu Dupli GmbH/ }).first().click()
+  await page
+    .getByRole('button', { name: /Details zu Dupli GmbH/ })
+    .first()
+    .click()
   await page.getByRole('button', { name: 'Duplizieren', exact: true }).click()
   await expect(dialog).toBeVisible()
   await expect(dialog.getByLabel('Unternehmen*:')).toHaveValue('Dupli GmbH')

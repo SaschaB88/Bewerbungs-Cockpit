@@ -2,7 +2,8 @@
 // Eigene Datei ohne Node-Abhängigkeit, damit Main-Prozess (src/appSettings.js)
 // und Einstellungsseite dieselbe Regel und Meldung nutzen.
 
-export const FOLLOW_UP_ORDER_MESSAGE = '„Nachfassen?“ muss nach weniger Tagen erscheinen als „Keine Rückmeldung?“. Bitte den ersten Wert kleiner als den zweiten wählen.'
+export const FOLLOW_UP_ORDER_MESSAGE =
+  '„Nachfassen?“ muss nach weniger Tagen erscheinen als „Keine Rückmeldung?“. Bitte den ersten Wert kleiner als den zweiten wählen.'
 
 // Fehlermeldung oder null.
 export function thresholdOrderError(settings) {

@@ -28,7 +28,7 @@ const {
   emptyTrash,
   purgeExpiredTrash,
   getStats,
-} = require("../src/db");
+} = require("../src/domain");
 const { documentsRoot } = require("../src/documentStore");
 const { attachDocuments, documentFilePath, removeApplication, purgeTrash, deleteFromTrash, clearTrash } = require("../src/documentService");
 const { createBackup, parseBackup, restoreBackup } = require("../src/backup");
@@ -96,10 +96,19 @@ test("Wiederherstellen bringt ID, Aktivitäten, Tags und Kontakt-Verknüpfung zu
   const full = getApplicationFull(db, app.id);
   assert.strictEqual(full.application.company, "Acme");
   assert.strictEqual(full.application.role, "Dev");
-  assert.deepStrictEqual(full.tags.map(t => t.name), ["remote", "Wunsch"]);
+  assert.deepStrictEqual(
+    full.tags.map(t => t.name),
+    ["remote", "Wunsch"],
+  );
   assert.strictEqual(full.activities.length, 1);
-  assert.deepStrictEqual(full.contacts.map(c => c.id), [contact.id]);
-  assert.deepStrictEqual(listTags(db).map(t => t.name), ["remote", "Wunsch"]);
+  assert.deepStrictEqual(
+    full.contacts.map(c => c.id),
+    [contact.id],
+  );
+  assert.deepStrictEqual(
+    listTags(db).map(t => t.name),
+    ["remote", "Wunsch"],
+  );
   assert.strictEqual(restoreApplication(db, app.id).changes, 0, "zweites Wiederherstellen tut nichts");
 });
 
@@ -108,7 +117,7 @@ test("Wiederherstellen: gelöschter Kontakt wird nicht neu verknüpft, gelöscht
   const { app, contact } = fullApplication(db);
   const companyId = db.state.applications[0].company_id;
   deleteApplication(db, app.id);
-  require("../src/db").deleteContact(db, contact.id);
+  require("../src/domain").deleteContact(db, contact.id);
   assert.strictEqual(deleteCompany(db, companyId).changes, 1);
   assert.strictEqual(listCompanies(db).length, 0);
   restoreApplication(db, app.id);
@@ -134,11 +143,14 @@ test("IDs der Papierkorb-Einträge werden nicht neu vergeben, auch nach Neustart
 test("Papierkorb übersteht den Neustart und migriert Altdaten ohne Papierkorb", t => {
   const { dir } = setup(t);
   const old = path.join(dir, "alt.json");
-  fs.writeFileSync(old, JSON.stringify({
-    meta: { schemaVersion: 11, nextApplicationId: 2, nextContactId: 1, nextActivityId: 1, nextTagId: 1, nextCompanyId: 2 },
-    companies: [{ id: 1, name: "Acme" }],
-    applications: [{ id: 1, company: "Acme", company_id: 1, status: "applied", created_at: "2026-01-01T00:00:00.000Z" }],
-  }));
+  fs.writeFileSync(
+    old,
+    JSON.stringify({
+      meta: { schemaVersion: 11, nextApplicationId: 2, nextContactId: 1, nextActivityId: 1, nextTagId: 1, nextCompanyId: 2 },
+      companies: [{ id: 1, name: "Acme" }],
+      applications: [{ id: 1, company: "Acme", company_id: 1, status: "applied", created_at: "2026-01-01T00:00:00.000Z" }],
+    }),
+  );
   const db = openDatabase({ path: old });
   assert.strictEqual(db.state.meta.schemaVersion, 13);
   assert.deepStrictEqual(db.state.trash, []);
@@ -157,11 +169,23 @@ test("Eintrag nach 30 Tagen: purgeExpiredTrash entfernt nur abgelaufene", () => 
   deleteApplication(db, b.id);
   now = new Date(now.getTime() + 19 * DAY); // Alt: 29 Tage
   assert.strictEqual(purgeExpiredTrash(db).length, 0);
-  assert.deepStrictEqual(listTrash(db).map(i => [i.company, i.days_left]), [["Neu", 11], ["Alt", 1]]);
+  assert.deepStrictEqual(
+    listTrash(db).map(i => [i.company, i.days_left]),
+    [
+      ["Neu", 11],
+      ["Alt", 1],
+    ],
+  );
   now = new Date(now.getTime() + 2 * DAY); // Alt: 31 Tage
   const removed = purgeExpiredTrash(db);
-  assert.deepStrictEqual(removed.map(e => e.application.company), ["Alt"]);
-  assert.deepStrictEqual(listTrash(db).map(i => i.company), ["Neu"]);
+  assert.deepStrictEqual(
+    removed.map(e => e.application.company),
+    ["Alt"],
+  );
+  assert.deepStrictEqual(
+    listTrash(db).map(i => i.company),
+    ["Neu"],
+  );
 });
 
 test("removeTrashEntry und emptyTrash entfernen endgültig", () => {
@@ -212,7 +236,10 @@ test("purgeTrash und Löschen räumen abgelaufene Ordner auf", t => {
   removeApplication(db, root, b.id);
   assert.ok(!fs.existsSync(path.join(root, String(a.id))));
   assert.ok(fs.existsSync(path.join(root, String(b.id))));
-  assert.deepStrictEqual(listTrash(db).map(i => i.company), ["Neu"]);
+  assert.deepStrictEqual(
+    listTrash(db).map(i => i.company),
+    ["Neu"],
+  );
   assert.deepStrictEqual(purgeTrash(db, root), { removed: 0 });
 });
 
@@ -228,7 +255,10 @@ test("Sicherung enthält den Papierkorb samt Dokument-Dateien und stellt ihn wie
   assert.strictEqual(backup.files.length, 1);
   assert.deepStrictEqual(backup.missingDocuments, []);
   const parsed = parseBackup(JSON.stringify(backup));
-  assert.deepStrictEqual(parsed.state.applications.map(x => x.company), ["Bleibt"]);
+  assert.deepStrictEqual(
+    parsed.state.applications.map(x => x.company),
+    ["Bleibt"],
+  );
   assert.strictEqual(parsed.state.trash.length, 1);
   assert.strictEqual(parsed.summary.counts.trash, 1);
   assert.strictEqual(parsed.summary.documentsWithoutFile, 0);
@@ -239,7 +269,10 @@ test("Sicherung enthält den Papierkorb samt Dokument-Dateien und stellt ihn wie
   const db2 = openDatabase({ path: path.join(userData2, "apptracker.json") });
   const root2 = documentsRoot(userData2);
   restoreBackup(db2, root2, parsed);
-  assert.deepStrictEqual(listTrash(db2).map(i => i.company), ["Weg"]);
+  assert.deepStrictEqual(
+    listTrash(db2).map(i => i.company),
+    ["Weg"],
+  );
   assert.ok(fs.existsSync(path.join(root2, String(a.id))));
   restoreApplication(db2, a.id);
   const full = getApplicationFull(db2, a.id);

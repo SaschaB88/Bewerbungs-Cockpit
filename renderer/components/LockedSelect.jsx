@@ -5,7 +5,14 @@ import useSelectWheelLock from './useSelectWheelLock.js'
 export default function LockedSelect({ onChange, children, ...props }) {
   const lock = useSelectWheelLock()
   return (
-    <select {...props} {...lock} onChange={e => { lock.onChange(); onChange?.(e) }}>
+    <select
+      {...props}
+      {...lock}
+      onChange={e => {
+        lock.onChange()
+        onChange?.(e)
+      }}
+    >
       {children}
     </select>
   )

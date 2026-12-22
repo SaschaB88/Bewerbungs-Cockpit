@@ -19,19 +19,10 @@ const {
   updateSettings,
   runInTransaction,
   SCHEMA_VERSION,
-} = require("../src/db");
+} = require("../src/domain");
 const { documentsRoot } = require("../src/documentStore");
 const { attachDocuments, documentFilePath, purgeTrash } = require("../src/documentService");
-const {
-  BACKUP_FORMAT,
-  createBackup,
-  serializeBackup,
-  backupFileName,
-  writeBackupFile,
-  parseBackup,
-  readBackupFile,
-  restoreBackup,
-} = require("../src/backup");
+const { BACKUP_FORMAT, createBackup, serializeBackup, backupFileName, writeBackupFile, parseBackup, readBackupFile, restoreBackup } = require("../src/backup");
 
 function setup(t, name = "userData") {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bc-backup-"));
@@ -106,7 +97,10 @@ test("Sicherung und Wiederherstellung ergeben denselben Stand mit Dokumenten", t
   assert.strictEqual(res.files, 1);
 
   const apps = listApplications(target.db);
-  assert.deepStrictEqual(apps.map(a => a.company), ["Acme GmbH"]);
+  assert.deepStrictEqual(
+    apps.map(a => a.company),
+    ["Acme GmbH"],
+  );
   assert.strictEqual(getSettings(target.db).monthly_goal, 8);
   const docPath = documentFilePath(target.db, target.root, target.db.state.documents[0].id);
   assert.strictEqual(fs.readFileSync(docPath, "utf8"), "PDF-INHALT");
@@ -119,7 +113,10 @@ test("Sicherung und Wiederherstellung ergeben denselben Stand mit Dokumenten", t
 
   // Gespeichert: Neu geöffnet ist der wiederhergestellte Stand da.
   const reopened = openDatabase({ path: target.dbPath });
-  assert.deepStrictEqual(listApplications(reopened).map(a => a.company), ["Acme GmbH"]);
+  assert.deepStrictEqual(
+    listApplications(reopened).map(a => a.company),
+    ["Acme GmbH"],
+  );
 });
 
 test("parseBackup liest auch eine einfache apptracker.json (z. B. .bak)", t => {
@@ -135,7 +132,7 @@ test("parseBackup weist ungültige und manipulierte Dateien ab", t => {
   const env = setup(t);
   fillSample(env);
   const good = createBackup(env.db, env.root);
-  const variant = (fn) => {
+  const variant = fn => {
     const copy = JSON.parse(serializeBackup(good));
     fn(copy);
     return JSON.stringify(copy);
@@ -144,18 +141,61 @@ test("parseBackup weist ungültige und manipulierte Dateien ab", t => {
   assert.throws(() => parseBackup("kein json"), /keine gültige JSON/);
   assert.throws(() => parseBackup("[]"), /keine Sicherung/);
   assert.throws(() => parseBackup(JSON.stringify({ foo: 1 })), /keine Sicherung/);
-  assert.throws(() => parseBackup(variant(b => { b.formatVersion = 99; })), /neueren Version/);
-  assert.throws(() => parseBackup(variant(b => { b.data.meta.schemaVersion = SCHEMA_VERSION + 1; })), /neueren Version/);
-  assert.throws(() => parseBackup(variant(b => { b.files[0].sha256 = "0".repeat(64); })), /Prüfsumme/);
-  assert.throws(() => parseBackup(variant(b => { b.files[0].stored_name = "../../evil.exe"; })), /ohne passenden Eintrag/);
   assert.throws(
-    () => parseBackup(variant(b => {
-      b.data.documents[0].stored_name = "1-evil.exe";
-      b.files[0].stored_name = "1-evil.exe";
-    })),
-    /Dateityp nicht erlaubt/
+    () =>
+      parseBackup(
+        variant(b => {
+          b.formatVersion = 99;
+        }),
+      ),
+    /neueren Version/,
   );
-  assert.throws(() => parseBackup(variant(b => { b.files.push(b.files[0]); })), /doppelt/);
+  assert.throws(
+    () =>
+      parseBackup(
+        variant(b => {
+          b.data.meta.schemaVersion = SCHEMA_VERSION + 1;
+        }),
+      ),
+    /neueren Version/,
+  );
+  assert.throws(
+    () =>
+      parseBackup(
+        variant(b => {
+          b.files[0].sha256 = "0".repeat(64);
+        }),
+      ),
+    /Prüfsumme/,
+  );
+  assert.throws(
+    () =>
+      parseBackup(
+        variant(b => {
+          b.files[0].stored_name = "../../evil.exe";
+        }),
+      ),
+    /ohne passenden Eintrag/,
+  );
+  assert.throws(
+    () =>
+      parseBackup(
+        variant(b => {
+          b.data.documents[0].stored_name = "1-evil.exe";
+          b.files[0].stored_name = "1-evil.exe";
+        }),
+      ),
+    /Dateityp nicht erlaubt/,
+  );
+  assert.throws(
+    () =>
+      parseBackup(
+        variant(b => {
+          b.files.push(b.files[0]);
+        }),
+      ),
+    /doppelt/,
+  );
 });
 
 test("Zweimal .bak wiederherstellen behält alle Dokumente", t => {
@@ -169,7 +209,10 @@ test("Zweimal .bak wiederherstellen behält alle Dokumente", t => {
 
   assert.strictEqual(fs.readFileSync(documentFilePath(env.db, env.root, doc.id), "utf8"), "PDF-INHALT");
   assert.strictEqual(first.previousDocuments, null, "Dokumentordner bleibt unberührt");
-  assert.deepStrictEqual(fs.readdirSync(env.userData).filter(n => n.startsWith("documents.")), []);
+  assert.deepStrictEqual(
+    fs.readdirSync(env.userData).filter(n => n.startsWith("documents.")),
+    [],
+  );
 });
 
 test("Datenbankdatei wiederherstellen setzt die ID-Zähler nicht zurück", t => {
@@ -181,7 +224,10 @@ test("Datenbankdatei wiederherstellen setzt die ID-Zähler nicht zurück", t => 
   const newerDoc = attachDocuments(env.db, env.root, { applicationId: newer.id, kind: "cv" }, [env.source("Neu.pdf", "NEU")]).added[0];
 
   restoreBackup(env.db, env.root, readBackupFile(bak));
-  assert.deepStrictEqual(listApplications(env.db).map(a => a.id), [app.id]);
+  assert.deepStrictEqual(
+    listApplications(env.db).map(a => a.id),
+    [app.id],
+  );
 
   const next = createApplication(env.db, { company: "Danach GmbH" });
   assert.ok(next.id > newer.id, "keine ID einer neueren Bewerbung");
@@ -278,7 +324,10 @@ test("Datenbankdatei: Speicherfehler lässt Daten und Dokumente unverändert", t
   assert.throws(() => restoreBackup(env.db, env.root, parsed), /Speichern ist deaktiviert/);
   assert.strictEqual(env.db.state.applications.length, 2);
   assert.strictEqual(fs.readFileSync(documentFilePath(env.db, env.root, doc.id), "utf8"), "PDF-INHALT");
-  assert.deepStrictEqual(fs.readdirSync(env.userData).filter(n => n.includes("before-restore")), []);
+  assert.deepStrictEqual(
+    fs.readdirSync(env.userData).filter(n => n.includes("before-restore")),
+    [],
+  );
 });
 
 test("restoreBackup lässt bei einem Speicherfehler alles beim Alten", t => {
@@ -292,7 +341,10 @@ test("restoreBackup lässt bei einem Speicherfehler alles beim Alten", t => {
   fs.writeFileSync(path.join(target.root, "5", "1-bleibt.pdf"), "BLEIBT");
   target.db.readOnly = true;
   assert.throws(() => restoreBackup(target.db, target.root, parsed), /Speichern ist deaktiviert/);
-  assert.deepStrictEqual(listApplications(target.db).map(a => a.company), ["Bleibt AG"]);
+  assert.deepStrictEqual(
+    listApplications(target.db).map(a => a.company),
+    ["Bleibt AG"],
+  );
   assert.strictEqual(fs.readFileSync(path.join(target.root, "5", "1-bleibt.pdf"), "utf8"), "BLEIBT");
   const leftovers = fs.readdirSync(target.userData).filter(n => n.startsWith("documents."));
   assert.deepStrictEqual(leftovers, []);
@@ -305,10 +357,14 @@ test("runInTransaction speichert einmal und rollt bei Fehlern zurück", t => {
     createApplication(db, { company: "Zwei" });
   });
   assert.strictEqual(openDatabase({ path: env.dbPath }).state.applications.length, 2);
-  assert.throws(() => runInTransaction(env.db, db => {
-    createApplication(db, { company: "Drei" });
-    throw new Error("Abbruch");
-  }), /Abbruch/);
+  assert.throws(
+    () =>
+      runInTransaction(env.db, db => {
+        createApplication(db, { company: "Drei" });
+        throw new Error("Abbruch");
+      }),
+    /Abbruch/,
+  );
   assert.strictEqual(env.db.state.applications.length, 2);
   assert.strictEqual(openDatabase({ path: env.dbPath }).state.applications.length, 2);
   // Nach dem Abbruch speichert die Datenbank wieder normal.

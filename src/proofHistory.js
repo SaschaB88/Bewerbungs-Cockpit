@@ -14,10 +14,7 @@ const { selectProofApplications, monthPeriod, formatDayDe } = require("./proofEx
 const PROOF_FORMATS = Object.freeze(["pdf", "csv"]);
 const FORMAT_LABELS = Object.freeze({ pdf: "PDF", csv: "CSV" });
 
-const MONTH_NAMES = Object.freeze([
-  "Januar", "Februar", "März", "April", "Mai", "Juni",
-  "Juli", "August", "September", "Oktober", "November", "Dezember",
-]);
+const MONTH_NAMES = Object.freeze(["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]);
 
 // Wie viele abgeschlossene Monate das Dashboard rückwirkend prüft. Ältere
 // Monate (vor der Einführung der Historie) würden sonst dauerhaft mahnen.
@@ -44,9 +41,7 @@ function normalizeSubmissionRow(raw) {
   const id = Number(raw.id);
   const from = parseDay(raw.period_from);
   const to = parseDay(raw.period_to);
-  const exportedAt = typeof raw.exported_at === "string" && !Number.isNaN(new Date(raw.exported_at).valueOf())
-    ? raw.exported_at
-    : null;
+  const exportedAt = typeof raw.exported_at === "string" && !Number.isNaN(new Date(raw.exported_at).valueOf()) ? raw.exported_at : null;
   if (!Number.isInteger(id) || id <= 0 || !from || !to || !exportedAt) return null;
   const entries = (Array.isArray(raw.entries) ? raw.entries : []).map(normalizeEntry).filter(Boolean);
   const ids = entries.map(e => e.id);
@@ -124,9 +119,7 @@ function proofBadgeText(proofSubmissions) {
 // Letzter Nachweis mit genau diesem Zeitraum und was sich seither geändert
 // hat. aktuelleIds: IDs, die der Export heute enthielte.
 function compareWithLastSubmission(submissions, period, currentIds) {
-  const last = (submissions || [])
-    .filter(s => s.period_from === period.from && s.period_to === period.to)
-    .sort(newestFirst)[0];
+  const last = (submissions || []).filter(s => s.period_from === period.from && s.period_to === period.to).sort(newestFirst)[0];
   if (!last) return null;
   const now = new Set(currentIds);
   const before = new Set(last.application_ids);
@@ -152,9 +145,7 @@ function proofMonthStatus(applications, submissions, now = new Date(), monthsBac
     const period = monthPeriod(now, offset);
     const apps = selectProofApplications(applications, period);
     if (!apps.length) continue;
-    const covering = (submissions || [])
-      .filter(s => s.period_from <= period.from && s.period_to >= period.to)
-      .sort(newestFirst)[0];
+    const covering = (submissions || []).filter(s => s.period_from <= period.from && s.period_to >= period.to).sort(newestFirst)[0];
     const base = { ...period, label: monthLabel(period.from, now), count: apps.length };
     if (!covering) {
       out.push({ ...base, state: "missing", text: `Nachweis für ${base.label} noch nicht erstellt` });
@@ -167,7 +158,8 @@ function proofMonthStatus(applications, submissions, now = new Date(), monthsBac
         ...base,
         state: "outdated",
         added: extra,
-        text: `Nachweis für ${base.label} vom ${formatDayDe(submissionDay(covering))} ist nicht mehr aktuell: ` +
+        text:
+          `Nachweis für ${base.label} vom ${formatDayDe(submissionDay(covering))} ist nicht mehr aktuell: ` +
           `${extra} ${extra === 1 ? "Bewerbung" : "Bewerbungen"} seither hinzugekommen`,
       });
     }

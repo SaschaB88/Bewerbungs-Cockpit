@@ -26,13 +26,15 @@ function setup(overrides = {}) {
   const showToast = vi.fn((message, kind, options) => toasts.push({ message, kind, options }))
   render(
     <ToastContext.Provider value={showToast}>
-      <DataProvider><ApplicationsPage onBack={() => {}} /></DataProvider>
-    </ToastContext.Provider>
+      <DataProvider>
+        <ApplicationsPage onBack={() => {}} />
+      </DataProvider>
+    </ToastContext.Provider>,
   )
   return { api, user, toasts }
 }
 
-const rowBox = (name) => screen.findByRole('checkbox', { name: new RegExp(`${name}.*auswählen`) })
+const rowBox = name => screen.findByRole('checkbox', { name: new RegExp(`${name}.*auswählen`) })
 
 describe('Sammelaktionen in der Liste (F9)', () => {
   it('zeigt die Leiste erst bei einer Auswahl und zählt mit', async () => {
@@ -107,7 +109,11 @@ describe('Sammelaktionen in der Liste (F9)', () => {
   })
 
   it('zeigt einen Fehler und behält die Auswahl', async () => {
-    const { user } = setup({ bulkUpdateApplications: vi.fn(async () => { throw new Error('Voll GmbH: Höchstens 20 Tags je Bewerbung.') }) })
+    const { user } = setup({
+      bulkUpdateApplications: vi.fn(async () => {
+        throw new Error('Voll GmbH: Höchstens 20 Tags je Bewerbung.')
+      }),
+    })
     await user.click(await rowBox('Alpha GmbH'))
     const bar = screen.getByRole('region', { name: 'Sammelaktionen' })
     await user.type(within(bar).getByLabelText('Tag für die Auswahl'), 'x')
@@ -115,5 +121,4 @@ describe('Sammelaktionen in der Liste (F9)', () => {
     expect(await within(bar).findByRole('alert')).toHaveTextContent('Höchstens 20 Tags')
     expect(within(bar).getByText('1 Bewerbung ausgewählt')).toBeInTheDocument()
   })
-
 })

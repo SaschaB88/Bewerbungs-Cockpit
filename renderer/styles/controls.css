@@ -1,0 +1,107 @@
+/* Kopfzeile jeder Seite: Titel links, Aktionen rechts, Linie darunter */
+.content > * > header,
+.content > header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: center;
+  column-gap: 16px;
+  min-height: 56px;
+  margin: 0 -20px 16px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.content header h1 {
+  grid-column: 1;
+}
+.content header p {
+  grid-column: 1;
+}
+.content header .actions {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  align-items: center;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.btn:hover {
+  background: var(--surface-strong);
+}
+.btn-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-text);
+}
+.btn-primary:hover {
+  background: var(--primary);
+  filter: brightness(0.9);
+}
+:root[data-theme="light"] .btn-primary:hover {
+  filter: brightness(1.6);
+}
+.btn-ghost {
+  background: transparent;
+}
+.btn-danger {
+  color: var(--danger);
+  border-color: var(--danger);
+  background: transparent;
+}
+.btn-danger:hover {
+  background: var(--danger);
+  color: var(--bg);
+}
+
+/* Zeilenaktionen: nur Symbol, Name kommt aus aria-label und Tooltip */
+.icon {
+  flex: none;
+}
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.icon-btn:hover {
+  background: var(--surface-strong);
+  color: var(--text);
+}
+.icon-btn-danger:hover {
+  color: var(--danger);
+}
+.icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.notice {
+  color: var(--success);
+  margin-top: 10px;
+}

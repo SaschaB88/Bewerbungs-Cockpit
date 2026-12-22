@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const { openDatabase, createApplication, createActivity, listApplications, listActivities } = require("../src/db");
+const { openDatabase, createApplication, createActivity, listApplications, listActivities } = require("../src/domain");
 const { collectReminders } = require("../src/reminders");
 const { applyReminderAction } = require("../src/reminderActions");
 
@@ -20,7 +20,7 @@ function makeDb(t) {
 }
 
 const find = (db, id) => listApplications(db).find(a => a.id === id);
-const kinds = (db) => collectReminders(listApplications(db), listActivities(db), NOW).map(i => i.kind);
+const kinds = db => collectReminders(listApplications(db), listActivities(db), NOW).map(i => i.kind);
 
 test("Erledigt legt Aktivität Nachfassen an und leert follow_up_at", t => {
   const db = makeDb(t);

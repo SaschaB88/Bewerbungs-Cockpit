@@ -6,15 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const {
-  openDatabase,
-  createApplication,
-  updateApplication,
-  createActivity,
-  listApplications,
-  listActivities,
-  SCHEMA_VERSION,
-} = require("../src/db");
+const { openDatabase, createApplication, updateApplication, createActivity, listApplications, listActivities, SCHEMA_VERSION } = require("../src/domain");
 const {
   FOLLOW_UP_AFTER_DAYS,
   daysUntil,
@@ -74,11 +66,17 @@ test("deadline und follow_up_at sind Datumsfelder, Schema 6", t => {
 
 test("Altdaten aus Schema 5 bekommen leere Fristen und werden auf die aktuelle Version gehoben", t => {
   const file = path.join(makeTempDir(t), "apptracker.json");
-  fs.writeFileSync(file, JSON.stringify({
-    meta: { schemaVersion: 5, nextApplicationId: 2, nextContactId: 1, nextActivityId: 1, nextTagId: 1 },
-    applications: [{ id: 1, company: "Alt", status: "applied", created_at: "2026-10-01T10:00:00.000Z" }],
-    contacts: [], activities: [], tags: [], applicationTags: [],
-  }));
+  fs.writeFileSync(
+    file,
+    JSON.stringify({
+      meta: { schemaVersion: 5, nextApplicationId: 2, nextContactId: 1, nextActivityId: 1, nextTagId: 1 },
+      applications: [{ id: 1, company: "Alt", status: "applied", created_at: "2026-10-01T10:00:00.000Z" }],
+      contacts: [],
+      activities: [],
+      tags: [],
+      applicationTags: [],
+    }),
+  );
   const db = openDatabase({ path: file });
   const row = listApplications(db)[0];
   assert.strictEqual(row.deadline, null);
@@ -120,7 +118,10 @@ test("Fristen landen in überfällig, heute und nächste 7 Tage", () => {
   assert.strictEqual(byCompany["Später"], undefined, "mehr als 7 Tage voraus erscheint nicht");
   assert.strictEqual(byCompany.VV.kind, "vv_response");
   assert.strictEqual(byCompany.VV.label, "Rückmeldung Vermittlungsvorschlag");
-  assert.deepStrictEqual(items.map(i => i.bucket), ["overdue", "today", "week", "week"]);
+  assert.deepStrictEqual(
+    items.map(i => i.bucket),
+    ["overdue", "today", "week", "week"],
+  );
 });
 
 test("Bewerbungsschluss zählt nur vor dem Bewerben; Archiv und Abschluss ohne Erinnerung", () => {
@@ -143,7 +144,10 @@ test("Aktivitäten ab heute sind Termine, vergangene nicht", () => {
     { id: 14, application_id: 1, type: "Ohne Datum", date: null },
   ];
   const items = collectReminders(apps, activities, NOW);
-  assert.deepStrictEqual(items.map(i => i.activity_id), [11, 10]);
+  assert.deepStrictEqual(
+    items.map(i => i.activity_id),
+    [11, 10],
+  );
   const interview = items.find(i => i.activity_id === 10);
   assert.strictEqual(interview.kind, "appointment");
   assert.strictEqual(interview.title, "Vorstellungsgespräch");
@@ -166,22 +170,26 @@ test("Nachfassen? nach 14 Tagen auf Beworben ohne Aktivität", () => {
   const interview = app({ id: 5, company: "Gespräch", status: "interview", ...appliedDaysAgo(30) });
   const activities = [{ id: 1, application_id: 3, type: "Nachgefasst", date: new Date(NOW.valueOf() - 3 * DAY_MS).toISOString() }];
   const hints = collectReminders([old, fresh, withActivity, withDate, interview], activities, NOW).filter(i => i.bucket === "hint");
-  assert.deepStrictEqual(hints.map(i => i.company), ["Alt"]);
+  assert.deepStrictEqual(
+    hints.map(i => i.company),
+    ["Alt"],
+  );
   assert.strictEqual(hints[0].label, "Nachfassen?");
   // Statuswechsel auf "Beworben" vor 15 Tagen zählt statt des Erfassungsdatums
   const viaHistory = app({
-    id: 6, status: "applied",
+    id: 6,
+    status: "applied",
     status_history: [{ from: "planned", to: "applied", at: new Date(NOW.valueOf() - 15 * DAY_MS).toISOString() }],
   });
   assert.strictEqual(collectReminders([viaHistory], [], NOW)[0].kind, "follow_up_hint");
 });
 
 test("groupReminders zählt je Gruppe", () => {
-  const items = collectReminders([
-    app({ id: 1, deadline: "2026-11-17" }),
-    app({ id: 2, deadline: "2026-11-18" }),
-    app({ id: 3, deadline: "2026-11-19" }),
-  ], [], NOW);
+  const items = collectReminders(
+    [app({ id: 1, deadline: "2026-11-17" }), app({ id: 2, deadline: "2026-11-18" }), app({ id: 3, deadline: "2026-11-19" })],
+    [],
+    NOW,
+  );
   const grouped = groupReminders(items);
   assert.deepStrictEqual(grouped.counts, { overdue: 1, today: 1, week: 1, hint: 0 });
   assert.strictEqual(grouped.total, 3);
@@ -189,13 +197,20 @@ test("groupReminders zählt je Gruppe", () => {
 });
 
 test("Benachrichtigung: nur überfällig, heute und Hinweise, jede nur einmal", () => {
-  const items = collectReminders([
-    app({ id: 1, company: "Alpha", deadline: "2026-11-17" }),
-    app({ id: 2, company: "Beta", deadline: "2026-11-18" }),
-    app({ id: 3, company: "Gamma", deadline: "2026-11-20" }),
-  ], [], NOW);
+  const items = collectReminders(
+    [
+      app({ id: 1, company: "Alpha", deadline: "2026-11-17" }),
+      app({ id: 2, company: "Beta", deadline: "2026-11-18" }),
+      app({ id: 3, company: "Gamma", deadline: "2026-11-20" }),
+    ],
+    [],
+    NOW,
+  );
   const due = dueForNotification(items);
-  assert.deepStrictEqual(due.map(i => i.company), ["Alpha", "Beta"]);
+  assert.deepStrictEqual(
+    due.map(i => i.company),
+    ["Alpha", "Beta"],
+  );
   const content = notificationContent(due);
   assert.match(content.body, /1 Frist überfällig, 1 heute fällig/);
   assert.match(content.body, /Bewerbungsschluss: Alpha/);
@@ -210,14 +225,27 @@ test("ICS: Text wird maskiert, lange Zeilen umbrochen", () => {
   const long = "DESCRIPTION:" + "ä".repeat(80);
   const folded = foldIcsLine(long);
   for (const line of folded.split("\r\n")) assert.ok(Buffer.byteLength(line, "utf8") <= 75);
-  assert.strictEqual(folded.split("\r\n").map((l, i) => (i ? l.slice(1) : l)).join(""), long);
+  assert.strictEqual(
+    folded
+      .split("\r\n")
+      .map((l, i) => (i ? l.slice(1) : l))
+      .join(""),
+    long,
+  );
 });
 
 test("ICS: Termin mit Start, Ende, Ort und Erinnerung", () => {
   const start = new Date(Date.UTC(2026, 10, 20, 13, 30));
   const ics = buildIcs(
     { id: 7, type: "Vorstellungsgespräch", date: start.toISOString(), notes: "Mappe mitbringen, 2. Stock" },
-    { company: "Acme; GmbH", role: "Entwickler", url: "https://acme.example/job", employer_street: "Hauptstr. 1", employer_zip: "10115", employer_city: "Berlin" },
+    {
+      company: "Acme; GmbH",
+      role: "Entwickler",
+      url: "https://acme.example/job",
+      employer_street: "Hauptstr. 1",
+      employer_zip: "10115",
+      employer_city: "Berlin",
+    },
     new Date(Date.UTC(2026, 10, 18, 8, 0)),
   );
   assert.ok(ics.startsWith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"));
@@ -246,5 +274,8 @@ test("End-to-End: Datenbank liefert Erinnerungen und Termine", t => {
   const a = createApplication(db, { company: "Acme", follow_up_at: "2026-11-18" });
   createActivity(db, { applicationId: a.id, type: "Vorstellungsgespräch", date: new Date(2026, 10, 19, 10, 0).toISOString() });
   const items = collectReminders(listApplications(db), listActivities(db), NOW);
-  assert.deepStrictEqual(items.map(i => i.kind), ["follow_up", "appointment"]);
+  assert.deepStrictEqual(
+    items.map(i => i.kind),
+    ["follow_up", "appointment"],
+  );
 });

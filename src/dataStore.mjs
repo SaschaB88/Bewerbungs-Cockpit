@@ -11,21 +11,18 @@
 // damit die Node-Tests sie prüfen können.
 
 // Listen und Kennzahlen, die der Store verwaltet.
-export const RESOURCES = [
-  'applications', 'tags', 'companies', 'contacts', 'activities',
-  'stats', 'goal', 'reminders', 'proofs', 'proofStatus',
-]
+export const RESOURCES = ['applications', 'tags', 'companies', 'contacts', 'activities', 'stats', 'goal', 'reminders', 'proofs', 'proofStatus', 'trash']
 
 // Welche Daten eine Änderung betrifft. 'detail' steht für die offene
 // Detailseite einer Bewerbung.
 // - Bewerbung: Firmen entstehen über den Namen, Zähler und Bezeichnungen in
 //   Kontakten und Aktivitäten hängen an der Bewerbung, beim Löschen gehen
-//   Aktivitäten mit.
+//   Aktivitäten mit. Löschen und Wiederherstellen ändern den Papierkorb.
 // - Firma: Firmenname steht in Bewerbungen und Kontakten.
 // - Kontakt: Kontaktzahl der Firma.
 // - Aktivität: Termine, Nachfass-Hinweis in der Liste, Kennzahlen.
 export const AFFECTS = {
-  application: ['applications', 'tags', 'companies', 'contacts', 'activities', 'stats', 'goal', 'reminders', 'proofStatus', 'detail'],
+  application: ['applications', 'tags', 'companies', 'contacts', 'activities', 'stats', 'goal', 'reminders', 'proofStatus', 'trash', 'detail'],
   company: ['companies', 'applications', 'contacts', 'detail'],
   contact: ['contacts', 'companies', 'detail'],
   activity: ['activities', 'applications', 'stats', 'reminders', 'detail'],
@@ -33,12 +30,14 @@ export const AFFECTS = {
   // Ein Nachweis wurde exportiert: Historie, Kennzeichen an den Bewerbungen
   // und der Dashboard-Hinweis ändern sich.
   proof: ['proofs', 'proofStatus', 'applications', 'detail'],
+  // Im Papierkorb endgültig gelöscht oder geleert.
+  trash: ['trash'],
   // Monatsziel und Schwellenwerte (F5) wirken auf Dashboard, Erinnerungen und
   // den Hinweis "Keine Rückmeldung?" in der Bewerbungsliste.
   settings: ['goal', 'reminders', 'applications'],
   // Zeit vergangen (Tageswechsel, Fenster wieder im Fokus): alles, was vom
   // heutigen Datum abhängt, ist möglicherweise veraltet.
-  time: ['stats', 'goal', 'reminders', 'proofStatus'],
+  time: ['stats', 'goal', 'reminders', 'proofStatus', 'trash'],
   // Wiederherstellen einer Sicherung ersetzt alles.
   restore: [...RESOURCES, 'detail'],
 }
@@ -111,6 +110,6 @@ export function needsLoad(resource) {
 
 // Kalendertag in lokaler Zeit ("2026-12-04") zum Erkennen des Tageswechsels.
 export function dayKey(date = new Date()) {
-  const p = (n) => String(n).padStart(2, '0')
+  const p = n => String(n).padStart(2, '0')
   return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`
 }

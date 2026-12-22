@@ -15,7 +15,7 @@ const {
   getStatusOptions,
   allowedStatuses,
   SCHEMA_VERSION,
-} = require("../src/db");
+} = require("../src/domain");
 const {
   STATUS_KEYS,
   NO_RESPONSE_AFTER_DAYS,
@@ -86,11 +86,14 @@ test("Statuswechsel schreibt von, nach und Datum in die Historie", () => {
   assert.throws(() => updateApplication(db, id, { status: "Foo" }), /Invalid status/);
 
   const history = getApplicationFull(db, id).application.status_history;
-  assert.deepStrictEqual(history.map(h => [h.from, h.to]), [
-    [null, "applied"],
-    ["applied", "acknowledged"],
-    ["acknowledged", "interview"],
-  ]);
+  assert.deepStrictEqual(
+    history.map(h => [h.from, h.to]),
+    [
+      [null, "applied"],
+      ["applied", "acknowledged"],
+      ["acknowledged", "interview"],
+    ],
+  );
   for (const entry of history) assert.ok(!Number.isNaN(new Date(entry.at).valueOf()));
 });
 
@@ -99,7 +102,10 @@ test("Gelieferte Historie ist eine Kopie und verändert den Zustand nicht", () =
   const { id } = createApplication(db, { company: "Acme", status: "applied" });
   listApplications(db)[0].status_history.push({ from: "x", to: "y", at: "z" });
   getApplicationFull(db, id).application.status_history[0].to = "hired";
-  assert.deepStrictEqual(db.state.applications[0].status_history.map(h => h.to), ["applied"]);
+  assert.deepStrictEqual(
+    db.state.applications[0].status_history.map(h => h.to),
+    ["applied"],
+  );
 });
 
 test("Historie übersteht einen Neustart", t => {
@@ -109,28 +115,41 @@ test("Historie übersteht einen Neustart", t => {
   updateApplication(db, id, { status: "rejected" });
   const reopened = openDatabase({ path: file });
   assert.strictEqual(reopened.recovery, null);
-  assert.deepStrictEqual(listApplications(reopened)[0].status_history.map(h => h.to), ["applied", "rejected"]);
+  assert.deepStrictEqual(
+    listApplications(reopened)[0].status_history.map(h => h.to),
+    ["applied", "rejected"],
+  );
 });
 
 test("Migration auf Schema 5: deutsche Statuswerte werden zu Schlüsseln, Historie bleibt leer", t => {
   assert.ok(SCHEMA_VERSION >= 5);
   const file = path.join(makeTempDir(t), "apptracker.json");
   const legacy = ["Geplant", "Beworben", "Vorstellungsgespräch", "Angebot", "Eingestellt", "Abgelehnt", "Zurückgestellt", "Unsinn"];
-  fs.writeFileSync(file, JSON.stringify({
-    meta: { schemaVersion: 4, nextApplicationId: 9, nextContactId: 1, nextActivityId: 1, nextTagId: 1 },
-    settings: { monthly_goal: 5 },
-    applications: legacy.map((status, i) => ({
-      id: i + 1, company: `Firma ${i + 1}`, status, applied_at: "2026-11-02", created_at: "2026-11-02T10:00:00.000Z",
-    })),
-    contacts: [], activities: [], tags: [], applicationTags: [],
-  }));
+  fs.writeFileSync(
+    file,
+    JSON.stringify({
+      meta: { schemaVersion: 4, nextApplicationId: 9, nextContactId: 1, nextActivityId: 1, nextTagId: 1 },
+      settings: { monthly_goal: 5 },
+      applications: legacy.map((status, i) => ({
+        id: i + 1,
+        company: `Firma ${i + 1}`,
+        status,
+        applied_at: "2026-11-02",
+        created_at: "2026-11-02T10:00:00.000Z",
+      })),
+      contacts: [],
+      activities: [],
+      tags: [],
+      applicationTags: [],
+    }),
+  );
   const db = openDatabase({ path: file });
   assert.strictEqual(db.recovery, null);
   assert.strictEqual(db.state.meta.schemaVersion, SCHEMA_VERSION);
   const byId = Object.fromEntries(listApplications(db).map(a => [a.id, a]));
   assert.deepStrictEqual(
     legacy.map((_, i) => byId[i + 1].status),
-    ["planned", "applied", "interview", "offer", "hired", "rejected", "on_hold", "planned"]
+    ["planned", "applied", "interview", "offer", "hired", "rejected", "on_hold", "planned"],
   );
   for (const app of Object.values(byId)) assert.deepStrictEqual(app.status_history, []);
 
@@ -139,18 +158,24 @@ test("Migration auf Schema 5: deutsche Statuswerte werden zu Schlüsseln, Histor
   const saved = JSON.parse(fs.readFileSync(file, "utf8"));
   assert.strictEqual(saved.meta.schemaVersion, SCHEMA_VERSION);
   assert.strictEqual(saved.applications.find(a => a.id === 6).status, "rejected");
-  assert.deepStrictEqual(saved.applications.find(a => a.id === 2).status_history.map(h => [h.from, h.to]), [["applied", "no_response"]]);
+  assert.deepStrictEqual(
+    saved.applications.find(a => a.id === 2).status_history.map(h => [h.from, h.to]),
+    [["applied", "no_response"]],
+  );
 });
 
 test("Migration aus Schema 1 erkennt geplante Bewerbungen weiterhin", t => {
   const file = path.join(makeTempDir(t), "apptracker.json");
-  fs.writeFileSync(file, JSON.stringify({
-    meta: { nextApplicationId: 3 },
-    applications: [
-      { id: 1, company: "Geplant GmbH", status: "Geplant", created_at: "2026-11-01T10:00:00.000Z" },
-      { id: 2, company: "Beworben AG", status: "Beworben", created_at: "2026-11-01T10:00:00.000Z" },
-    ],
-  }));
+  fs.writeFileSync(
+    file,
+    JSON.stringify({
+      meta: { nextApplicationId: 3 },
+      applications: [
+        { id: 1, company: "Geplant GmbH", status: "Geplant", created_at: "2026-11-01T10:00:00.000Z" },
+        { id: 2, company: "Beworben AG", status: "Beworben", created_at: "2026-11-01T10:00:00.000Z" },
+      ],
+    }),
+  );
   const db = openDatabase({ path: file });
   const byId = Object.fromEntries(listApplications(db).map(a => [a.id, a]));
   assert.strictEqual(byId[1].applied_at, null);
@@ -177,7 +202,11 @@ test("Keine Rückmeldung: Vorschlag erst nach der Wartezeit", () => {
   const now = new Date("2026-11-18T12:00:00.000Z");
   const at = days => new Date(now.valueOf() - days * DAY_MS).toISOString();
   const app = (overrides = {}) => ({
-    id: 1, status: "applied", archived: false, applied_at: null, created_at: at(100),
+    id: 1,
+    status: "applied",
+    archived: false,
+    applied_at: null,
+    created_at: at(100),
     status_history: [{ from: null, to: "applied", at: at(NO_RESPONSE_AFTER_DAYS) }],
     ...overrides,
   });
@@ -215,15 +244,17 @@ test("annotateNoResponseSuggestions ordnet Aktivitäten der richtigen Bewerbung 
     { id: 2, status: "applied", status_history: [{ from: null, to: "applied", at: old }] },
   ];
   const out = annotateNoResponseSuggestions(apps, [{ application_id: 2, date: recent }], now);
-  assert.deepStrictEqual(out.map(a => a.no_response_suggested), [true, false]);
+  assert.deepStrictEqual(
+    out.map(a => a.no_response_suggested),
+    [true, false],
+  );
   assert.strictEqual(apps[0].no_response_suggested, undefined, "Eingabe bleibt unverändert");
 });
-
 
 // ---- F2: Statuswechsel mit Datum ----
 
 const { parseStatusChangeDate } = require("../src/statusWorkflow");
-const { updateStatusHistoryEntry } = require("../src/db");
+const { updateStatusHistoryEntry } = require("../src/domain");
 const { computeDashboardStats } = require("../src/dashboardStats");
 
 test("parseStatusChangeDate: leer = jetzt, heute = jetzt, früher Tag = 12 Uhr, Zukunft und Unsinn werfen", () => {
@@ -265,7 +296,10 @@ test("updateApplication: status_changed_at datiert den Wechsel zurück, ohne Ang
   updateApplication(db, id, { status: "interview", status_changed_at: localDay(15) });
   const app = getApplicationFull(db, id).application;
   assert.strictEqual(app.status, "interview");
-  assert.deepStrictEqual(app.status_history.map(h => h.to), ["interview", "rejected", "applied", "acknowledged"]);
+  assert.deepStrictEqual(
+    app.status_history.map(h => h.to),
+    ["interview", "rejected", "applied", "acknowledged"],
+  );
 
   // Ohne Statuswechsel wird das Datum ignoriert, ein falsches wirft.
   assert.deepStrictEqual(updateApplication(db, id, { status: "interview", status_changed_at: localDay(1) }), { changes: 0 });

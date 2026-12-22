@@ -12,17 +12,20 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 // Zweiter Start mit demselben Profil (erst nach Beenden der ersten Instanz).
 function relaunch(userData, extraArgs = []) {
   return electron.launch({
-    args: [root, ...extraArgs], cwd: root,
+    args: [root, ...extraArgs],
+    cwd: root,
     env: { ...process.env, BEWERBUNGS_COCKPIT_USER_DATA: userData, ELECTRON_ENABLE_LOGGING: '0' },
   })
 }
 
-const readDevice = (userData) => JSON.parse(fs.readFileSync(path.join(userData, 'device-settings.json'), 'utf8'))
-const welcome = (page) => page.getByRole('dialog', { name: 'Willkommen: Start und Schließen' })
-const hint = (page) => page.getByRole('dialog', { name: 'Hinweis: Einstellungen' })
+const readDevice = userData => JSON.parse(fs.readFileSync(path.join(userData, 'device-settings.json'), 'utf8'))
+const welcome = page => page.getByRole('dialog', { name: 'Willkommen: Start und Schließen' })
+const hint = page => page.getByRole('dialog', { name: 'Hinweis: Einstellungen' })
 
 const profiles = []
-test.afterAll(() => { for (const dir of profiles) fs.rmSync(dir, { recursive: true, force: true }) })
+test.afterAll(() => {
+  for (const dir of profiles) fs.rmSync(dir, { recursive: true, force: true })
+})
 
 // Erststart-Profil: ohne device-settings.json, wie bei einer frischen Installation.
 async function firstStart() {

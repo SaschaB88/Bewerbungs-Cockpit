@@ -12,7 +12,7 @@ const ROOT = path.join(__dirname, "..");
 // Pfade relativ zum Projekt (mit "/"), ohne die Komponententests.
 function rendererFiles() {
   const out = [];
-  const walk = (dir) => {
+  const walk = dir => {
     for (const entry of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
       const rel = `${dir}/${entry.name}`;
       if (entry.isDirectory()) {
@@ -29,7 +29,17 @@ function rendererFiles() {
 // exclude: Pfade, die nicht dazugehören sollen (z. B. Seiten mit eigener
 // Meldungszeile).
 function rendererSource({ exclude = [] } = {}) {
-  return rendererFiles().filter(rel => !exclude.includes(rel)).map(rel => fs.readFileSync(path.join(ROOT, rel), "utf8")).join("\n");
+  return rendererFiles()
+    .filter(rel => !exclude.includes(rel))
+    .map(rel => fs.readFileSync(path.join(ROOT, rel), "utf8"))
+    .join("\n");
 }
 
-module.exports = { rendererFiles, rendererSource };
+// Das Stylesheet, wie der Build es zusammensetzt: style.css bindet die Dateien
+// unter styles/ in der Reihenfolge der Kaskade ein.
+function rendererCss() {
+  const read = rel => fs.readFileSync(path.join(ROOT, "renderer", rel), "utf8");
+  return read("style.css").replace(/@import\s+['"]\.\/([^'"]+)['"];/g, (_, rel) => read(rel));
+}
+
+module.exports = { rendererCss, rendererFiles, rendererSource };
