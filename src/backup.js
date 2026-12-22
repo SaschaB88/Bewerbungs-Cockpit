@@ -144,7 +144,8 @@ function parseBackup(text) {
     throw new Error("Die Datei ist keine Sicherung des Bewerbungs-Cockpits.");
   }
 
-  const state = stateFromObject(rawData);
+  const report = { droppedRows: 0 };
+  const state = stateFromObject(rawData, report);
   const docsById = new Map(allDocuments(state).map(doc => [doc.id, doc]));
   const files = [];
   const seen = new Set();
@@ -177,6 +178,7 @@ function parseBackup(text) {
       counts: countsOf(state),
       files: files.length,
       documentsWithoutFile: allDocuments(state).length - files.length,
+      droppedRows: report.droppedRows,
     },
   };
 }
