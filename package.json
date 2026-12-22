@@ -1,6 +1,6 @@
 {
   "name": "bewerbungs-cockpit",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "description": "Bewerbungs-Cockpit: Bewerbungen lokal verwalten und Nachweise für das Amt erstellen",
   "main": "electron/main.js",
