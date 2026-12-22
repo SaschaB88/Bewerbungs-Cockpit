@@ -181,8 +181,8 @@ Nein. Die App arbeitet komplett offline. Internet brauchst du nur, um Links zu S
 **Werden meine Daten irgendwohin geschickt?**
 Nein. Alles bleibt auf deinem Rechner.
 
-**Die App meldet beim Start, dass die Datei beschädigt war. Was nun?**
-Die App hat die beschädigte Datei beiseitegelegt (`apptracker.json.corrupt-…`) und automatisch die letzte funktionierende Sicherung geladen. Prüfe kurz, ob deine letzten Einträge da sind.
+**Die App meldet beim Start, dass die Datei beschädigt war oder fehlt. Was nun?**
+Die App hat eine beschädigte Datei beiseitegelegt (`apptracker.json.corrupt-…`) und automatisch die letzte funktionierende Sicherung geladen. Das gilt auch, wenn `apptracker.json` fehlt oder etwas anderes darin steht. Einzelne unlesbare Einträge werden nicht geladen; die App nennt ihre Zahl und hebt die ursprüngliche Datei auf. Prüfe kurz, ob deine letzten Einträge da sind.
 
 **Bei einem Dokument steht „Datei fehlt“.**
 Die Datei liegt nicht mehr im Ordner `documents`, zum Beispiel nach dem Wiederherstellen einer alten Sicherung. Hänge sie in der Detailansicht neu an.

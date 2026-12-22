@@ -2,6 +2,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { documentsRoot, idsOnDisk } = require("./documentStore");
 const {
   APPLICATION_FIELDS,
   APPLICATION_FIELD_NAMES,
@@ -231,20 +232,51 @@ const CORRUPT_COPY_COUNT = 5;
 const DAILY_BACKUP_COUNT = 7;
 const WEEKLY_BACKUP_COUNT = 4;
 
+// Listen der Datenbankdatei. Ältere Formate haben nicht alle davon.
+const COLLECTIONS = Object.freeze([
+  "companies", "applications", "contacts", "activities", "tags", "applicationTags",
+  "contactApplications", "documents", "proofSubmissions", "trash",
+]);
+
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+// Wirft, wenn der Inhalt nicht wie eine Datenbank aussieht (z. B. "{}"). Ohne
+// diese Prüfung würde er still als leerer Bestand geladen. meta und
+// applications gab es in jedem Format, meta.schemaVersion nicht.
+function assertStructure(parsed) {
+  if (!isPlainObject(parsed)) throw new Error("Datei enthält kein gültiges Datenbankobjekt");
+  if (!isPlainObject(parsed.meta)) throw new Error("Der Abschnitt „meta“ fehlt oder ist ungültig");
+  // Neuere Versionen dürfen anders aufgebaut sein; sie werden nur gelesen.
+  if (readSchemaVersion(parsed) > SCHEMA_VERSION) return;
+  if (!Array.isArray(parsed.applications)) throw new Error("Die Liste „applications“ fehlt oder ist ungültig");
+  for (const name of COLLECTIONS) {
+    if (parsed[name] !== undefined && !Array.isArray(parsed[name])) throw new Error(`„${name}“ ist keine Liste`);
+  }
+  if (parsed.settings !== undefined && parsed.settings !== null && !isPlainObject(parsed.settings)) {
+    throw new Error("Der Abschnitt „settings“ ist ungültig");
+  }
+}
+
 // Liest und validiert eine Datenbankdatei. Wirft bei leerer, unlesbarer oder
 // strukturell ungültiger Datei, damit der Aufrufer die Datei sichern kann,
 // statt sie beim nächsten Speichern stillschweigend zu überschreiben.
-function parseStateFile(filePath) {
+// report.droppedRows zählt unlesbare Einträge, die nicht übernommen werden.
+function parseStateFile(filePath, report) {
   const raw = fs.readFileSync(filePath, "utf8");
   if (!raw.trim()) throw new Error("Datei ist leer");
-  const parsed = JSON.parse(raw);
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error("Datei enthält kein gültiges Datenbankobjekt");
-  }
-  return buildState(parsed);
+  return buildState(JSON.parse(raw), report);
 }
 
-function buildState(parsed) {
+function buildState(parsed, report = { droppedRows: 0 }) {
+  assertStructure(parsed);
+  // Normalisiert eine Liste und zählt, was dabei wegfällt.
+  const rows = (list, normalize) => {
+    const out = list.map(row => (isPlainObject(row) ? normalize(row) : null)).filter(Boolean);
+    report.droppedRows += list.length - out.length;
+    return out;
+  };
   const state = deepCloneState();
   const fileVersion = readSchemaVersion(parsed);
   if (parsed.meta && typeof parsed.meta === "object") {
@@ -260,20 +292,30 @@ function buildState(parsed) {
     };
   }
   state.settings = normalizeSettings(parsed.settings);
-  if (Array.isArray(parsed.companies)) state.companies = parsed.companies.map(normalizeCompanyRow).filter(Boolean);
-  if (Array.isArray(parsed.applications)) state.applications = parsed.applications.map(normalizeApplicationRow).filter(Boolean);
-  if (Array.isArray(parsed.contacts)) state.contacts = parsed.contacts.map(normalizeContactRow).filter(Boolean);
-  if (Array.isArray(parsed.activities)) state.activities = parsed.activities.map(normalizeActivityRow).filter(Boolean);
-  if (Array.isArray(parsed.tags)) state.tags = parsed.tags.map(normalizeTagRow).filter(Boolean);
-  if (Array.isArray(parsed.applicationTags)) state.applicationTags = parsed.applicationTags.map(normalizeApplicationTagRow).filter(Boolean);
+  if (Array.isArray(parsed.companies)) state.companies = rows(parsed.companies, normalizeCompanyRow);
+  if (Array.isArray(parsed.applications)) state.applications = rows(parsed.applications, normalizeApplicationRow);
+  if (Array.isArray(parsed.contacts)) state.contacts = rows(parsed.contacts, normalizeContactRow);
+  if (Array.isArray(parsed.activities)) state.activities = rows(parsed.activities, normalizeActivityRow);
+  if (Array.isArray(parsed.tags)) state.tags = rows(parsed.tags, normalizeTagRow);
+  if (Array.isArray(parsed.applicationTags)) state.applicationTags = rows(parsed.applicationTags, normalizeApplicationTagRow);
   if (Array.isArray(parsed.contactApplications)) {
-    state.contactApplications = parsed.contactApplications.map(normalizeContactApplicationRow).filter(Boolean);
+    state.contactApplications = rows(parsed.contactApplications, normalizeContactApplicationRow);
   }
-  if (Array.isArray(parsed.documents)) state.documents = parsed.documents.map(normalizeDocumentRow).filter(Boolean);
+  if (Array.isArray(parsed.documents)) state.documents = rows(parsed.documents, normalizeDocumentRow);
   if (Array.isArray(parsed.proofSubmissions)) {
-    state.proofSubmissions = parsed.proofSubmissions.map(normalizeSubmissionRow).filter(Boolean);
+    state.proofSubmissions = rows(parsed.proofSubmissions, normalizeSubmissionRow);
   }
-  if (Array.isArray(parsed.trash)) state.trash = parsed.trash.map(normalizeTrashRow).filter(Boolean);
+  if (Array.isArray(parsed.trash)) {
+    state.trash = rows(parsed.trash, entry => {
+      const out = normalizeTrashRow(entry);
+      if (!out) return null;
+      for (const name of ["activities", "documents"]) {
+        const raw = Array.isArray(entry[name]) ? entry[name].length : 0;
+        report.droppedRows += raw - out[name].length;
+      }
+      return out;
+    });
+  }
   ensureSequencesCoverExistingRows(state);
   migrateState(state, fileVersion, parsed);
   ensureCompanyIntegrity(state);
@@ -506,6 +548,7 @@ function preserveCorruptFile(filePath) {
 
 // Neuestes lesbares Backup unter .bak1 bis .bak5 und den zeitbasierten, nach
 // Änderungszeit. Bei Gleichstand zählt diese Reihenfolge (sort ist stabil).
+// candidates zählt die vorhandenen Dateien, auch unlesbare.
 function findNewestBackup(filePath) {
   const paths = [];
   for (let i = 1; i <= BACKUP_COUNT; i++) paths.push(backupPath(filePath, i));
@@ -521,60 +564,98 @@ function findNewestBackup(filePath) {
   candidates.sort((a, b) => b.time - a.time);
   for (const candidate of candidates) {
     try {
-      return { state: parseStateFile(candidate.path), restoredFrom: candidate.path };
+      const report = { droppedRows: 0 };
+      const state = parseStateFile(candidate.path, report);
+      return { state, restoredFrom: candidate.path, droppedRows: report.droppedRows, candidates: candidates.length };
     } catch {
       // nächstes Backup versuchen
     }
   }
-  return null;
+  return { state: deepCloneState(), restoredFrom: null, droppedRows: 0, candidates: candidates.length };
+}
+
+// Ein automatisch geladener Stand kann älter sein. Damit die Papierkorb-Leerung
+// nicht sofort Dokumente löscht, die inzwischen wieder gebraucht wurden,
+// beginnt die Frist für alle Einträge neu.
+function restartTrashPeriod(state) {
+  const now = new Date().toISOString();
+  state.trash = state.trash.map(entry => ({ ...entry, deleted_at: now }));
+  return state;
+}
+
+// Aus demselben Grund dürfen die ID-Zähler nicht hinter vorhandene
+// Dokumentordner und -dateien zurückfallen.
+function skipIdsOnDisk(state, filePath) {
+  const used = idsOnDisk(documentsRoot(path.dirname(filePath)));
+  state.meta.nextApplicationId = Math.max(state.meta.nextApplicationId, used.application + 1);
+  state.meta.nextDocumentId = Math.max(state.meta.nextDocumentId, used.document + 1);
+  return state;
 }
 
 // Lädt den Zustand. Rückgabe: { state, recovery }.
 // recovery ist null im Normalfall, sonst ein Objekt mit Details für die UI:
-//   { error, corruptCopyPath, restoredFrom, readOnly }
+//   { error, missing, droppedRows, corruptCopyPath, restoredFrom, readOnly }
 function loadState(filePath) {
-  if (!filePath || !fs.existsSync(filePath)) {
-    return { state: deepCloneState(), recovery: null };
-  }
-  try {
-    const state = parseStateFile(filePath);
-    if (state.meta.schemaVersion > SCHEMA_VERSION) {
-      return {
-        state,
-        recovery: {
-          error: `Die Datei stammt aus einer neueren Version der App (Format ${state.meta.schemaVersion}, unterstützt: ${SCHEMA_VERSION})`,
-          corruptCopyPath: null,
-          restoredFrom: null,
-          readOnly: true,
-          newerSchema: true,
-        },
-      };
-    }
-    return { state, recovery: null };
-  } catch (err) {
-    const recovery = {
-      error: err && err.message ? err.message : String(err),
-      corruptCopyPath: null,
-      restoredFrom: null,
-      readOnly: false,
-    };
+  if (!filePath) return { state: deepCloneState(), recovery: null };
+  const recovery = {
+    error: null,
+    missing: false,
+    droppedRows: 0,
+    corruptCopyPath: null,
+    restoredFrom: null,
+    readOnly: false,
+  };
+  const preserve = () => {
     try {
       recovery.corruptCopyPath = preserveCorruptFile(filePath);
     } catch {
       // Ohne Sicherungskopie darf die Originaldatei nicht überschrieben werden.
       recovery.readOnly = true;
     }
-    const backup = findNewestBackup(filePath);
-    if (!backup) return { state: deepCloneState(), recovery };
-    recovery.restoredFrom = backup.restoredFrom;
+  };
+  const fromBackup = () => {
+    const { state, restoredFrom, droppedRows } = findNewestBackup(filePath);
+    recovery.restoredFrom = restoredFrom;
+    recovery.droppedRows = droppedRows;
     // Auch ein Backup aus einer neueren Version darf nur gelesen werden, sonst
     // gehen dessen unbekannte Felder beim Speichern verloren.
-    if (backup.state.meta.schemaVersion > SCHEMA_VERSION) {
-      recovery.error = `${recovery.error}. Das geladene Backup stammt aus einer neueren Version der App (Format ${backup.state.meta.schemaVersion}, unterstützt: ${SCHEMA_VERSION})`;
+    if (state.meta.schemaVersion > SCHEMA_VERSION) {
+      recovery.error = `${recovery.error}. Das geladene Backup stammt aus einer neueren Version der App (Format ${state.meta.schemaVersion}, unterstützt: ${SCHEMA_VERSION})`;
       recovery.newerSchema = true;
       recovery.readOnly = true;
     }
-    return { state: backup.state, recovery };
+    return { state: skipIdsOnDisk(restartTrashPeriod(state), filePath), recovery };
+  };
+
+  if (!fs.existsSync(filePath)) {
+    // Ohne Backups ist es der erste Start.
+    if (!findNewestBackup(filePath).candidates) return { state: deepCloneState(), recovery: null };
+    recovery.missing = true;
+    recovery.error = "Die Datei fehlt";
+    return fromBackup();
+  }
+  try {
+    const report = { droppedRows: 0 };
+    const state = parseStateFile(filePath, report);
+    if (state.meta.schemaVersion > SCHEMA_VERSION) {
+      return {
+        state,
+        recovery: {
+          ...recovery,
+          error: `Die Datei stammt aus einer neueren Version der App (Format ${state.meta.schemaVersion}, unterstützt: ${SCHEMA_VERSION})`,
+          readOnly: true,
+          newerSchema: true,
+        },
+      };
+    }
+    if (!report.droppedRows) return { state, recovery: null };
+    recovery.droppedRows = report.droppedRows;
+    preserve();
+    return { state, recovery };
+  } catch (err) {
+    recovery.error = err && err.message ? err.message : String(err);
+    preserve();
+    return fromBackup();
   }
 }
 
@@ -1036,11 +1117,8 @@ function runInTransaction(db, fn) {
 // Prüft und normalisiert einen kompletten Datenbestand (z. B. aus einer
 // Sicherung) wie beim Laden der Datei. Wirft bei ungültigem Inhalt und bei
 // Daten aus einer neueren App-Version.
-function stateFromObject(parsed) {
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error("Datei enthält kein gültiges Datenbankobjekt");
-  }
-  const state = buildState(parsed);
+function stateFromObject(parsed, report) {
+  const state = buildState(parsed, report);
   if (state.meta.schemaVersion > SCHEMA_VERSION) {
     throw new Error(`Die Daten stammen aus einer neueren Version der App (Format ${state.meta.schemaVersion}, unterstützt: ${SCHEMA_VERSION}). Bitte die App aktualisieren.`);
   }

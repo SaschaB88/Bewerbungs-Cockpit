@@ -210,6 +210,11 @@ export default function DataPage({ toast = () => {}, onOpenSettings }) {
             <p id="restore-confirm-title"><strong>{restore.fileName}</strong>
               {summary.createdAt ? ` vom ${formatDateTime(summary.createdAt)}` : ''}
             </p>
+            {summary.droppedRows > 0 && (
+              <p className="form-error">
+                {plural(summary.droppedRows, 'Eintrag ist', 'Einträge sind')} unlesbar und {summary.droppedRows === 1 ? 'wird' : 'werden'} nicht übernommen.
+              </p>
+            )}
             <p>Enthält: {countsText(summary.counts)}.</p>
             {summary.kind !== 'database' && summary.documentsWithoutFile > 0 && (
               <p className="form-error">
