@@ -254,7 +254,7 @@ Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Tem
   - `lib/`: Helfer ohne React: Anzeige (`format.js`: Anschrift, Aktivitätstyp usw.), Formularwerte, Zählwörter
   - `DataStore.jsx`: gemeinsamer Datenstore (Context + `useReducer`); nach einer Änderung werden nur die betroffenen Listen neu geladen
   - `appContext.js`: app-weite Kontexte für Toasts und „Neue Bewerbung“
-  - `style.css`
+  - `style.css`: bindet die Stile aus `styles/` ein (je Bereich eine Datei, die Reihenfolge bestimmt die Kaskade)
 - `src/domain/`: Fachfunktionen je Bereich (`applications.js`, `companies.js`, `contacts.js`, `activities.js`, `documents.js`, `tags.js`, `trash.js`, `settings.js`, `proofs.js`); ohne Electron und Dateisystem. `index.js` ist die Schnittstelle für den Rest der App
   - `input/`: Eingabeprüfung, eine Stelle je Bereich; prüft und normalisiert, ändert nichts (Ausnahme: eine neu genannte Firma wird angelegt)
 - `src/shared/input.js`: Bausteine der Eingabeprüfung ohne Fachwissen

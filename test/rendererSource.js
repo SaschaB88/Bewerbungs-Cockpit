@@ -35,4 +35,11 @@ function rendererSource({ exclude = [] } = {}) {
     .join("\n");
 }
 
-module.exports = { rendererFiles, rendererSource };
+// Das Stylesheet, wie der Build es zusammensetzt: style.css bindet die Dateien
+// unter styles/ in der Reihenfolge der Kaskade ein.
+function rendererCss() {
+  const read = rel => fs.readFileSync(path.join(ROOT, "renderer", rel), "utf8");
+  return read("style.css").replace(/@import\s+['"]\.\/([^'"]+)['"];/g, (_, rel) => read(rel));
+}
+
+module.exports = { rendererCss, rendererFiles, rendererSource };
