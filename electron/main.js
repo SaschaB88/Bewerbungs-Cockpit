@@ -45,6 +45,7 @@ const notifiedReminderKeys = new Set();
 // fällig ist (deckt auch den Tageswechsel bei laufender App ab).
 const AUTO_BACKUP_CHECK_MS = 60 * 60 * 1000;
 let autoBackupErrorNotified = false;
+let autoBackupWarningNotified = false;
 
 // Autostart und Tray (F10): gerätebezogene Einstellungen in userData.
 // isQuitting ist true, sobald die App wirklich beendet wird (Tray-Menü, Strg+Q,
@@ -133,12 +134,9 @@ function runAutoBackupIfDue(win) {
     const userData = app.getPath("userData");
     const res = autoBackup.runIfDue({ db: dbHandle, documentsDir, userDataDir: userData, config: autoBackup.loadConfig(userData) });
     if (!res) return;
-    if (res.ok) {
-      autoBackupErrorNotified = false;
-    } else if (!autoBackupErrorNotified && Notification.isSupported()) {
-      // Pro Sitzung nur einmal melden; die Datensicherung-Seite zeigt den Fehler dauerhaft.
-      autoBackupErrorNotified = true;
-      const n = new Notification({ title: `${PRODUCT_NAME}: Automatische Sicherung fehlgeschlagen`, body: res.error });
+    // Pro Sitzung nur einmal melden; die Einstellungen zeigen Fehler und Warnung dauerhaft.
+    const notify = (title, body) => {
+      const n = new Notification({ title: `${PRODUCT_NAME}: ${title}`, body });
       n.on("click", () => {
         if (win && !win.isDestroyed()) {
           if (win.isMinimized()) win.restore();
@@ -147,6 +145,18 @@ function runAutoBackupIfDue(win) {
         }
       });
       n.show();
+    };
+    if (res.ok) {
+      autoBackupErrorNotified = false;
+      if (!res.warning) {
+        autoBackupWarningNotified = false;
+      } else if (!autoBackupWarningNotified && Notification.isSupported()) {
+        autoBackupWarningNotified = true;
+        notify("Automatische Sicherung unvollständig", res.warning);
+      }
+    } else if (!autoBackupErrorNotified && Notification.isSupported()) {
+      autoBackupErrorNotified = true;
+      notify("Automatische Sicherung fehlgeschlagen", res.error);
     }
   } catch (err) {
     console.error("Automatische Sicherung:", err && err.message ? err.message : err);
@@ -861,7 +871,7 @@ app.whenReady().then(() => {
     if (canceled || !filePaths || !filePaths.length) return { ok: false, reason: "canceled" };
     autoBackup.checkFolder(filePaths[0]);
     autoBackupErrorNotified = false;
-    autoBackup.saveConfig(userData, { ...current, folder: path.resolve(filePaths[0]), lastError: null });
+    autoBackup.saveConfig(userData, { ...current, folder: path.resolve(filePaths[0]), lastError: null, lastWarning: null });
     return { ok: true, ...autoBackup.describeAutoBackup(autoBackup.loadConfig(userData)) };
   });
 

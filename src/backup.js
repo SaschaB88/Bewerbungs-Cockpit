@@ -94,11 +94,23 @@ function backupFileName(now = new Date()) {
   return `Bewerbungs-Cockpit-Sicherung_${localDayString(now)}.json`;
 }
 
-// Schreibt die Sicherung atomar (temporäre Datei, dann umbenennen).
+// Schreibt die Sicherung atomar (temporäre Datei, dann umbenennen). Vor dem
+// Umbenennen wird sie auf den Datenträger geschrieben und zurückgelesen, damit
+// eine halbe Datei (USB-Stick, Netzlaufwerk) keinen guten Stand ersetzt.
 function writeBackupFile(filePath, backup) {
   const tmp = `${filePath}.tmp-${process.pid}-${Date.now()}`;
   try {
-    fs.writeFileSync(tmp, serializeBackup(backup), "utf8");
+    const payload = Buffer.from(serializeBackup(backup), "utf8");
+    const fd = fs.openSync(tmp, "w");
+    try {
+      fs.writeFileSync(fd, payload);
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
+    if (!fs.readFileSync(tmp).equals(payload)) {
+      throw new Error("Die Sicherung wurde nicht vollständig geschrieben.");
+    }
     fs.renameSync(tmp, filePath);
   } catch (err) {
     try { fs.rmSync(tmp, { force: true }); } catch { /* ignore */ }
