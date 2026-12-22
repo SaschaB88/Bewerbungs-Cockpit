@@ -107,7 +107,7 @@ Alles, was nach dem Abschicken passiert: Eingangsbestätigung, Telefoninterview,
 Hier erstellst du die Liste für das Amt, siehe nächster Abschnitt.
 
 ### Papierkorb
-- **Löschen ist rückgängig zu machen:** Eine gelöschte Bewerbung kommt in den Papierkorb (eigener Eintrag in der Navigation) und bleibt dort 30 Tage mit Aktivitäten, Dokumenten und Tags erhalten. Direkt nach dem Löschen bietet ein Hinweis 10 Sekunden lang **Rückgängig** an. Im Papierkorb kannst du Bewerbungen wiederherstellen, einzeln endgültig löschen oder den Papierkorb leeren. Er ist Teil jeder Sicherung (auch der automatischen) und wird beim Wiederherstellen einer Sicherung mit zurückgespielt.
+- **Löschen ist rückgängig zu machen:** Eine gelöschte Bewerbung kommt in den Papierkorb (eigener Eintrag in der Navigation, mit der Anzahl daneben) und bleibt dort 30 Tage mit Aktivitäten, Dokumenten und Tags erhalten. Direkt nach dem Löschen bietet ein Hinweis 10 Sekunden lang **Rückgängig** an. Im Papierkorb kannst du Bewerbungen wiederherstellen, einzeln endgültig löschen oder den Papierkorb leeren. Er ist Teil jeder Sicherung (auch der automatischen) und wird beim Wiederherstellen einer Sicherung mit zurückgespielt.
 
 ### Datensicherung
 - **Sicherung erstellen:** schreibt alle Daten und angehängten Dokumente (auch die des Papierkorbs) in eine einzige Datei (`Bewerbungs-Cockpit-Sicherung_<Datum>.json`).

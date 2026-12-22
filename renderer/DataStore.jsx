@@ -6,6 +6,7 @@ import { contactsApi } from './api/contacts.js'
 import { activitiesApi } from './api/activities.js'
 import { dashboardApi } from './api/dashboard.js'
 import { proofsApi } from './api/proofs.js'
+import { trashApi } from './api/trash.js'
 
 // Store für Listen und Kennzahlen (Logik in src/dataStore.mjs).
 //
@@ -27,6 +28,7 @@ const LOADERS = {
   reminders: () => dashboardApi.getReminders?.(),
   proofs: () => proofsApi.listProofSubmissions?.(),
   proofStatus: () => proofsApi.getProofStatus?.(),
+  trash: () => trashApi.listTrash?.(),
 }
 
 // Listen kommen immer als Array an, auch wenn die API fehlt.
