@@ -820,7 +820,11 @@ app.whenReady().then(() => {
       title: "Sicherung wiederherstellen",
       defaultPath: app.getPath("documents"),
       properties: ["openFile"],
-      filters: [{ name: "Sicherung (JSON)", extensions: ["json"] }],
+      // .daily-/.weekly-Dateien haben keine feste Endung: über "Alle Dateien".
+      filters: [
+        { name: "Sicherung oder Datenbankkopie", extensions: ["json", "bak1", "bak2", "bak3", "bak4", "bak5"] },
+        { name: "Alle Dateien", extensions: ["*"] },
+      ],
     });
     if (canceled || !filePaths || !filePaths.length) return { ok: false, reason: "canceled" };
     const parsed = readBackupFile(filePaths[0]);
