@@ -1,0 +1,43 @@
+/* Design-Umschalter in der Seitenleiste (Review P4) */
+.theme-switcher {
+  margin-top: 12px;
+  padding: 12px 10px 0;
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: 4px;
+}
+.sidebar .theme-switcher select {
+  min-height: 28px;
+  padding: 2px 6px;
+  font-size: 12px;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+/* Helles Design (Review P4, optional) */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-strong: #f0f0f2;
+  --input: #ffffff;
+  --text: #17181b;
+  --muted: #62666f;
+  --border: #e6e6e9;
+  --border-strong: #cfd0d5;
+  --accent: #2b62d9;
+  --primary: #17181b;
+  --primary-text: #ffffff;
+  --success: #197a4b;
+  --warning: #8f5f00;
+  --danger: #c03232;
+}
+:root[data-theme="light"] .sidebar {
+  background: #f7f7f8;
+}
+:root[data-theme="light"] .modal-backdrop,
+:root[data-theme="light"] .drawer-backdrop {
+  background: rgba(23, 24, 27, 0.3);
+}

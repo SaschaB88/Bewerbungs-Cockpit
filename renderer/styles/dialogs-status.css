@@ -1,0 +1,141 @@
+/* Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(3px);
+  z-index: 50;
+  display: grid;
+  place-items: center;
+}
+.modal {
+  width: 520px;
+  max-width: calc(100vw - 48px);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.4);
+  padding: 16px;
+}
+.modal h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+.modal p {
+  margin-top: 6px;
+}
+.modal-discard {
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-strong);
+}
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+.table tbody tr:hover td {
+  background: var(--surface-strong);
+}
+.row-clickable {
+  cursor: pointer;
+}
+
+/* Make sure interactive elements remain interactive */
+button,
+input,
+select,
+textarea,
+a {
+  pointer-events: auto;
+}
+
+.badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-size: 11px;
+  border: 1px solid var(--border-strong);
+  color: var(--muted);
+  font-weight: 500;
+}
+/* Status nach stabilem Schlüssel (src/statusWorkflow.js): farbiger Punkt, Text neutral */
+[class*="status-planned"],
+[class*="status-applied"],
+[class*="status-acknowledged"],
+[class*="status-interview"],
+[class*="status-offer"],
+[class*="status-hired"],
+[class*="status-rejected"],
+[class*="status-withdrawn"],
+[class*="status-no_response"],
+[class*="status-on_hold"] {
+  --dot: var(--muted);
+  padding-left: 20px;
+  color: var(--text);
+  background-image: radial-gradient(circle at 9px 50%, var(--dot) 3.5px, transparent 4.5px);
+}
+.status-planned {
+  --dot: var(--border-strong) !important;
+}
+.status-interview {
+  --dot: var(--accent) !important;
+}
+.status-offer,
+.status-hired {
+  --dot: var(--success) !important;
+}
+.status-rejected {
+  --dot: var(--danger) !important;
+}
+.status-on_hold {
+  --dot: var(--warning) !important;
+}
+/* Schnelländerung in der Tabelle: Badge als Auswahlfeld */
+.status-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.status-select {
+  appearance: auto;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  min-width: 130px;
+  max-width: 190px;
+  min-height: 28px;
+  padding-block: 2px;
+  background-color: transparent;
+  border-color: transparent;
+}
+.status-select:hover {
+  border-color: var(--border-strong);
+}
+.status-select:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.status-select option {
+  background: var(--surface);
+  color: var(--text);
+}
+.btn-hint {
+  min-height: 22px;
+  padding: 0 8px;
+  font-size: 11px;
+  border-style: dashed;
+}
+
+.link {
+  color: var(--accent);
+  text-decoration: none;
+}
+.link:hover {
+  text-decoration: underline;
+}

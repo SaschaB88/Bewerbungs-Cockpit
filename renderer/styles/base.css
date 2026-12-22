@@ -1,0 +1,55 @@
+/* Design "Werkzeug": neutrale Flächen, haarfeine Linien, ein Akzent, keine
+   Verläufe. Schatten nur dort, wo etwas über der Seite liegt. */
+:root {
+  --bg: #0e0f11;
+  --surface: #141518;
+  --surface-strong: #1c1e22;
+  --input: #141518;
+  --text: #ededef;
+  --muted: #9296a0;
+  --border: #24262b;
+  --border-strong: #363940;
+  --accent: #6c9cff;
+  --primary: #ededef;
+  --primary-text: #111214;
+  --success: #4cc38a;
+  --warning: #e2a63d;
+  --danger: #ef6a6a;
+  --radius: 6px;
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  font-family: "Inter Variable", Inter, "Segoe UI", system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--bg);
+}
+button,
+textarea,
+select,
+input {
+  font-family: inherit;
+}
+
+h1 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+h2 {
+  font-weight: 600;
+}
+p {
+  color: var(--muted);
+  margin: 0;
+}

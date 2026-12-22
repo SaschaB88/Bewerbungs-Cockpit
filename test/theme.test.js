@@ -6,7 +6,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
-const { rendererSource } = require("./rendererSource");
+const { rendererCss, rendererSource } = require("./rendererSource");
 
 const load = () => import("../src/theme.mjs");
 
@@ -56,7 +56,7 @@ test("gesperrter Speicher führt nicht zum Absturz", async () => {
 });
 
 test("CSS: helles Theme überschreibt die Farbvariablen", () => {
-  const css = fs.readFileSync(path.join(__dirname, "..", "renderer", "style.css"), "utf8");
+  const css = rendererCss();
   const block = /:root\[data-theme="light"\] \{([^}]*)\}/.exec(css);
   assert.ok(block, "Block für das helle Theme fehlt");
   for (const v of ["--bg", "--text", "--muted", "--border", "--surface", "--accent", "--danger"]) {
@@ -86,7 +86,7 @@ test("explicitThemePreference und Fensterhintergrund (B2-5)", async () => {
 
 test("Fensterhintergrund passt zu den Farben in style.css", async () => {
   const { WINDOW_BACKGROUND } = await load();
-  const css = fs.readFileSync(path.join(__dirname, "..", "renderer", "style.css"), "utf8");
+  const css = rendererCss();
   assert.match(css, new RegExp(`:root \\{[^}]*--bg: ${WINDOW_BACKGROUND.dark}`, "i"));
   assert.match(css, new RegExp(`:root\\[data-theme="light"\\] \\{[^}]*--bg: ${WINDOW_BACKGROUND.light}`, "i"));
 });

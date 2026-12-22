@@ -1,0 +1,144 @@
+.panel-header {
+  padding: 4px 4px 12px;
+}
+.panel-title {
+  margin: 0;
+  font-size: 14px;
+}
+.panel-subtitle {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.form-row.full {
+  grid-column: 1 / -1;
+}
+.form-section-title {
+  grid-column: 1 / -1;
+  margin: 10px 0 -4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+  color: var(--text);
+}
+.form-row.checkbox label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  cursor: pointer;
+}
+.form-row.checkbox input {
+  width: auto;
+}
+.form-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+.form-error {
+  color: var(--danger);
+}
+input,
+select,
+textarea {
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-strong);
+  background-color: var(--input);
+  color: var(--text);
+  font-size: 13px;
+  pointer-events: auto;
+  -webkit-user-select: text;
+  user-select: text;
+}
+input[type="checkbox"],
+input[type="radio"] {
+  width: auto;
+  min-height: 0;
+  accent-color: var(--accent);
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+  border-color: transparent;
+}
+
+select option {
+  color: var(--text);
+  background-color: var(--surface);
+}
+
+@media (max-width: 720px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+label {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 4px;
+}
+.table th,
+.table td {
+  border-bottom: 1px solid var(--border);
+  padding: 8px 10px;
+  text-align: left;
+}
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+/* Falls eine Tabelle doch breiter wird als der Inhalt: nur sie scrollt, nicht die ganze Seite. */
+.table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+/* Aktionen in Tabellen: kompakt und umbrechend, damit die Tabelle bei der Standardfenstergröße nicht über den Rand läuft. */
+.table td .actions {
+  margin-top: 0;
+  gap: 2px;
+  flex-wrap: nowrap;
+}
+.table td .actions .btn {
+  min-height: 26px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+.table th,
+.table td {
+  vertical-align: middle;
+}
+.table th {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 12px 14px;
+  position: relative;
+  z-index: 2;
+}

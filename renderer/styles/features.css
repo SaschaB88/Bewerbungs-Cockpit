@@ -1,0 +1,74 @@
+/* Sammelaktionen der Bewerbungsliste (F9) */
+.col-select {
+  width: 32px;
+  text-align: center;
+}
+.bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 8px 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface-strong);
+}
+.bulk-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bulk-bar .form-error {
+  flex-basis: 100%;
+}
+tr[aria-selected="true"] {
+  background: var(--surface-strong);
+}
+
+/* Gesprächsvorbereitung (F12) */
+.prep-checklist {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+}
+.prep-checklist legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
+.prep-checklist-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.prep-checklist-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.prep-checklist-item input[type="text"] {
+  flex: 1;
+}
+
+/* Auswertung nach Fundstelle und Art (F11) */
+.source-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.source-head .panel-title {
+  margin: 0;
+}
+.btn-group {
+  display: inline-flex;
+  gap: 6px;
+}
+.source-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
