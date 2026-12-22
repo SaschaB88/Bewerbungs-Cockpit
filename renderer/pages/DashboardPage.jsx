@@ -48,7 +48,10 @@ function BarList({ items, base, ariaLabel }) {
           <span className="bar-track">
             <span className="bar-fill" style={{ width: `${Math.round((item.count / max) * 100)}%` }} />
           </span>
-          <span className="bar-value">{item.count}{item.percent !== undefined && item.percent !== null ? ` (${item.percent} %)` : ''}</span>
+          <span className="bar-value">
+            {item.count}
+            {item.percent !== undefined && item.percent !== null ? ` (${item.percent} %)` : ''}
+          </span>
         </li>
       ))}
     </ul>
@@ -61,7 +64,9 @@ function OverviewPanel({ stats, onNew }) {
     return (
       <section className="panel overview-panel">
         <EmptyState title="Noch keine Bewerbungen" text="Trage deine erste Bewerbung ein. Danach siehst du hier Status, Quoten und den Verlauf.">
-          <button type="button" className="btn btn-primary" onClick={onNew}>Erste Bewerbung eintragen</button>
+          <button type="button" className="btn btn-primary" onClick={onNew}>
+            Erste Bewerbung eintragen
+          </button>
         </EmptyState>
       </section>
     )
@@ -72,21 +77,14 @@ function OverviewPanel({ stats, onNew }) {
         <div>
           <h2 className="panel-title">Offen nach Status</h2>
           {stats.openByStatus.length ? (
-            <BarList
-              ariaLabel="Offene Bewerbungen nach Status"
-              items={stats.openByStatus.map(s => ({ key: s.status, label: s.label, count: s.count }))}
-            />
+            <BarList ariaLabel="Offene Bewerbungen nach Status" items={stats.openByStatus.map(s => ({ key: s.status, label: s.label, count: s.count }))} />
           ) : (
             <p className="panel-subtitle">Keine offenen Bewerbungen.</p>
           )}
         </div>
         <div>
           <h2 className="panel-title">Verlauf aller Bewerbungen</h2>
-          {stats.sent ? (
-            <BarList ariaLabel="Funnel" base={stats.sent} items={stats.funnel} />
-          ) : (
-            <p className="panel-subtitle">Noch nichts abgeschickt.</p>
-          )}
+          {stats.sent ? <BarList ariaLabel="Funnel" base={stats.sent} items={stats.funnel} /> : <p className="panel-subtitle">Noch nichts abgeschickt.</p>}
         </div>
       </div>
     </section>
@@ -102,7 +100,9 @@ export default function DashboardPage({ onOpenProof }) {
         <h1>Dashboard</h1>
         <p>{new Date().toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })}</p>
         <div className="actions">
-          <button className="btn btn-primary" onClick={openNewApplication} title="Strg+N">Bewerbung eintragen</button>
+          <button className="btn btn-primary" onClick={openNewApplication} title="Strg+N">
+            Bewerbung eintragen
+          </button>
         </div>
       </header>
       <KpiCards stats={stats} />

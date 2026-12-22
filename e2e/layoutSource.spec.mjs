@@ -5,8 +5,12 @@ import { launchApp } from './app.mjs'
 
 let ctx
 
-test.beforeAll(async () => { ctx = await launchApp() })
-test.afterAll(async () => { await ctx?.close() })
+test.beforeAll(async () => {
+  ctx = await launchApp()
+})
+test.afterAll(async () => {
+  await ctx?.close()
+})
 
 function readDb(userData) {
   return JSON.parse(fs.readFileSync(path.join(userData, 'apptracker.json'), 'utf8'))
@@ -59,11 +63,12 @@ test('Fundstelle: bei offenem Menü scrollt das Mausrad die Seite nicht', async 
   await page.keyboard.press('Control+n')
   const dialog = page.getByRole('dialog', { name: 'Neue Bewerbung' })
   const source = dialog.getByLabel('Fundstelle:', { exact: true })
-  const wheelPrevented = () => page.evaluate(() => {
-    const ev = new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true })
-    document.body.dispatchEvent(ev)
-    return ev.defaultPrevented
-  })
+  const wheelPrevented = () =>
+    page.evaluate(() => {
+      const ev = new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true })
+      document.body.dispatchEvent(ev)
+      return ev.defaultPrevented
+    })
   expect(await wheelPrevented()).toBe(false)
   await source.dispatchEvent('mousedown', { button: 0 })
   expect(await wheelPrevented()).toBe(true)

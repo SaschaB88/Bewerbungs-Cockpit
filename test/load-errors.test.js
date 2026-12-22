@@ -10,7 +10,11 @@ const Module = require("node:module");
 function loadPreload(invoke) {
   let api = null;
   const electron = {
-    contextBridge: { exposeInMainWorld: (_name, value) => { api = value; } },
+    contextBridge: {
+      exposeInMainWorld: (_name, value) => {
+        api = value;
+      },
+    },
     ipcRenderer: { invoke },
   };
   const origLoad = Module._load;
@@ -29,7 +33,9 @@ function loadPreload(invoke) {
 }
 
 test("Preload reicht Ladefehler durch, statt eine leere Liste zu liefern", async () => {
-  const api = loadPreload(async () => { throw new Error("Datei gesperrt"); });
+  const api = loadPreload(async () => {
+    throw new Error("Datei gesperrt");
+  });
   for (const name of ["listApplications", "listTags", "listContacts", "listCompanies", "listActivities", "getStats"]) {
     await assert.rejects(() => api[name](), /Datei gesperrt/, name);
   }
@@ -41,7 +47,9 @@ test("Preload liefert bei Erfolg die Daten unverändert", async () => {
 });
 
 test("Optionslisten behalten ihren Fallback (null)", async () => {
-  const api = loadPreload(async () => { throw new Error("x"); });
+  const api = loadPreload(async () => {
+    throw new Error("x");
+  });
   assert.strictEqual(await api.getStatusOptions(), null);
 });
 

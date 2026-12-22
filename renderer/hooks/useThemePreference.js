@@ -49,7 +49,7 @@ export function useThemePreference() {
     return () => media.removeEventListener('change', apply)
   }, [pref])
 
-  const setPref = (value) => {
+  const setPref = value => {
     const saved = saveThemePreference(window.localStorage, value)
     Promise.resolve(window.api?.updateSettings?.({ theme: saved })).catch(() => {})
     setPrefState(saved)

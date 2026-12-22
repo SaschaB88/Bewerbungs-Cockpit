@@ -8,15 +8,7 @@
 // aus (src/shortcuts.mjs); die Menüeinträge zeigen den Kurzbefehl nur an
 // (registerAccelerator: false), damit er nicht doppelt greift.
 
-const MENU_ACTIONS = Object.freeze([
-  "new-application",
-  "search",
-  "open-data",
-  "open-settings",
-  "theme:system",
-  "theme:dark",
-  "theme:light",
-]);
+const MENU_ACTIONS = Object.freeze(["new-application", "search", "open-data", "open-settings", "theme:system", "theme:dark", "theme:light"]);
 
 function isMenuAction(value) {
   return typeof value === "string" && MENU_ACTIONS.includes(value);
@@ -45,11 +37,7 @@ function buildMenuTemplate({ isDev = false, theme = "dark", handlers }) {
   ];
   // Entwicklerwerkzeuge und Neuladen nur im Entwicklungslauf.
   if (isDev) {
-    view.push(
-      { type: "separator" },
-      { role: "reload", label: "Neu laden" },
-      { role: "toggleDevTools", label: "Entwicklerwerkzeuge" },
-    );
+    view.push({ type: "separator" }, { role: "reload", label: "Neu laden" }, { role: "toggleDevTools", label: "Entwicklerwerkzeuge" });
   }
 
   return [

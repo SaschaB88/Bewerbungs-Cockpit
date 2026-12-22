@@ -14,7 +14,9 @@ export function useSessionState(key, initial) {
     return initial
   })
   useEffect(() => {
-    try { window.sessionStorage?.setItem(key, JSON.stringify(value)) } catch {}
+    try {
+      window.sessionStorage?.setItem(key, JSON.stringify(value))
+    } catch {}
   }, [key, value])
   return [value, setValue]
 }

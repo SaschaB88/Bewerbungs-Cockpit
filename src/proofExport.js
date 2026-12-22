@@ -6,13 +6,7 @@
 //
 // Alle Funktionen hier sind rein (kein Electron), damit sie testbar bleiben.
 
-const {
-  CHANNEL_OPTIONS,
-  RESULT_OPTIONS,
-  optionLabel,
-  parseDay,
-  localDayString,
-} = require("./applicationFields");
+const { CHANNEL_OPTIONS, RESULT_OPTIONS, optionLabel, parseDay, localDayString } = require("./applicationFields");
 const { escapeHtml } = require("./htmlSafety");
 const { statusLabel } = require("./statusWorkflow");
 
@@ -73,7 +67,7 @@ function placementText(app) {
 function proofAddress(app) {
   const own = { street: app.employer_street, zip: app.employer_zip, city: app.employer_city };
   const hasOwn = Boolean(own.street || own.zip || own.city);
-  const source = hasOwn ? own : (app.company_address || {});
+  const source = hasOwn ? own : app.company_address || {};
   return { street: source.street || "", zip: source.zip || "", city: source.city || "" };
 }
 
@@ -170,12 +164,7 @@ function renderProofCsv(report) {
 
 // Druckseite ohne Skripte: Inhalte sind maskiert, die CSP verbietet zusätzlich
 // jedes Script und jeden Netzwerkzugriff.
-const PRINT_CONTENT_SECURITY_POLICY = [
-  "default-src 'none'",
-  "style-src 'unsafe-inline'",
-  "base-uri 'none'",
-  "form-action 'none'",
-].join("; ");
+const PRINT_CONTENT_SECURITY_POLICY = ["default-src 'none'", "style-src 'unsafe-inline'", "base-uri 'none'", "form-action 'none'"].join("; ");
 
 // Helles Drucklayout, unabhängig vom Dark Theme der App.
 const PRINT_STYLE = `@page{size:A4 landscape;margin:14mm 12mm 16mm}
@@ -208,17 +197,18 @@ function lines(...parts) {
 
 function renderRow(row) {
   const address = [row.street, [row.zip, row.city].filter(Boolean).join(" ")].filter(Boolean);
-  const employer = `<strong>${escapeHtml(row.company)}</strong>` +
-    (address.length ? `<br/><span class="sub">${lines(...address)}</span>` : "");
+  const employer = `<strong>${escapeHtml(row.company)}</strong>` + (address.length ? `<br/><span class="sub">${lines(...address)}</span>` : "");
   const roleSub = [
     row.referenceNumber ? `Kennziffer: ${row.referenceNumber}` : "",
     row.placement ? `Vermittlungsvorschlag: ${row.placement}` : "",
     row.source ? `Fundstelle: ${row.source}` : "",
   ].filter(Boolean);
   const role = escapeHtml(row.role) + (roleSub.length ? `<br/><span class="sub">${lines(...roleSub)}</span>` : "");
-  return `<tr><td class="c-nr">${escapeHtml(row.number)}</td><td class="c-date">${escapeHtml(row.date)}</td>` +
+  return (
+    `<tr><td class="c-nr">${escapeHtml(row.number)}</td><td class="c-date">${escapeHtml(row.date)}</td>` +
     `<td class="c-emp">${employer}</td><td class="c-role">${role}</td>` +
-    `<td class="c-chan">${escapeHtml(row.channel)}</td><td>${escapeHtml(row.result)}</td></tr>`;
+    `<td class="c-chan">${escapeHtml(row.channel)}</td><td>${escapeHtml(row.result)}</td></tr>`
+  );
 }
 
 function renderProofHtml(report) {
@@ -241,10 +231,12 @@ function renderProofHtml(report) {
   const sign =
     `<p class="note">Anzahl Bewerbungen im Zeitraum: ${escapeHtml(report.rows.length)} · erstellt am ${escapeHtml(report.createdAt)}</p>` +
     `<div class="sign"><div>Ort, Datum</div><div>Unterschrift</div></div>`;
-  return `<!doctype html><html lang="de"><head><meta charset="utf-8"/>` +
+  return (
+    `<!doctype html><html lang="de"><head><meta charset="utf-8"/>` +
     `<meta http-equiv="Content-Security-Policy" content="${escapeHtml(PRINT_CONTENT_SECURITY_POLICY)}"/>` +
     `<title>${escapeHtml(`${report.title} ${report.periodLabel}`)}</title><style>${PRINT_STYLE}</style></head>` +
-    `<body><h1>${escapeHtml(report.title)}</h1>${head}${table}${sign}</body></html>`;
+    `<body><h1>${escapeHtml(report.title)}</h1>${head}${table}${sign}</body></html>`
+  );
 }
 
 // Fußzeile für printToPDF (eigene Vorlage von Chromium, nur Seitenzahlen).

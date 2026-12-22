@@ -16,7 +16,7 @@ function SourceField({ form, onChange, sources, idPrefix }) {
   // lädt, gilt ein vorhandener Wert nicht als eigener.
   const other = form.source_other || (sources.length > 0 && !!form.source && !known)
   const emit = (name, value, type = 'text') => onChange({ target: { name, value, type, checked: value } })
-  const selectValue = other ? OTHER : (form.source || '')
+  const selectValue = other ? OTHER : form.source || ''
 
   function choose(e) {
     const value = e.target.value
@@ -36,7 +36,11 @@ function SourceField({ form, onChange, sources, idPrefix }) {
         <label htmlFor={`${idPrefix}-source`}>Fundstelle:</label>
         <LockedSelect id={`${idPrefix}-source`} value={selectValue} onChange={choose}>
           <option value="">–</option>
-          {sources.map(s => <option key={s} value={s}>{s}</option>)}
+          {sources.map(s => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
           <option value={OTHER}>Sonstiges …</option>
         </LockedSelect>
       </div>
@@ -58,13 +62,17 @@ function SourceField({ form, onChange, sources, idPrefix }) {
 }
 
 export default function ApplicationExtraFields({ form, onChange, options, idPrefix, showArchived = true }) {
-  const id = (name) => `${idPrefix}-${name}`
+  const id = name => `${idPrefix}-${name}`
   const select = (name, label, list) => (
     <div className="form-row">
       <label htmlFor={id(name)}>{label}:</label>
       <LockedSelect id={id(name)} name={name} value={form[name]} onChange={onChange}>
         <option value="">–</option>
-        {list.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+        {list.map(o => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
       </LockedSelect>
     </div>
   )
@@ -101,7 +109,9 @@ export default function ApplicationExtraFields({ form, onChange, options, idPref
       {date('follow_up_at', 'Nachfassen am')}
 
       <h3 className="form-section-title">Arbeitgeber und Stelle</h3>
-      <p className="form-row full panel-subtitle">Die Anschrift nur eintragen, wenn sie von der Anschrift der Firma abweicht (z. B. Niederlassung). Sonst gilt die Firmenanschrift von der Seite „Firmen“.</p>
+      <p className="form-row full panel-subtitle">
+        Die Anschrift nur eintragen, wenn sie von der Anschrift der Firma abweicht (z. B. Niederlassung). Sonst gilt die Firmenanschrift von der Seite „Firmen“.
+      </p>
       {text('employer_street', 'Straße und Hausnummer', { full: true })}
       {text('employer_zip', 'PLZ')}
       {text('employer_city', 'Ort')}

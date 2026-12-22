@@ -26,7 +26,7 @@ function setup(t) {
   return { dir, userData, target, db, root: documentsRoot(userData), config };
 }
 
-const at = (iso) => new Date(iso);
+const at = iso => new Date(iso);
 
 test("normalizeConfig: ungültige Werte fallen auf Standard zurück", () => {
   const c = auto.normalizeConfig({ enabled: "ja", folder: "relativ/pfad", interval: "stündlich", keep: 0, lastSuccessAt: "kein Datum" });
@@ -38,7 +38,7 @@ test("normalizeConfig: ungültige Werte fallen auf Standard zurück", () => {
   assert.strictEqual(auto.normalizeConfig({ keep: "5" }).keep, 5);
 });
 
-test("Konfiguration wird in userData gespeichert und wieder geladen; kaputte Datei ergibt Standard", (t) => {
+test("Konfiguration wird in userData gespeichert und wieder geladen; kaputte Datei ergibt Standard", t => {
   const env = setup(t);
   auto.saveConfig(env.userData, { ...env.config, interval: "weekly", keep: 3 });
   const loaded = auto.loadConfig(env.userData);
@@ -80,7 +80,7 @@ test("isDue: täglich, wöchentlich, ausgeschaltet, ohne Ordner", () => {
   assert.strictEqual(auto.isDue(daily, at("2026-03-01T10:00:00")), true, "Uhr zurückgestellt");
 });
 
-test("performAutoBackup schreibt eine lesbare Sicherung und merkt sich den Erfolg", (t) => {
+test("performAutoBackup schreibt eine lesbare Sicherung und merkt sich den Erfolg", t => {
   const env = setup(t);
   const now = at("2026-03-10T09:30:00");
   const res = auto.performAutoBackup({ db: env.db, documentsDir: env.root, userDataDir: env.userData, config: env.config, now });
@@ -96,7 +96,7 @@ test("performAutoBackup schreibt eine lesbare Sicherung und merkt sich den Erfol
   assert.strictEqual(auto.describeAutoBackup(saved).existing, 1);
 });
 
-test("runIfDue sichert nur, wenn fällig", (t) => {
+test("runIfDue sichert nur, wenn fällig", t => {
   const env = setup(t);
   const opts = { db: env.db, documentsDir: env.root, userDataDir: env.userData, config: env.config };
   const first = auto.runIfDue({ ...opts, now: at("2026-03-10T09:00:00") });
@@ -108,7 +108,7 @@ test("runIfDue sichert nur, wenn fällig", (t) => {
   assert.strictEqual(fs.readdirSync(env.target).length, 2);
 });
 
-test("Rotation behält die jüngsten Stände und rührt fremde Dateien nicht an", (t) => {
+test("Rotation behält die jüngsten Stände und rührt fremde Dateien nicht an", t => {
   const env = setup(t);
   const foreign = [
     "Bewerbungs-Cockpit-Sicherung_2020-01-01.json", // manuelle Sicherung
@@ -123,20 +123,21 @@ test("Rotation behält die jüngsten Stände und rührt fremde Dateien nicht an"
   let current = config;
   for (const day of ["01", "02", "03", "04"]) {
     const res = auto.performAutoBackup({
-      db: env.db, documentsDir: env.root, userDataDir: env.userData, config: current, now: at(`2026-03-${day}T10:00:00`),
+      db: env.db,
+      documentsDir: env.root,
+      userDataDir: env.userData,
+      config: current,
+      now: at(`2026-03-${day}T10:00:00`),
     });
     assert.strictEqual(res.ok, true);
     current = res.config;
   }
-  assert.deepStrictEqual(auto.listAutoBackups(env.target), [
-    "Bewerbungs-Cockpit-Auto_2026-03-04.json",
-    "Bewerbungs-Cockpit-Auto_2026-03-03.json",
-  ]);
+  assert.deepStrictEqual(auto.listAutoBackups(env.target), ["Bewerbungs-Cockpit-Auto_2026-03-04.json", "Bewerbungs-Cockpit-Auto_2026-03-03.json"]);
   for (const name of foreign) assert.ok(fs.existsSync(path.join(env.target, name)), `${name} muss bleiben`);
   assert.ok(fs.statSync(path.join(env.target, "Bewerbungs-Cockpit-Auto_2019-01-01.json")).isDirectory());
 });
 
-test("Zielordner nicht erreichbar: Fehler wird gespeichert, nichts wird gelöscht, nächster Lauf klappt", (t) => {
+test("Zielordner nicht erreichbar: Fehler wird gespeichert, nichts wird gelöscht, nächster Lauf klappt", t => {
   const env = setup(t);
   const ok = auto.performAutoBackup({ db: env.db, documentsDir: env.root, userDataDir: env.userData, config: env.config, now: at("2026-03-01T10:00:00") });
   assert.strictEqual(ok.ok, true);
@@ -159,7 +160,7 @@ test("Zielordner nicht erreichbar: Fehler wird gespeichert, nichts wird gelösch
   assert.strictEqual(auto.loadConfig(env.userData).lastError, null);
 });
 
-test("checkFolder lehnt Dateien, relative Pfade und fehlende Ordner ab", (t) => {
+test("checkFolder lehnt Dateien, relative Pfade und fehlende Ordner ab", t => {
   const env = setup(t);
   const file = path.join(env.dir, "datei.txt");
   fs.writeFileSync(file, "x");
@@ -178,11 +179,16 @@ function attach(env) {
   return documentFilePath(env.db, env.root, doc.id);
 }
 
-const run = (env, config, day, hour = "10") => auto.performAutoBackup({
-  db: env.db, documentsDir: env.root, userDataDir: env.userData, config, now: at(`2026-03-${day}T${hour}:00:00`),
-});
+const run = (env, config, day, hour = "10") =>
+  auto.performAutoBackup({
+    db: env.db,
+    documentsDir: env.root,
+    userDataDir: env.userData,
+    config,
+    now: at(`2026-03-${day}T${hour}:00:00`),
+  });
 
-test("Fehlende Dokumente: Warnung, ältere vollständige Stände bleiben", (t) => {
+test("Fehlende Dokumente: Warnung, ältere vollständige Stände bleiben", t => {
   const env = setup(t);
   const file = attach(env);
   const config = { ...env.config, keep: 1 };
@@ -205,7 +211,7 @@ test("Fehlende Dokumente: Warnung, ältere vollständige Stände bleiben", (t) =
   assert.strictEqual(auto.listAutoBackups(env.target).length, 1);
 });
 
-test("Unvollständiger Lauf am selben Tag überschreibt den vollständigen Stand nicht", (t) => {
+test("Unvollständiger Lauf am selben Tag überschreibt den vollständigen Stand nicht", t => {
   const env = setup(t);
   const file = attach(env);
   const complete = run(env, env.config, "01");
@@ -215,7 +221,7 @@ test("Unvollständiger Lauf am selben Tag überschreibt den vollständigen Stand
   assert.strictEqual(parseBackup(fs.readFileSync(complete.file, "utf8")).files.length, 1);
 });
 
-test("Liegen gebliebene .tmp-Dateien werden aufgeräumt, fremde und frische bleiben", (t) => {
+test("Liegen gebliebene .tmp-Dateien werden aufgeräumt, fremde und frische bleiben", t => {
   const env = setup(t);
   const old = "Bewerbungs-Cockpit-Auto_2026-02-01.json.tmp-123-456";
   const fresh = "Bewerbungs-Cockpit-Auto_2026-02-02.json.tmp-123-456";
@@ -229,7 +235,7 @@ test("Liegen gebliebene .tmp-Dateien werden aufgeräumt, fremde und frische blei
   assert.ok(fs.existsSync(path.join(env.target, foreign)));
 });
 
-test("writeBackupFile synchronisiert und prüft durch Rücklesen", (t) => {
+test("writeBackupFile synchronisiert und prüft durch Rücklesen", t => {
   const env = setup(t);
   const target = path.join(env.target, "sicherung.json");
   fs.writeFileSync(target, "vorher");

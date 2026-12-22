@@ -10,9 +10,7 @@ const path = require("node:path");
 const LICENSES_FILE = "THIRD_PARTY_LICENSES.txt";
 
 function licensesFilePath({ isPackaged, execPath, appRoot }) {
-  return isPackaged
-    ? path.join(path.dirname(execPath), LICENSES_FILE)
-    : path.join(appRoot, "build", LICENSES_FILE);
+  return isPackaged ? path.join(path.dirname(execPath), LICENSES_FILE) : path.join(appRoot, "build", LICENSES_FILE);
 }
 
 module.exports = { LICENSES_FILE, licensesFilePath };

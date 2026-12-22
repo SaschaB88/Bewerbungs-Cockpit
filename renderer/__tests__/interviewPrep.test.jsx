@@ -6,24 +6,44 @@ import NextUpPanel from '../components/NextUpPanel.jsx'
 import { ToastContext } from '../appContext.js'
 
 const appointment = (extra = {}) => ({
-  key: 'appointment:7:x', kind: 'appointment', label: 'Termin', bucket: 'week', day: '2026-11-19',
-  when: 'morgen, 10:00 Uhr', application_id: 1, company: 'Acme', role: 'Dev', activity_id: 7,
-  activity_type: 'interview', title: 'Vorstellungsgespräch', prep_available: true, has_prep: false,
-  prep_progress: { done: 0, total: 0 }, ...extra,
+  key: 'appointment:7:x',
+  kind: 'appointment',
+  label: 'Termin',
+  bucket: 'week',
+  day: '2026-11-19',
+  when: 'morgen, 10:00 Uhr',
+  application_id: 1,
+  company: 'Acme',
+  role: 'Dev',
+  activity_id: 7,
+  activity_type: 'interview',
+  title: 'Vorstellungsgespräch',
+  prep_available: true,
+  has_prep: false,
+  prep_progress: { done: 0, total: 0 },
+  ...extra,
 })
 const reminders = items => ({ groups: { overdue: [], today: [], week: items, hint: [] }, counts: {}, total: items.length })
 const activity = (prep = null) => ({
-  id: 7, application_id: 1, type: 'interview', type_label: 'Vorstellungsgespräch', date: '2026-11-19T09:00:00.000Z',
-  application_company: 'Acme', application_role: 'Dev', prep,
+  id: 7,
+  application_id: 1,
+  type: 'interview',
+  type_label: 'Vorstellungsgespräch',
+  date: '2026-11-19T09:00:00.000Z',
+  application_company: 'Acme',
+  application_role: 'Dev',
+  prep,
 })
 
 describe('Gesprächsvorbereitung aus "Als Nächstes"', () => {
   it('zeigt den Button nur bei Vorstellungsgesprächen, mit Checklistenstand', async () => {
     mockApi({
-      getReminders: vi.fn(async () => reminders([
-        appointment({ prep_progress: { done: 1, total: 3 }, has_prep: true }),
-        appointment({ key: 'appointment:8:x', activity_id: 8, activity_type: 'assessment', prep_available: false, title: 'Assessment' }),
-      ])),
+      getReminders: vi.fn(async () =>
+        reminders([
+          appointment({ prep_progress: { done: 1, total: 3 }, has_prep: true }),
+          appointment({ key: 'appointment:8:x', activity_id: 8, activity_type: 'assessment', prep_available: false, title: 'Assessment' }),
+        ]),
+      ),
     })
     renderForm(<NextUpPanel />)
     const btn = await screen.findByRole('button', { name: 'Gesprächsvorbereitung für Acme' })
@@ -37,7 +57,11 @@ describe('Gesprächsvorbereitung aus "Als Nächstes"', () => {
       listActivities: vi.fn(async () => [activity()]),
     })
     const toast = vi.fn()
-    const { user } = renderForm(<ToastContext.Provider value={toast}><NextUpPanel /></ToastContext.Provider>)
+    const { user } = renderForm(
+      <ToastContext.Provider value={toast}>
+        <NextUpPanel />
+      </ToastContext.Provider>,
+    )
     await user.click(await screen.findByRole('button', { name: 'Gesprächsvorbereitung für Acme' }))
     const dialog = await screen.findByRole('dialog', { name: 'Gesprächsvorbereitung' })
     await within(dialog).findByLabelText('Fragen an die Firma:')
@@ -66,7 +90,9 @@ describe('Gesprächsvorbereitung aus "Als Nächstes"', () => {
     mockApi({
       getReminders: vi.fn(async () => reminders([appointment({ has_prep: true })])),
       listActivities: vi.fn(async () => [activity({ questions: 'Gehalt?', salary: null, travel: 'Auto', checklist: [{ text: 'CV', done: true }] })]),
-      updateActivity: vi.fn(async () => { throw new Error('Speichern fehlgeschlagen') }),
+      updateActivity: vi.fn(async () => {
+        throw new Error('Speichern fehlgeschlagen')
+      }),
     })
     const { user } = renderForm(<NextUpPanel />)
     await user.click(await screen.findByRole('button', { name: 'Gesprächsvorbereitung für Acme' }))

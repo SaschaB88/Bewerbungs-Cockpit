@@ -13,13 +13,19 @@ const apps = [
 test("findet Dubletten lose (Umlaute, Groß-/Kleinschreibung), neueste zuerst", async () => {
   const { findDuplicateApplications } = await load();
   const hits = findDuplicateApplications(apps, "mueller und söhne".replace("und ", ""), " entwickler ");
-  assert.deepStrictEqual(hits.map(a => a.id), [2, 1]);
+  assert.deepStrictEqual(
+    hits.map(a => a.id),
+    [2, 1],
+  );
 });
 
 test("Stelle muss übereinstimmen; leer entspricht Initiativbewerbung", async () => {
   const { findDuplicateApplications } = await load();
   assert.deepStrictEqual(findDuplicateApplications(apps, "Müller & Söhne", "Tester"), []);
-  assert.deepStrictEqual(findDuplicateApplications(apps, "Müller & Söhne", "").map(a => a.id), [3]);
+  assert.deepStrictEqual(
+    findDuplicateApplications(apps, "Müller & Söhne", "").map(a => a.id),
+    [3],
+  );
 });
 
 test("ohne Firma oder Liste keine Treffer", async () => {

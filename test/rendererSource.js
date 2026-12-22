@@ -12,7 +12,7 @@ const ROOT = path.join(__dirname, "..");
 // Pfade relativ zum Projekt (mit "/"), ohne die Komponententests.
 function rendererFiles() {
   const out = [];
-  const walk = (dir) => {
+  const walk = dir => {
     for (const entry of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
       const rel = `${dir}/${entry.name}`;
       if (entry.isDirectory()) {
@@ -29,7 +29,10 @@ function rendererFiles() {
 // exclude: Pfade, die nicht dazugehören sollen (z. B. Seiten mit eigener
 // Meldungszeile).
 function rendererSource({ exclude = [] } = {}) {
-  return rendererFiles().filter(rel => !exclude.includes(rel)).map(rel => fs.readFileSync(path.join(ROOT, rel), "utf8")).join("\n");
+  return rendererFiles()
+    .filter(rel => !exclude.includes(rel))
+    .map(rel => fs.readFileSync(path.join(ROOT, rel), "utf8"))
+    .join("\n");
 }
 
 module.exports = { rendererFiles, rendererSource };

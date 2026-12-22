@@ -13,28 +13,37 @@ class FakeUpdater extends EventEmitter {
     super();
     this.checks = 0;
     this.installs = [];
-    this.onCheck = async () => { this.emit("update-not-available", {}); };
+    this.onCheck = async () => {
+      this.emit("update-not-available", {});
+    };
   }
   async checkForUpdates() {
     this.checks += 1;
     this.emit("checking-for-update");
     return this.onCheck();
   }
-  quitAndInstall(silent, forceRun) { this.installs.push([silent, forceRun]); }
+  quitAndInstall(silent, forceRun) {
+    this.installs.push([silent, forceRun]);
+  }
 }
 
 function make(extra = {}) {
   const updater = new FakeUpdater();
   const calls = { getUpdater: 0, beforeInstall: 0, log: [] };
   const manager = createUpdateManager({
-    getUpdater: () => { calls.getUpdater += 1; return updater; },
+    getUpdater: () => {
+      calls.getUpdater += 1;
+      return updater;
+    },
     currentVersion: "0.6.0",
     isPackaged: true,
     platform: "win32",
     installed: true,
     isEnabled: () => true,
-    beforeInstall: () => { calls.beforeInstall += 1; },
-    log: (m) => calls.log.push(m),
+    beforeInstall: () => {
+      calls.beforeInstall += 1;
+    },
+    log: m => calls.log.push(m),
     ...extra,
   });
   return { updater, manager, calls };
@@ -84,7 +93,7 @@ test("ausgeschalteter Schalter: automatische Prüfung bleibt aus, manuelle läuf
 test("Ablauf: Version gefunden, Fortschritt, geladen, Neustart installiert", async () => {
   const { manager, updater, calls } = make();
   const seen = [];
-  manager.onChange((s) => seen.push(`${s.status}:${s.percent}`));
+  manager.onChange(s => seen.push(`${s.status}:${s.percent}`));
   updater.onCheck = async () => {
     updater.emit("update-available", { version: "0.7.0" });
     updater.emit("download-progress", { percent: 41.6 });
@@ -114,7 +123,10 @@ test("install ohne fertiges Update tut nichts", async () => {
 test("läuft schon oder ist bereit: keine zweite Prüfung", async () => {
   const { manager, updater } = make();
   let release;
-  updater.onCheck = () => new Promise((resolve) => { release = resolve; });
+  updater.onCheck = () =>
+    new Promise(resolve => {
+      release = resolve;
+    });
   const first = manager.check();
   await manager.check({ manual: true });
   assert.strictEqual(updater.checks, 1);
@@ -137,16 +149,20 @@ test("Fehler (offline) bei automatischer Prüfung: still, Zustand idle", async (
   const state = manager.getState();
   assert.strictEqual(state.status, "idle");
   assert.strictEqual(state.error, null);
-  assert.ok(calls.log.some((m) => m.includes("ERR_INTERNET_DISCONNECTED")));
+  assert.ok(calls.log.some(m => m.includes("ERR_INTERNET_DISCONNECTED")));
 });
 
 test("Fehler bei manueller Prüfung: sichtbar mit erster Zeile; danach wieder prüfbar", async () => {
   const { manager, updater } = make();
-  updater.onCheck = async () => { throw new Error("getaddrinfo ENOTFOUND github.com\nmehr Text"); };
+  updater.onCheck = async () => {
+    throw new Error("getaddrinfo ENOTFOUND github.com\nmehr Text");
+  };
   await manager.check({ manual: true });
   assert.strictEqual(manager.getState().status, "error");
   assert.strictEqual(manager.getState().error, "getaddrinfo ENOTFOUND github.com");
-  updater.onCheck = async () => { updater.emit("update-not-available", {}); };
+  updater.onCheck = async () => {
+    updater.emit("update-not-available", {});
+  };
   await manager.check({ manual: true });
   assert.strictEqual(manager.getState().status, "uptodate");
   assert.strictEqual(manager.getState().error, null);
@@ -155,11 +171,11 @@ test("Fehler bei manueller Prüfung: sichtbar mit erster Zeile; danach wieder pr
 test("start prüft sofort und danach im Intervall, stop beendet es", async () => {
   const { manager, updater } = make();
   manager.start(15);
-  await new Promise((r) => setTimeout(r, 70));
+  await new Promise(r => setTimeout(r, 70));
   manager.stop();
   const n = updater.checks;
   assert.ok(n >= 2, `erwartet mindestens 2 Prüfungen, waren ${n}`);
-  await new Promise((r) => setTimeout(r, 40));
+  await new Promise(r => setTimeout(r, 40));
   assert.strictEqual(updater.checks, n);
 });
 

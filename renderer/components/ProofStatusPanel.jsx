@@ -12,10 +12,14 @@ export default function ProofStatusPanel({ onOpenProof }) {
         <div>
           <h2 className="panel-title">Nachweis</h2>
           <ul className="proof-status-list">
-            {months.map(m => <li key={m.from}>{m.text}</li>)}
+            {months.map(m => (
+              <li key={m.from}>{m.text}</li>
+            ))}
           </ul>
         </div>
-        <button type="button" className="btn btn-primary" onClick={() => onOpenProof && onOpenProof(months[0])}>Zum Nachweis</button>
+        <button type="button" className="btn btn-primary" onClick={() => onOpenProof && onOpenProof(months[0])}>
+          Zum Nachweis
+        </button>
       </div>
     </section>
   )

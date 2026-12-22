@@ -15,7 +15,9 @@ function makeTempDir(t) {
 }
 
 function companies(db) {
-  return listApplications(db).map(row => row.company).sort();
+  return listApplications(db)
+    .map(row => row.company)
+    .sort();
 }
 
 function filesIn(dir) {
@@ -92,11 +94,7 @@ test("ungültige Backups werden übersprungen", t => {
   const file = path.join(dir, "apptracker.json");
   fs.writeFileSync(file, "kaputt", "utf8");
   fs.writeFileSync(`${file}.bak1`, "auch kaputt", "utf8");
-  fs.writeFileSync(
-    `${file}.bak2`,
-    JSON.stringify({ meta: {}, applications: [{ id: 7, company: "Gerettet", created_at: new Date().toISOString() }] }),
-    "utf8"
-  );
+  fs.writeFileSync(`${file}.bak2`, JSON.stringify({ meta: {}, applications: [{ id: 7, company: "Gerettet", created_at: new Date().toISOString() }] }), "utf8");
   const db = openDatabase({ path: file });
   assert.strictEqual(db.recovery.restoredFrom, `${file}.bak2`);
   assert.deepStrictEqual(companies(db), ["Gerettet"]);

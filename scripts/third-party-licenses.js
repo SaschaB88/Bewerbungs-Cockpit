@@ -42,25 +42,23 @@ function findPackageDir(name, fromDir) {
 function licenseName(pkg) {
   if (typeof pkg.license === "string") return pkg.license;
   if (pkg.license && pkg.license.type) return pkg.license.type;
-  if (Array.isArray(pkg.licenses)) return pkg.licenses.map((l) => l.type || l).join(" OR ");
+  if (Array.isArray(pkg.licenses)) return pkg.licenses.map(l => l.type || l).join(" OR ");
   return "UNKNOWN";
 }
 
 function licenseTexts(dir) {
-  return fs.readdirSync(dir)
-    .filter((f) => LICENSE_FILE.test(f) && fs.statSync(path.join(dir, f)).isFile())
+  return fs
+    .readdirSync(dir)
+    .filter(f => LICENSE_FILE.test(f) && fs.statSync(path.join(dir, f)).isFile())
     .sort()
-    .map((f) => ({ file: f, text: fs.readFileSync(path.join(dir, f), "utf8").replace(/\r\n/g, "\n").trim() }));
+    .map(f => ({ file: f, text: fs.readFileSync(path.join(dir, f), "utf8").replace(/\r\n/g, "\n").trim() }));
 }
 
 // Alle Laufzeit-Abhängigkeiten (dependencies, optionalDependencies) rekursiv.
 function collectPackages(root = ROOT) {
   const rootPkg = readJson(path.join(root, "package.json"));
   const found = new Map();
-  const queue = [
-    ...Object.keys(rootPkg.dependencies || {}),
-    ...BUNDLED_DEV_PACKAGES,
-  ].map((name) => ({ name, from: root, optional: false }));
+  const queue = [...Object.keys(rootPkg.dependencies || {}), ...BUNDLED_DEV_PACKAGES].map(name => ({ name, from: root, optional: false }));
   const noRecursion = new Set(BUNDLED_DEV_PACKAGES);
 
   while (queue.length) {
@@ -105,7 +103,7 @@ function renderLicenses(packages, { productName, version }) {
     "  LICENSES.chromium.html   Lizenzen von Chromium und dessen Bestandteilen",
     "",
     "Pakete:",
-    ...packages.map((p) => `  ${p.name} ${p.version} (${p.license})`),
+    ...packages.map(p => `  ${p.name} ${p.version} (${p.license})`),
     "",
   ];
   for (const p of packages) {

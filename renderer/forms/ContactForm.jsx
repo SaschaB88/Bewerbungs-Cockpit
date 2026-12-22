@@ -7,9 +7,8 @@ import { applicationLabel } from '../lib/format.js'
 
 function contactFormValues(item, fixedApplication) {
   return {
-    companyId: item?.company_id ? String(item.company_id)
-      : (fixedApplication?.company_id ? String(fixedApplication.company_id) : ''),
-    applicationIds: item ? (item.application_ids || []) : (fixedApplication ? [fixedApplication.id] : []),
+    companyId: item?.company_id ? String(item.company_id) : fixedApplication?.company_id ? String(fixedApplication.company_id) : '',
+    applicationIds: item ? item.application_ids || [] : fixedApplication ? [fixedApplication.id] : [],
     name: item?.name || '',
     title: item?.title || '',
     email: item?.email || '',
@@ -27,9 +26,11 @@ export default function ContactForm({ item = null, applications = [], fixedAppli
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const idBase = React.useId()
-  const fid = (name) => `${idBase}-${name}`
+  const fid = name => `${idBase}-${name}`
 
-  useEffect(() => { setForm(contactFormValues(item, fixedApplication)) }, [item, fixedApplication])
+  useEffect(() => {
+    setForm(contactFormValues(item, fixedApplication))
+  }, [item, fixedApplication])
 
   function onChange(e) {
     const { name, value } = e.target
@@ -39,9 +40,7 @@ export default function ContactForm({ item = null, applications = [], fixedAppli
   function toggleApplication(id) {
     setForm(prev => ({
       ...prev,
-      applicationIds: prev.applicationIds.includes(id)
-        ? prev.applicationIds.filter(x => x !== id)
-        : [...prev.applicationIds, id],
+      applicationIds: prev.applicationIds.includes(id) ? prev.applicationIds.filter(x => x !== id) : [...prev.applicationIds, id],
     }))
   }
 
@@ -109,7 +108,11 @@ export default function ContactForm({ item = null, applications = [], fixedAppli
           <label htmlFor={fid('companyId')}>Firma:</label>
           <select id={fid('companyId')} name="companyId" value={form.companyId} onChange={onChange}>
             <option value="">Ohne Firma</option>
-            {companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            {companies.map(c => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
           </select>
         </div>
         <div className="form-row">
@@ -133,23 +136,24 @@ export default function ContactForm({ item = null, applications = [], fixedAppli
             <legend>Bewerbungen</legend>
             {sortedApplications.length === 0 ? (
               <p className="panel-subtitle">Noch keine Bewerbungen vorhanden.</p>
-            ) : sortedApplications.map(app => (
-              <label key={app.id} htmlFor={fid(`app-${app.id}`)}>
-                <input
-                  id={fid(`app-${app.id}`)}
-                  type="checkbox"
-                  checked={form.applicationIds.includes(app.id)}
-                  onChange={() => toggleApplication(app.id)}
-                />
-                {applicationLabel(app)}
-              </label>
-            ))}
+            ) : (
+              sortedApplications.map(app => (
+                <label key={app.id} htmlFor={fid(`app-${app.id}`)}>
+                  <input id={fid(`app-${app.id}`)} type="checkbox" checked={form.applicationIds.includes(app.id)} onChange={() => toggleApplication(app.id)} />
+                  {applicationLabel(app)}
+                </label>
+              ))
+            )}
           </fieldset>
         )}
       </div>
       <div className="form-actions">
         {error && <div className="form-error">{error}</div>}
-        {onCancel && <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={submitting}>Abbrechen</button>}
+        {onCancel && (
+          <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={submitting}>
+            Abbrechen
+          </button>
+        )}
         <button className="btn btn-primary" type="submit" disabled={submitting}>
           {submitting ? 'Speichert…' : 'Kontakt speichern'}
         </button>

@@ -5,9 +5,7 @@ import ApplicationForm from '../forms/ApplicationForm.jsx'
 import { DetailContext } from '../appContext.js'
 import { mockApi, renderForm } from './helpers.jsx'
 
-const existing = [
-  { id: 7, company_name: 'Muster GmbH', role: 'Entwickler', applied_at: '2026-11-03', status: 'applied' },
-]
+const existing = [{ id: 7, company_name: 'Muster GmbH', role: 'Entwickler', applied_at: '2026-11-03', status: 'applied' }]
 
 describe('Dubletten-Hinweis beim Anlegen (F6)', () => {
   it('warnt bei gleicher Firma und Stelle, blockiert das Speichern aber nicht', async () => {
@@ -39,7 +37,9 @@ describe('Dubletten-Hinweis beim Anlegen (F6)', () => {
     const openDetail = vi.fn()
     const onCancel = vi.fn()
     const { user } = renderForm(
-      <DetailContext.Provider value={{ openDetail }}><ApplicationForm onCancel={onCancel} /></DetailContext.Provider>
+      <DetailContext.Provider value={{ openDetail }}>
+        <ApplicationForm onCancel={onCancel} />
+      </DetailContext.Provider>,
     )
     await user.type(screen.getByLabelText('Unternehmen*:'), 'Muster GmbH')
     await user.type(screen.getByLabelText('Rolle:'), 'Entwickler')
@@ -95,7 +95,9 @@ describe('Entwurf „Neue Bewerbung“ (nur Arbeitsspeicher)', () => {
     const openDetail = vi.fn()
     const onClose = vi.fn()
     const ui = () => (
-      <DetailContext.Provider value={{ openDetail }}><NewApplicationModal onClose={onClose} onCreated={() => {}} /></DetailContext.Provider>
+      <DetailContext.Provider value={{ openDetail }}>
+        <NewApplicationModal onClose={onClose} onCreated={() => {}} />
+      </DetailContext.Provider>
     )
     const a = renderForm(ui())
     await a.user.type(screen.getByLabelText('Unternehmen*:'), 'Muster GmbH')

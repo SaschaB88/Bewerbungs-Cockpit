@@ -150,10 +150,7 @@ test("gleicher Dateiname zweimal ergibt zwei Dokumente ohne Überschreiben", t =
 test("attachDocuments meldet unzulässige Dateien einzeln und hängt den Rest an", t => {
   const { db, root, source } = setup(t);
   const app = createApplication(db, { company: "Acme" });
-  const res = attachDocuments(db, root, { applicationId: app.id, kind: "job_ad" }, [
-    source("anzeige.html", "<p>Anzeige</p>"),
-    source("setup.exe", "MZ"),
-  ]);
+  const res = attachDocuments(db, root, { applicationId: app.id, kind: "job_ad" }, [source("anzeige.html", "<p>Anzeige</p>"), source("setup.exe", "MZ")]);
   assert.strictEqual(res.added.length, 1);
   assert.strictEqual(res.errors.length, 1);
   assert.strictEqual(res.errors[0].name, "setup.exe");
@@ -232,9 +229,15 @@ test("fehlende Datei wird erkannt und gemeldet", t => {
   const { db, root, source } = setup(t);
   const app = createApplication(db, { company: "Acme" });
   const doc = attachDocuments(db, root, { applicationId: app.id, kind: "cv" }, [source("CV.pdf")]).added[0];
-  assert.deepStrictEqual(withFileStatus(db, root, [doc]).map(d => d.missing), [false]);
+  assert.deepStrictEqual(
+    withFileStatus(db, root, [doc]).map(d => d.missing),
+    [false],
+  );
   fs.rmSync(documentFilePath(db, root, doc.id));
-  assert.deepStrictEqual(withFileStatus(db, root, [doc]).map(d => d.missing), [true]);
+  assert.deepStrictEqual(
+    withFileStatus(db, root, [doc]).map(d => d.missing),
+    [true],
+  );
   assert.throws(() => documentFilePath(db, root, doc.id), /fehlt im Dokumentordner/);
 });
 
@@ -272,7 +275,10 @@ test("Löschen einer Bewerbung verschiebt ihre Dokumente in den Papierkorb, Date
   assert.strictEqual(res.changes, 1);
   assert.strictEqual(res.documents, 2);
   assert.ok(fs.existsSync(path.join(root, String(a.id))), "Dateien bleiben für das Wiederherstellen liegen");
-  assert.deepStrictEqual(db.state.documents.map(d => d.id), [keep.id]);
+  assert.deepStrictEqual(
+    db.state.documents.map(d => d.id),
+    [keep.id],
+  );
   assert.ok(fs.existsSync(documentFilePath(db, root, keep.id)));
 });
 
@@ -294,29 +300,41 @@ test("Anzeigentext wird gespeichert, geleert und ist länger als normale Textfel
 test("Schema 7 wird ohne Dokumente auf 8 gehoben, IDs laufen hinter vorhandenen weiter", t => {
   const { userData } = setup(t);
   const file = path.join(userData, "alt.json");
-  fs.writeFileSync(file, JSON.stringify({
-    meta: { schemaVersion: 7, nextApplicationId: 2, nextContactId: 1, nextActivityId: 1, nextTagId: 1, nextCompanyId: 2 },
-    companies: [{ id: 1, name: "Acme" }],
-    applications: [{ id: 1, company: "Acme", company_id: 1, status: "applied", created_at: "2026-01-01T00:00:00.000Z" }],
-  }));
+  fs.writeFileSync(
+    file,
+    JSON.stringify({
+      meta: { schemaVersion: 7, nextApplicationId: 2, nextContactId: 1, nextActivityId: 1, nextTagId: 1, nextCompanyId: 2 },
+      companies: [{ id: 1, name: "Acme" }],
+      applications: [{ id: 1, company: "Acme", company_id: 1, status: "applied", created_at: "2026-01-01T00:00:00.000Z" }],
+    }),
+  );
   const db = openDatabase({ path: file });
   assert.deepStrictEqual(db.state.documents, []);
   assert.strictEqual(db.state.meta.nextDocumentId, 1);
   assert.strictEqual(db.state.applications[0].job_ad_text, null);
 
   const withDocs = path.join(userData, "neu.json");
-  fs.writeFileSync(withDocs, JSON.stringify({
-    meta: { schemaVersion: 8, nextApplicationId: 2, nextDocumentId: 1 },
-    applications: [{ id: 1, company: "Acme", status: "applied" }],
-    documents: [
-      { id: 5, application_id: 1, kind: "cv", original_name: "CV.pdf", stored_name: "5-CV.pdf", size: 3 },
-      { id: 6, application_id: 1, kind: "unbekannt", stored_name: "6-x.pdf" },
-      { id: 0, application_id: 1, stored_name: "0-x.pdf" },
-      { id: 7, application_id: 1 },
-    ],
-  }));
+  fs.writeFileSync(
+    withDocs,
+    JSON.stringify({
+      meta: { schemaVersion: 8, nextApplicationId: 2, nextDocumentId: 1 },
+      applications: [{ id: 1, company: "Acme", status: "applied" }],
+      documents: [
+        { id: 5, application_id: 1, kind: "cv", original_name: "CV.pdf", stored_name: "5-CV.pdf", size: 3 },
+        { id: 6, application_id: 1, kind: "unbekannt", stored_name: "6-x.pdf" },
+        { id: 0, application_id: 1, stored_name: "0-x.pdf" },
+        { id: 7, application_id: 1 },
+      ],
+    }),
+  );
   const db2 = openDatabase({ path: withDocs });
-  assert.deepStrictEqual(db2.state.documents.map(d => [d.id, d.kind]), [[5, "cv"], [6, "other"]]);
+  assert.deepStrictEqual(
+    db2.state.documents.map(d => [d.id, d.kind]),
+    [
+      [5, "cv"],
+      [6, "other"],
+    ],
+  );
   assert.strictEqual(db2.state.meta.nextDocumentId, 7);
   const added = addDocument(db2, { applicationId: 1, kind: "cv", originalName: "neu.pdf" }, id => ({ storedName: `${id}-neu.pdf`, size: 1 }));
   assert.strictEqual(added.id, 7);

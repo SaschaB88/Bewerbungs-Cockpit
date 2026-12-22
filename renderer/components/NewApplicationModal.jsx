@@ -13,7 +13,10 @@ import { clearApplicationDraft, hasApplicationDraft } from '../../src/applicatio
 export default function NewApplicationModal({ onClose, onCreated, initialValues = null }) {
   const tags = useResource('tags').data || []
   const [startsWithDraft] = React.useState(() => Boolean(initialValues) || hasApplicationDraft())
-  const discard = () => { clearApplicationDraft(); onClose() }
+  const discard = () => {
+    clearApplicationDraft()
+    onClose()
+  }
   return (
     <Modal label="Neue Bewerbung" onClose={discard} wide initiallyDirty={startsWithDraft}>
       <ApplicationForm tagOptions={tags} initialValues={initialValues} onSaved={onCreated} onCancel={discard} onLeave={onClose} />

@@ -14,8 +14,10 @@ function memoryStorage(initial = {}) {
   const data = { ...initial };
   return {
     data,
-    getItem: (k) => (Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null),
-    setItem: (k, v) => { data[k] = String(v); },
+    getItem: k => (Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null),
+    setItem: (k, v) => {
+      data[k] = String(v);
+    },
   };
 }
 
@@ -40,7 +42,14 @@ test("Wahl wird gespeichert und wieder gelesen", async () => {
 
 test("gesperrter Speicher führt nicht zum Absturz", async () => {
   const { loadThemePreference, saveThemePreference } = await load();
-  const broken = { getItem() { throw new Error("gesperrt"); }, setItem() { throw new Error("gesperrt"); } };
+  const broken = {
+    getItem() {
+      throw new Error("gesperrt");
+    },
+    setItem() {
+      throw new Error("gesperrt");
+    },
+  };
   assert.strictEqual(loadThemePreference(broken), "dark");
   assert.strictEqual(saveThemePreference(broken, "dark"), "dark");
   assert.strictEqual(loadThemePreference(null), "dark");

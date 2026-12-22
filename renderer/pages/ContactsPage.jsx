@@ -32,8 +32,13 @@ export default function ContactsPage() {
         <div className="actions">
           <button
             className="btn btn-primary"
-            onClick={() => { setEditItem(null); setShowForm(true) }}
-          >Kontakt hinzufügen</button>
+            onClick={() => {
+              setEditItem(null)
+              setShowForm(true)
+            }}
+          >
+            Kontakt hinzufügen
+          </button>
         </div>
       </header>
       {showForm && (
@@ -50,64 +55,88 @@ export default function ContactsPage() {
       )}
       {loading && <p>Lädt…</p>}
       {error && <p style={{ color: 'crimson' }}>{error}</p>}
-      {!loading && !error && (
-        contacts.length === 0 ? (
+      {!loading &&
+        !error &&
+        (contacts.length === 0 ? (
           <EmptyState title="Noch keine Kontakte" text="Speichere Ansprechpersonen wie Recruiter oder Teamleitungen und verknüpfe sie mit deinen Bewerbungen.">
-            <button type="button" className="btn btn-primary" onClick={() => { setEditItem(null); setShowForm(true) }}>Ersten Kontakt hinzufügen</button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                setEditItem(null)
+                setShowForm(true)
+              }}
+            >
+              Ersten Kontakt hinzufügen
+            </button>
           </EmptyState>
         ) : (
           <div className="panel">
             <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Firma</th>
-                  <th>Bewerbungen</th>
-                  <th>Position</th>
-                  <th>E-Mail</th>
-                  <th>Telefon</th>
-                  <th>LinkedIn</th>
-                  <th>Aktionen</th>
-                </tr>
-              </thead>
-              <tbody>
-                {contacts.map(c => (
-                  <tr key={c.id}>
-                    <td>{c.name}</td>
-                    <td>{c.company_name || '–'}</td>
-                    <td>
-                      {(c.applications || []).length === 0 ? '–' : (
-                        <div className="link-list">
-                          {c.applications.map(app => (
-                            <button key={app.id} type="button" className="link link-button" onClick={() => openDetail(app.id)}>
-                              {applicationLabel(app)}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </td>
-                    <td>{c.title || ''}</td>
-                    <td><ContactMail value={c.email} /></td>
-                    <td><ContactPhone value={c.phone} /></td>
-                    <td>{c.linkedin ? <ExternalLink value={c.linkedin} label="Profil" /> : ''}</td>
-                    <td>
-                      <div className="actions">
-                        <button
-                          className="icon-btn" aria-label="Bearbeiten" title="Bearbeiten"
-                          onClick={() => { setShowForm(false); setEditItem(c) }}
-                        ><Icon name="edit" /></button>
-                        <button className="icon-btn icon-btn-danger" aria-label="Löschen" title="Löschen" onClick={() => setConfirmItem(c)}><Icon name="trash" /></button>
-                      </div>
-                    </td>
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Firma</th>
+                    <th>Bewerbungen</th>
+                    <th>Position</th>
+                    <th>E-Mail</th>
+                    <th>Telefon</th>
+                    <th>LinkedIn</th>
+                    <th>Aktionen</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {contacts.map(c => (
+                    <tr key={c.id}>
+                      <td>{c.name}</td>
+                      <td>{c.company_name || '–'}</td>
+                      <td>
+                        {(c.applications || []).length === 0 ? (
+                          '–'
+                        ) : (
+                          <div className="link-list">
+                            {c.applications.map(app => (
+                              <button key={app.id} type="button" className="link link-button" onClick={() => openDetail(app.id)}>
+                                {applicationLabel(app)}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </td>
+                      <td>{c.title || ''}</td>
+                      <td>
+                        <ContactMail value={c.email} />
+                      </td>
+                      <td>
+                        <ContactPhone value={c.phone} />
+                      </td>
+                      <td>{c.linkedin ? <ExternalLink value={c.linkedin} label="Profil" /> : ''}</td>
+                      <td>
+                        <div className="actions">
+                          <button
+                            className="icon-btn"
+                            aria-label="Bearbeiten"
+                            title="Bearbeiten"
+                            onClick={() => {
+                              setShowForm(false)
+                              setEditItem(c)
+                            }}
+                          >
+                            <Icon name="edit" />
+                          </button>
+                          <button className="icon-btn icon-btn-danger" aria-label="Löschen" title="Löschen" onClick={() => setConfirmItem(c)}>
+                            <Icon name="trash" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
-        )
-      )}
+        ))}
       {editItem && (
         <Modal label="Kontakt bearbeiten" onClose={() => setEditItem(null)}>
           <ContactForm
@@ -126,11 +155,15 @@ export default function ContactsPage() {
           <h2>Kontakt löschen?</h2>
           <p>
             Möchtest du den Kontakt „{confirmItem.name}“ wirklich löschen? Er verschwindet auch aus
-            {(confirmItem.applications || []).length === 1 ? ' der verknüpften Bewerbung' : ` ${(confirmItem.applications || []).length} verknüpften Bewerbungen`}.
-            Diese Aktion kann nicht rückgängig gemacht werden.
+            {(confirmItem.applications || []).length === 1
+              ? ' der verknüpften Bewerbung'
+              : ` ${(confirmItem.applications || []).length} verknüpften Bewerbungen`}
+            . Diese Aktion kann nicht rückgängig gemacht werden.
           </p>
           <div className="modal-actions">
-            <button className="btn btn-ghost" onClick={() => setConfirmItem(null)}>Abbrechen</button>
+            <button className="btn btn-ghost" onClick={() => setConfirmItem(null)}>
+              Abbrechen
+            </button>
             <button
               className="btn btn-danger"
               onClick={async () => {
@@ -144,7 +177,9 @@ export default function ContactsPage() {
                   setError(userMessage(e))
                 }
               }}
-            >Löschen</button>
+            >
+              Löschen
+            </button>
           </div>
         </Modal>
       )}

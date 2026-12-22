@@ -42,19 +42,35 @@ export default function ProofPage({ onOpenSettings }) {
   useEffect(() => {
     let alive = true
     Promise.resolve(window.api?.getSettings?.())
-      .then(s => { if (alive && s) setSettings(settingsFormValues(s)) })
+      .then(s => {
+        if (alive && s) setSettings(settingsFormValues(s))
+      })
       .catch(() => {})
-    return () => { alive = false }
+    return () => {
+      alive = false
+    }
   }, [])
 
   useEffect(() => {
     let alive = true
     setPreviewError(null)
-    if (!period.from || !period.to) { setReport(null); return }
+    if (!period.from || !period.to) {
+      setReport(null)
+      return
+    }
     Promise.resolve(window.api?.getProofPreview?.(period))
-      .then(r => { if (alive) setReport(r || null) })
-      .catch(err => { if (alive) { setReport(null); setPreviewError(userMessage(err)) } })
-    return () => { alive = false }
+      .then(r => {
+        if (alive) setReport(r || null)
+      })
+      .catch(err => {
+        if (alive) {
+          setReport(null)
+          setPreviewError(userMessage(err))
+        }
+      })
+    return () => {
+      alive = false
+    }
   }, [period.from, period.to, reloadKey])
 
   async function runExport(format) {
@@ -93,17 +109,30 @@ export default function ProofPage({ onOpenSettings }) {
 
       <section className="panel" aria-labelledby="proof-details-title" style={{ marginBottom: 16 }}>
         <div className="panel-header">
-          <h2 id="proof-details-title" className="panel-title">Deine Angaben</h2>
+          <h2 id="proof-details-title" className="panel-title">
+            Deine Angaben
+          </h2>
           <p className="panel-subtitle">Erscheinen in der Kopfzeile des PDF-Nachweises. Du änderst sie in den Einstellungen.</p>
         </div>
         <dl className="proof-details">
-          <div><dt>Name</dt><dd>{settings.applicant_name || <span className="muted">nicht angegeben</span>}</dd></div>
-          <div><dt>Kundennummer</dt><dd>{settings.customer_number || <span className="muted">nicht angegeben</span>}</dd></div>
-          <div><dt>BG-Nummer</dt><dd>{settings.bg_number || <span className="muted">nicht angegeben</span>}</dd></div>
+          <div>
+            <dt>Name</dt>
+            <dd>{settings.applicant_name || <span className="muted">nicht angegeben</span>}</dd>
+          </div>
+          <div>
+            <dt>Kundennummer</dt>
+            <dd>{settings.customer_number || <span className="muted">nicht angegeben</span>}</dd>
+          </div>
+          <div>
+            <dt>BG-Nummer</dt>
+            <dd>{settings.bg_number || <span className="muted">nicht angegeben</span>}</dd>
+          </div>
         </dl>
         {onOpenSettings && (
           <div className="form-actions">
-            <button type="button" className="btn" onClick={onOpenSettings}>Angaben in den Einstellungen ändern</button>
+            <button type="button" className="btn" onClick={onOpenSettings}>
+              Angaben in den Einstellungen ändern
+            </button>
           </div>
         )}
       </section>
@@ -124,9 +153,15 @@ export default function ProofPage({ onOpenSettings }) {
           </div>
         </div>
         <div className="actions" style={{ marginTop: 12 }}>
-          <button type="button" className="btn btn-ghost" onClick={() => setPeriod(monthPeriodOf(0))}>Dieser Monat</button>
-          <button type="button" className="btn btn-ghost" onClick={() => setPeriod(monthPeriodOf(-1))}>Letzter Monat</button>
-          <button type="button" className="btn btn-ghost" onClick={() => setPeriod({ from: monthPeriodOf(-2).from, to: monthPeriodOf(0).to })}>Letzte 3 Monate</button>
+          <button type="button" className="btn btn-ghost" onClick={() => setPeriod(monthPeriodOf(0))}>
+            Dieser Monat
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={() => setPeriod(monthPeriodOf(-1))}>
+            Letzter Monat
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={() => setPeriod({ from: monthPeriodOf(-2).from, to: monthPeriodOf(0).to })}>
+            Letzte 3 Monate
+          </button>
         </div>
         {previewError && <p className="form-error">{previewError}</p>}
         <div className="form-actions">
@@ -141,7 +176,8 @@ export default function ProofPage({ onOpenSettings }) {
         {exportError && <p className="form-error">{exportError}</p>}
         {report?.previous && (
           <p className="notice notice-warning">
-            Für diesen Zeitraum wurde am {formatDay(report.previous.day)} schon ein Nachweis ({report.previous.format_label}, {report.previous.count} {report.previous.count === 1 ? 'Bewerbung' : 'Bewerbungen'}) erstellt.
+            Für diesen Zeitraum wurde am {formatDay(report.previous.day)} schon ein Nachweis ({report.previous.format_label}, {report.previous.count}{' '}
+            {report.previous.count === 1 ? 'Bewerbung' : 'Bewerbungen'}) erstellt.
             {report.previous.added || report.previous.removed
               ? ` Seitdem: ${report.previous.added} neu, ${report.previous.removed} nicht mehr enthalten. Ein neuer Export weicht deshalb vom Stand beim Amt ab.`
               : ' Der aktuelle Stand enthält dieselben Bewerbungen.'}
@@ -158,21 +194,26 @@ export default function ProofPage({ onOpenSettings }) {
           <p>Noch kein Nachweis erstellt.</p>
         ) : (
           <div className="table-wrap">
-          <table className="table">
-            <thead>
-              <tr><th>Erstellt am</th><th>Zeitraum</th><th>Format</th><th>Bewerbungen</th></tr>
-            </thead>
-            <tbody>
-              {history.map(h => (
-                <tr key={h.id}>
-                  <td>{formatDay(h.day)}</td>
-                  <td>{h.period_label}</td>
-                  <td>{h.format_label}</td>
-                  <td>{h.count}</td>
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Erstellt am</th>
+                  <th>Zeitraum</th>
+                  <th>Format</th>
+                  <th>Bewerbungen</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {history.map(h => (
+                  <tr key={h.id}>
+                    <td>{formatDay(h.day)}</td>
+                    <td>{h.period_label}</td>
+                    <td>{h.format_label}</td>
+                    <td>{h.count}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </div>
@@ -181,45 +222,47 @@ export default function ProofPage({ onOpenSettings }) {
         <div className="panel" style={{ marginTop: 16 }}>
           <div className="panel-header">
             <h2 className="panel-title">Vorschau</h2>
-            <p className="panel-subtitle">{countText} vom {report.periodLabel}</p>
+            <p className="panel-subtitle">
+              {countText} vom {report.periodLabel}
+            </p>
           </div>
           {rows.length === 0 ? (
             <p>Keine Bewerbungen im gewählten Zeitraum.</p>
           ) : (
             <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Nr.</th>
-                  <th>Datum</th>
-                  <th>Arbeitgeber mit Anschrift</th>
-                  <th>Stelle</th>
-                  <th>Art der Bewerbung</th>
-                  <th>Ergebnis / Stand</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(r => {
-                  const address = [r.street, [r.zip, r.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')
-                  return (
-                    <tr key={r.number}>
-                      <td>{r.number}</td>
-                      <td>{r.date}</td>
-                      <td>
-                        <strong>{r.company}</strong>
-                        {address && <div className="proof-sub">{address}</div>}
-                      </td>
-                      <td>
-                        {r.role}
-                        {r.placement && <div className="proof-sub">Vermittlungsvorschlag: {r.placement}</div>}
-                      </td>
-                      <td>{r.channel}</td>
-                      <td>{r.result}</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Nr.</th>
+                    <th>Datum</th>
+                    <th>Arbeitgeber mit Anschrift</th>
+                    <th>Stelle</th>
+                    <th>Art der Bewerbung</th>
+                    <th>Ergebnis / Stand</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map(r => {
+                    const address = [r.street, [r.zip, r.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')
+                    return (
+                      <tr key={r.number}>
+                        <td>{r.number}</td>
+                        <td>{r.date}</td>
+                        <td>
+                          <strong>{r.company}</strong>
+                          {address && <div className="proof-sub">{address}</div>}
+                        </td>
+                        <td>
+                          {r.role}
+                          {r.placement && <div className="proof-sub">Vermittlungsvorschlag: {r.placement}</div>}
+                        </td>
+                        <td>{r.channel}</td>
+                        <td>{r.result}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
             </div>
           )}
         </div>

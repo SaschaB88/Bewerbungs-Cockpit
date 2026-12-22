@@ -58,14 +58,26 @@ function StatusDateEditor({ entry, onSave }) {
   if (!editing) {
     return (
       <div className="timeline-edit">
-        <button type="button" className="btn btn-ghost btn-small" onClick={() => { setDay(dayOf(entry.at)); setEditing(true) }}>Datum ändern</button>
+        <button
+          type="button"
+          className="btn btn-ghost btn-small"
+          onClick={() => {
+            setDay(dayOf(entry.at))
+            setEditing(true)
+          }}
+        >
+          Datum ändern
+        </button>
       </div>
     )
   }
   async function submit(e) {
     e.preventDefault()
     if (!day) return
-    if (day === dayOf(entry.at)) { setEditing(false); return }
+    if (day === dayOf(entry.at)) {
+      setEditing(false)
+      return
+    }
     setSaving(true)
     const ok = await onSave(entry.historyIndex, day)
     setSaving(false)
@@ -74,8 +86,12 @@ function StatusDateEditor({ entry, onSave }) {
   return (
     <form className="timeline-edit" onSubmit={submit}>
       <input type="date" value={day} max={todayDayString()} required aria-label="Datum des Statuswechsels" onChange={e => setDay(e.target.value)} />
-      <button type="submit" className="btn btn-primary btn-small" disabled={saving}>Speichern</button>
-      <button type="button" className="btn btn-ghost btn-small" disabled={saving} onClick={() => setEditing(false)}>Abbrechen</button>
+      <button type="submit" className="btn btn-primary btn-small" disabled={saving}>
+        Speichern
+      </button>
+      <button type="button" className="btn btn-ghost btn-small" disabled={saving} onClick={() => setEditing(false)}>
+        Abbrechen
+      </button>
     </form>
   )
 }
@@ -93,7 +109,8 @@ function Timeline({ entries, onEditStatusDate }) {
               {e.upcoming && <span className="badge">{e.kind === 'activity' ? 'Termin' : 'Offen'}</span>}
             </div>
             <div className="timeline-meta">
-              {TIMELINE_KIND_LABELS[e.kind]} · {formatTimelineDate(e.at)}{e.undated ? ' (erfasst, ohne Datum)' : ''}
+              {TIMELINE_KIND_LABELS[e.kind]} · {formatTimelineDate(e.at)}
+              {e.undated ? ' (erfasst, ohne Datum)' : ''}
             </div>
             {e.detail && <div className="timeline-detail prewrap">{e.detail}</div>}
             {e.kind === 'status' && Number.isInteger(e.historyIndex) && <StatusDateEditor entry={e} onSave={onEditStatusDate} />}
@@ -123,18 +140,31 @@ export default function ApplicationDetailPanel({ applicationId, onClose }) {
   useEffect(() => {
     let alive = true
     Promise.resolve(window.api.getApplicationFull(applicationId))
-      .then(full => { if (alive) { setData(full || null); setError(null) } })
-      .catch(err => { if (alive) setError(userMessage(err)) })
-      .finally(() => { if (alive) setLoading(false) })
-    return () => { alive = false }
+      .then(full => {
+        if (alive) {
+          setData(full || null)
+          setError(null)
+        }
+      })
+      .catch(err => {
+        if (alive) setError(userMessage(err))
+      })
+      .finally(() => {
+        if (alive) setLoading(false)
+      })
+    return () => {
+      alive = false
+    }
   }, [applicationId, detailVersion])
 
   // Beim Öffnen wandert der Fokus ins Panel, beim Schließen zurück.
   // Esc schließt erst ein offenes Formular, dann das Panel.
   useEffect(() => {
     const prev = document.activeElement
-    try { closeRef.current?.focus() } catch {}
-    const onKey = (e) => {
+    try {
+      closeRef.current?.focus()
+    } catch {}
+    const onKey = e => {
       if (e.key !== 'Escape') return
       e.preventDefault()
       if (formRef.current) setForm(null)
@@ -148,7 +178,7 @@ export default function ApplicationDetailPanel({ applicationId, onClose }) {
   }, [onClose])
 
   const a = data?.application
-  const statusLabel = (key) => (statusOptions.find(o => o.value === key) || {}).label || key
+  const statusLabel = key => (statusOptions.find(o => o.value === key) || {}).label || key
   const label = (list, value) => (list.find(o => o.value === value) || {}).label || value || ''
   const timeline = data ? buildTimeline(data, { statusLabel }) : []
   const contacts = Array.isArray(data?.contacts) ? data.contacts : []
@@ -160,7 +190,7 @@ export default function ApplicationDetailPanel({ applicationId, onClose }) {
 
   // Die Formulare melden ihre Änderung selbst an den Store; der lädt dieses
   // Panel und die betroffenen Listen neu.
-  const saved = (message) => {
+  const saved = message => {
     setForm(null)
     showToast(message)
   }
@@ -213,9 +243,13 @@ export default function ApplicationDetailPanel({ applicationId, onClose }) {
           </div>
           <div className="actions">
             {a && (
-              <button type="button" className="btn" onClick={() => duplicateApplication(a, tags)} title="Neue Bewerbung mit denselben Angaben anlegen">Duplizieren</button>
+              <button type="button" className="btn" onClick={() => duplicateApplication(a, tags)} title="Neue Bewerbung mit denselben Angaben anlegen">
+                Duplizieren
+              </button>
             )}
-            <button ref={closeRef} type="button" className="btn btn-ghost" onClick={onClose} aria-label="Detailansicht schließen">Schließen</button>
+            <button ref={closeRef} type="button" className="btn btn-ghost" onClick={onClose} aria-label="Detailansicht schließen">
+              Schließen
+            </button>
           </div>
         </div>
 
@@ -231,17 +265,38 @@ export default function ApplicationDetailPanel({ applicationId, onClose }) {
               {a.url && <ExternalLink value={a.url} label="Stellenanzeige öffnen" />}
             </div>
             {tags.length > 0 && (
-              <div className="tag-list">{tags.map(t => <span key={t} className="tag tag-static">{t}</span>)}</div>
+              <div className="tag-list">
+                {tags.map(t => (
+                  <span key={t} className="tag tag-static">
+                    {t}
+                  </span>
+                ))}
+              </div>
             )}
 
             <div className="detail-actions">
-              <button type="button" className={`btn ${form === 'activity' ? 'btn-primary' : ''}`} aria-expanded={form === 'activity'} onClick={() => setForm(f => (f === 'activity' ? null : 'activity'))}>
+              <button
+                type="button"
+                className={`btn ${form === 'activity' ? 'btn-primary' : ''}`}
+                aria-expanded={form === 'activity'}
+                onClick={() => setForm(f => (f === 'activity' ? null : 'activity'))}
+              >
                 Aktivität hinzufügen
               </button>
-              <button type="button" className={`btn ${form === 'contact' ? 'btn-primary' : ''}`} aria-expanded={form === 'contact'} onClick={() => setForm(f => (f === 'contact' ? null : 'contact'))}>
+              <button
+                type="button"
+                className={`btn ${form === 'contact' ? 'btn-primary' : ''}`}
+                aria-expanded={form === 'contact'}
+                onClick={() => setForm(f => (f === 'contact' ? null : 'contact'))}
+              >
                 Kontakt hinzufügen
               </button>
-              <button type="button" className={`btn ${form === 'link' ? 'btn-primary' : ''}`} aria-expanded={form === 'link'} onClick={() => setForm(f => (f === 'link' ? null : 'link'))}>
+              <button
+                type="button"
+                className={`btn ${form === 'link' ? 'btn-primary' : ''}`}
+                aria-expanded={form === 'link'}
+                onClick={() => setForm(f => (f === 'link' ? null : 'link'))}
+              >
                 Vorhandenen Kontakt verknüpfen
               </button>
             </div>
@@ -258,7 +313,12 @@ export default function ApplicationDetailPanel({ applicationId, onClose }) {
             )}
             {form === 'link' && (
               <div className="panel detail-form">
-                <LinkContactForm application={a} linkedIds={contacts.map(c => c.id)} onCancel={() => setForm(null)} onLinked={(name) => saved(`${name} verknüpft`)} />
+                <LinkContactForm
+                  application={a}
+                  linkedIds={contacts.map(c => c.id)}
+                  onCancel={() => setForm(null)}
+                  onLinked={name => saved(`${name} verknüpft`)}
+                />
               </div>
             )}
 
@@ -279,10 +339,20 @@ export default function ApplicationDetailPanel({ applicationId, onClose }) {
                       <li key={c.id} className="detail-contact">
                         <div className="detail-contact-head">
                           <div className="detail-contact-name">
-                            {c.name}{c.title ? <span className="panel-subtitle"> · {c.title}</span> : null}
-                            {c.company_id && c.company_id !== a.company_id && c.company_name ? <span className="panel-subtitle"> · {c.company_name}</span> : null}
+                            {c.name}
+                            {c.title ? <span className="panel-subtitle"> · {c.title}</span> : null}
+                            {c.company_id && c.company_id !== a.company_id && c.company_name ? (
+                              <span className="panel-subtitle"> · {c.company_name}</span>
+                            ) : null}
                           </div>
-                          <button type="button" className="btn btn-ghost btn-small" onClick={() => unlinkContact(c)} aria-label={`Verknüpfung mit ${c.name} lösen`}>Lösen</button>
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-small"
+                            onClick={() => unlinkContact(c)}
+                            aria-label={`Verknüpfung mit ${c.name} lösen`}
+                          >
+                            Lösen
+                          </button>
                         </div>
                         <div className="detail-contact-links">
                           <ContactMail value={c.email} />
@@ -290,7 +360,9 @@ export default function ApplicationDetailPanel({ applicationId, onClose }) {
                           {c.linkedin && <ExternalLink value={c.linkedin} label="LinkedIn" />}
                         </div>
                         {otherCount > 0 && (
-                          <div className="panel-subtitle">Auch verknüpft mit {otherCount === 1 ? 'einer weiteren Bewerbung' : `${otherCount} weiteren Bewerbungen`}.</div>
+                          <div className="panel-subtitle">
+                            Auch verknüpft mit {otherCount === 1 ? 'einer weiteren Bewerbung' : `${otherCount} weiteren Bewerbungen`}.
+                          </div>
                         )}
                       </li>
                     )
@@ -310,9 +382,15 @@ export default function ApplicationDetailPanel({ applicationId, onClose }) {
                   <DetailField label="Anschrift der Firma">
                     {formatAddress(company).length ? formatAddress(company).map((line, i) => <div key={i}>{line}</div>) : null}
                   </DetailField>
-                  {company.notes && <DetailField label="Notizen zur Firma" full><div className="prewrap">{company.notes}</div></DetailField>}
+                  {company.notes && (
+                    <DetailField label="Notizen zur Firma" full>
+                      <div className="prewrap">{company.notes}</div>
+                    </DetailField>
+                  )}
                 </div>
-              ) : <p className="panel-subtitle">Keine Firma zugeordnet.</p>}
+              ) : (
+                <p className="panel-subtitle">Keine Firma zugeordnet.</p>
+              )}
               <h4 className="detail-subtitle">Weitere Bewerbungen bei dieser Firma</h4>
               {otherApplications.length === 0 ? (
                 <p className="panel-subtitle">Keine weiteren Bewerbungen.</p>
@@ -324,7 +402,8 @@ export default function ApplicationDetailPanel({ applicationId, onClose }) {
                         {o.role || 'Ohne Rolle'}
                       </button>
                       <span className="panel-subtitle">
-                        {' · '}{statusLabel(o.status)}
+                        {' · '}
+                        {statusLabel(o.status)}
                         {o.applied_at ? ` · beworben am ${formatDay(o.applied_at)}` : ''}
                         {o.result ? ` · ${label(fieldOptions.results, o.result)}` : ''}
                         {o.archived ? ' · archiviert' : ''}
@@ -340,9 +419,13 @@ export default function ApplicationDetailPanel({ applicationId, onClose }) {
               <div className="detail-grid">
                 <DetailField label="Beworben am">{a.applied_at ? <DateText value={a.applied_at} /> : null}</DetailField>
                 <DetailField label="Im Nachweis enthalten">
-                  {a.proof_submissions?.length ? a.proof_submissions.map(p => (
-                    <div key={p.id}>vom {formatDay(p.day)} ({p.format_label}, Zeitraum {p.period_label})</div>
-                  )) : null}
+                  {a.proof_submissions?.length
+                    ? a.proof_submissions.map(p => (
+                        <div key={p.id}>
+                          vom {formatDay(p.day)} ({p.format_label}, Zeitraum {p.period_label})
+                        </div>
+                      ))
+                    : null}
                 </DetailField>
                 <DetailField label="Art der Bewerbung">{label(fieldOptions.channels, a.channel)}</DetailField>
                 <DetailField label="Fundstelle">{a.source}</DetailField>
@@ -359,7 +442,9 @@ export default function ApplicationDetailPanel({ applicationId, onClose }) {
                 <DetailField label="Nachfassen am">{formatDay(a.follow_up_at)}</DetailField>
                 <DetailField label="Abgeschlossen am">{formatDay(a.closed_at)}</DetailField>
                 <DetailField label="Zuletzt geändert">{a.updated_at ? <DateText value={a.updated_at} /> : null}</DetailField>
-                <DetailField label="Notizen" full>{a.notes ? <div className="prewrap">{a.notes}</div> : null}</DetailField>
+                <DetailField label="Notizen" full>
+                  {a.notes ? <div className="prewrap">{a.notes}</div> : null}
+                </DetailField>
               </div>
             </section>
           </div>

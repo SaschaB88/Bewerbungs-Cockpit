@@ -234,7 +234,10 @@ test("Datei aus einer neueren App-Version wird nur lesend geöffnet", t => {
   assert.strictEqual(db.recovery.newerSchema, true);
   assert.strictEqual(db.readOnly, true);
   assert.strictEqual(db.recovery.corruptCopyPath, null);
-  assert.deepStrictEqual(listApplications(db).map(a => a.company), ["Acme"]);
+  assert.deepStrictEqual(
+    listApplications(db).map(a => a.company),
+    ["Acme"],
+  );
   assert.throws(() => createApplication(db, { company: "Beta" }), /neueren Version/);
   assert.strictEqual(fs.readFileSync(file, "utf8"), raw, "Datei bleibt unverändert");
   assert.deepStrictEqual(fs.readdirSync(dir), ["apptracker.json"], "keine Kopien oder Backups");

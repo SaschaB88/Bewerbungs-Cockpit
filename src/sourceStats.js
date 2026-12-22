@@ -23,7 +23,9 @@ const MONTHS = 12;
 const MONTH_NAMES = Object.freeze(["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]);
 
 function normalize(value) {
-  return String(value || "").trim().replace(/\s+/g, " ");
+  return String(value || "")
+    .trim()
+    .replace(/\s+/g, " ");
 }
 
 // Gruppiert abgeschickte Bewerbungen nach einem Schlüssel und zählt je Gruppe.

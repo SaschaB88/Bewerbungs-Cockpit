@@ -10,7 +10,7 @@ const path = require("node:path");
 const { rendererFiles, rendererSource } = require("./rendererSource");
 
 const load = () => import("../src/dataStore.mjs");
-const read = (rel) => fs.readFileSync(path.join(__dirname, "..", rel), "utf8");
+const read = rel => fs.readFileSync(path.join(__dirname, "..", rel), "utf8");
 
 function loaded(state, name, data, request = 1) {
   const { dataReducer } = state.__mod;
@@ -125,7 +125,11 @@ test("Fokus: keine Workarounds pro Button, keine nativen Dialoge im Renderer", (
   const app = rendererSource();
   const main = read("electron/main.js");
   const preload = read("preload/index.js");
-  for (const [name, src] of [["Renderer", app], ["main.js", main], ["preload", preload]]) {
+  for (const [name, src] of [
+    ["Renderer", app],
+    ["main.js", main],
+    ["preload", preload],
+  ]) {
     assert.ok(!/hardFocusReset|focusWindow|focus-window/.test(src), `${name}: alter Fokus-Workaround`);
   }
   // window.confirm/alert/prompt lösen unter Windows den Fokusverlust aus.

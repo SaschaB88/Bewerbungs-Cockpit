@@ -12,9 +12,13 @@ function useOptionList(method, fallback) {
   useEffect(() => {
     let alive = true
     Promise.resolve(window.api?.[method]?.())
-      .then(o => { if (alive && Array.isArray(o) && o.length) setOptions(o) })
+      .then(o => {
+        if (alive && Array.isArray(o) && o.length) setOptions(o)
+      })
       .catch(() => {})
-    return () => { alive = false }
+    return () => {
+      alive = false
+    }
   }, [method])
   return options
 }
@@ -65,9 +69,13 @@ export function useApplicationFieldOptions() {
   useEffect(() => {
     let alive = true
     Promise.resolve(window.api?.getApplicationFieldOptions?.())
-      .then(o => { if (alive && o) setOptions({ ...EMPTY_FIELD_OPTIONS, ...o }) })
+      .then(o => {
+        if (alive && o) setOptions({ ...EMPTY_FIELD_OPTIONS, ...o })
+      })
       .catch(() => {})
-    return () => { alive = false }
+    return () => {
+      alive = false
+    }
   }, [])
   return options
 }

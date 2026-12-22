@@ -55,7 +55,10 @@ test("Bewerbungen tragen das Kennzeichen der Nachweise, in denen sie stehen", ()
   const db = openDatabase({ memory: true });
   const { a } = seed(db);
   const late = createApplication(db, { company: "Gamma", status: "Beworben", applied_at: "2026-11-25" });
-  assert.deepStrictEqual(listApplications(db).map(x => x.proof_submissions.length), [0, 0, 0]);
+  assert.deepStrictEqual(
+    listApplications(db).map(x => x.proof_submissions.length),
+    [0, 0, 0],
+  );
   exportNovember(db);
   const byId = Object.fromEntries(listApplications(db).map(x => [x.id, x]));
   assert.strictEqual(byId[a.id].proof_submissions.length, 1);
@@ -159,8 +162,12 @@ test("Unbrauchbare Zeilen werden beim Laden verworfen", () => {
   assert.strictEqual(normalizeSubmissionRow(null), null);
   assert.strictEqual(normalizeSubmissionRow({ id: 1, period_from: "x", period_to: "2026-01-01", exported_at: "2026-01-02T00:00:00Z" }), null);
   const ok = normalizeSubmissionRow({
-    id: 3, period_from: "2026-11-01", period_to: "2026-11-30", exported_at: "2026-12-01T10:00:00.000Z",
-    format: "zip", entries: [{ id: 5, applied_at: "2026-11-02", company: "X" }, { id: -1 }],
+    id: 3,
+    period_from: "2026-11-01",
+    period_to: "2026-11-30",
+    exported_at: "2026-12-01T10:00:00.000Z",
+    format: "zip",
+    entries: [{ id: 5, applied_at: "2026-11-02", company: "X" }, { id: -1 }],
   });
   assert.strictEqual(ok.format, "pdf");
   assert.deepStrictEqual(ok.application_ids, [5]);

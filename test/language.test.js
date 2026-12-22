@@ -12,7 +12,7 @@ const { rendererFiles, rendererSource } = require("./rendererSource");
 const { openDatabase, createApplication, createActivity, createContact } = require("../src/db");
 
 const root = path.join(__dirname, "..");
-const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
+const read = rel => fs.readFileSync(path.join(root, rel), "utf8");
 const load = () => import("../src/userMessage.mjs");
 
 const RENDERER_FILES = [...rendererFiles(), "renderer/index.html"];
@@ -71,7 +71,7 @@ test("userMessage entfernt den IPC-Präfix", async () => {
   const { userMessage } = await load();
   assert.strictEqual(
     userMessage(new Error("Error invoking remote method 'create-application': Error: 'company' is required")),
-    "„Unternehmen“ ist erforderlich."
+    "„Unternehmen“ ist erforderlich.",
   );
   assert.strictEqual(userMessage("Error invoking remote method 'x': TypeError: kaputt"), "kaputt");
 });
@@ -89,14 +89,21 @@ test("userMessage übersetzt typische Backend-Meldungen", async () => {
 
 test("userMessage lässt deutsche Meldungen unverändert", async () => {
   const { userMessage } = await load();
-  assert.strictEqual(userMessage(new Error("Die Firma \"Acme\" gibt es bereits.")), "Die Firma \"Acme\" gibt es bereits.");
+  assert.strictEqual(userMessage(new Error('Die Firma "Acme" gibt es bereits.')), 'Die Firma "Acme" gibt es bereits.');
   assert.strictEqual(userMessage(null), "");
 });
 
 test("echte Backend-Fehler kommen auf Deutsch an", async () => {
   const { userMessage } = await load();
   const db = openDatabase({ memory: true });
-  const errorOf = (fn) => { try { fn(); } catch (err) { return err; } assert.fail("kein Fehler"); };
+  const errorOf = fn => {
+    try {
+      fn();
+    } catch (err) {
+      return err;
+    }
+    assert.fail("kein Fehler");
+  };
   const { id } = createApplication(db, { company: "Acme" });
   const messages = [
     errorOf(() => createApplication(db, {})),

@@ -5,8 +5,12 @@ import { launchApp } from './app.mjs'
 
 let ctx
 
-test.beforeAll(async () => { ctx = await launchApp() })
-test.afterAll(async () => { await ctx?.close() })
+test.beforeAll(async () => {
+  ctx = await launchApp()
+})
+test.afterAll(async () => {
+  await ctx?.close()
+})
 
 function readDb(userData) {
   return JSON.parse(fs.readFileSync(path.join(userData, 'apptracker.json'), 'utf8'))
@@ -19,7 +23,10 @@ test('Papierkorb: Rückgängig im Toast, Wiederherstellen und endgültig Lösche
 
   // Zwei Bewerbungen anlegen
   const dialog = page.getByRole('dialog', { name: 'Neue Bewerbung' })
-  for (const [company, role] of [['Papier GmbH', 'Tester'], ['Korb AG', 'Entwicklerin']]) {
+  for (const [company, role] of [
+    ['Papier GmbH', 'Tester'],
+    ['Korb AG', 'Entwicklerin'],
+  ]) {
     await page.keyboard.press('Control+n')
     await dialog.getByLabel('Unternehmen*:').fill(company)
     await dialog.getByLabel('Rolle:').fill(role)
@@ -45,7 +52,10 @@ test('Papierkorb: Rückgängig im Toast, Wiederherstellen und endgültig Lösche
   expect(readDb(userData).trash).toHaveLength(0)
 
   // 2. Löschen ohne Rückgängig, danach aus dem Papierkorb wiederherstellen
-  await main.getByRole('row', { name: /Papier GmbH/ }).getByRole('button', { name: 'Löschen', exact: true }).click()
+  await main
+    .getByRole('row', { name: /Papier GmbH/ })
+    .getByRole('button', { name: 'Löschen', exact: true })
+    .click()
   await confirm.getByRole('button', { name: 'Löschen', exact: true }).click()
   await expect(confirm).toBeHidden()
   await expect(main.getByRole('row', { name: /Papier GmbH/ })).toHaveCount(0)
@@ -63,7 +73,10 @@ test('Papierkorb: Rückgängig im Toast, Wiederherstellen und endgültig Lösche
   expect(readDb(userData).trash).toHaveLength(0)
 
   // 3. Endgültig löschen (mit Rückfrage)
-  await main.getByRole('row', { name: /Korb AG/ }).getByRole('button', { name: 'Löschen', exact: true }).click()
+  await main
+    .getByRole('row', { name: /Korb AG/ })
+    .getByRole('button', { name: 'Löschen', exact: true })
+    .click()
   await confirm.getByRole('button', { name: 'Löschen', exact: true }).click()
   await expect(confirm).toBeHidden()
   await expect(main.getByRole('row', { name: /Korb AG/ })).toHaveCount(0)

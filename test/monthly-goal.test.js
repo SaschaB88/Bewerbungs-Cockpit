@@ -7,15 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { DEFAULT_SETTINGS } = require("../src/appSettings");
 
-const {
-  openDatabase,
-  createApplication,
-  listApplications,
-  getSettings,
-  updateSettings,
-  SCHEMA_VERSION,
-  MAX_MONTHLY_GOAL,
-} = require("../src/db");
+const { openDatabase, createApplication, listApplications, getSettings, updateSettings, SCHEMA_VERSION, MAX_MONTHLY_GOAL } = require("../src/db");
 const { daysLeftInMonth, computeMonthlyGoal, monthlyGoalText } = require("../src/monthlyGoal");
 
 const NOV_18 = new Date(2026, 10, 18, 9, 30);
@@ -123,11 +115,18 @@ test("Monatsziel überlebt einen Neustart (ab Schema 4)", t => {
 test("Datei aus Schema 3 wird ohne Ziel auf die aktuelle Version gehoben, Angaben bleiben", t => {
   const dir = makeTempDir(t);
   const file = path.join(dir, "apptracker.json");
-  fs.writeFileSync(file, JSON.stringify({
-    meta: { schemaVersion: 3, nextApplicationId: 1, nextContactId: 1, nextActivityId: 1, nextTagId: 1 },
-    settings: { applicant_name: "Max", customer_number: "123", bg_number: null },
-    applications: [], contacts: [], activities: [], tags: [], applicationTags: [],
-  }));
+  fs.writeFileSync(
+    file,
+    JSON.stringify({
+      meta: { schemaVersion: 3, nextApplicationId: 1, nextContactId: 1, nextActivityId: 1, nextTagId: 1 },
+      settings: { applicant_name: "Max", customer_number: "123", bg_number: null },
+      applications: [],
+      contacts: [],
+      activities: [],
+      tags: [],
+      applicationTags: [],
+    }),
+  );
   const db = openDatabase({ path: file });
   assert.strictEqual(db.recovery, null);
   assert.strictEqual(db.state.meta.schemaVersion, SCHEMA_VERSION);
@@ -137,10 +136,17 @@ test("Datei aus Schema 3 wird ohne Ziel auf die aktuelle Version gehoben, Angabe
 test("ungültiges Ziel in der Datei wird beim Laden verworfen", t => {
   const dir = makeTempDir(t);
   const file = path.join(dir, "apptracker.json");
-  fs.writeFileSync(file, JSON.stringify({
-    meta: { schemaVersion: 4, nextApplicationId: 1, nextContactId: 1, nextActivityId: 1, nextTagId: 1 },
-    settings: { monthly_goal: -4 },
-    applications: [], contacts: [], activities: [], tags: [], applicationTags: [],
-  }));
+  fs.writeFileSync(
+    file,
+    JSON.stringify({
+      meta: { schemaVersion: 4, nextApplicationId: 1, nextContactId: 1, nextActivityId: 1, nextTagId: 1 },
+      settings: { monthly_goal: -4 },
+      applications: [],
+      contacts: [],
+      activities: [],
+      tags: [],
+      applicationTags: [],
+    }),
+  );
   assert.strictEqual(getSettings(openDatabase({ path: file })).monthly_goal, null);
 });

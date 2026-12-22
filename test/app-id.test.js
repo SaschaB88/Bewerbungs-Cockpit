@@ -42,6 +42,7 @@ test("APP_ID lädt auch ohne build-Block in package.json", () => {
     assert.equal(require("../src/appId").APP_ID, "de.saschab88.bewerbungs-cockpit");
   } finally {
     delete require.cache[modPath];
-    if (original) require.cache[pkgPath] = original; else delete require.cache[pkgPath];
+    if (original) require.cache[pkgPath] = original;
+    else delete require.cache[pkgPath];
   }
 });

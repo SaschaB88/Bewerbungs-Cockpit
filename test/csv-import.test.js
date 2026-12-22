@@ -8,15 +8,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { openDatabase, createApplication, listApplications, updateApplication } = require("../src/db");
-const {
-  decodeCsvBuffer,
-  detectDelimiter,
-  parseCsv,
-  mapColumns,
-  parseImportDate,
-  buildImportPreview,
-  importApplications,
-} = require("../src/csvImport");
+const { decodeCsvBuffer, detectDelimiter, parseCsv, mapColumns, parseImportDate, buildImportPreview, importApplications } = require("../src/csvImport");
 const { buildProofReport, renderProofCsv } = require("../src/proofExport");
 
 test("decodeCsvBuffer liest UTF-8 mit BOM und Windows-1252 aus Excel", () => {
@@ -34,19 +26,26 @@ test("detectDelimiter erkennt Semikolon, Komma und Tab", () => {
 
 test("parseCsv versteht Anführungszeichen, Umbrüche und leere Zeilen", () => {
   const rows = parseCsv('Firma;Notiz\r\n"Acme; GmbH";"Zeile 1\nZeile ""2"""\r\n;\r\nBeta;x', ";");
-  assert.deepStrictEqual(rows.map(r => r.cells), [
-    ["Firma", "Notiz"],
-    ["Acme; GmbH", 'Zeile 1\nZeile "2"'],
-    ["Beta", "x"],
-  ]);
-  assert.deepStrictEqual(rows.map(r => r.line), [1, 2, 5]);
+  assert.deepStrictEqual(
+    rows.map(r => r.cells),
+    [
+      ["Firma", "Notiz"],
+      ["Acme; GmbH", 'Zeile 1\nZeile "2"'],
+      ["Beta", "x"],
+    ],
+  );
+  assert.deepStrictEqual(
+    rows.map(r => r.line),
+    [1, 2, 5],
+  );
 });
 
 test("mapColumns ordnet übliche Überschriften zu", () => {
   const cols = mapColumns(["Firma", "Stelle", "Beworben am", "Status", "Art der Bewerbung", "Link", "Gehalt", "Bemerkung", "Lieblingsfarbe", "Unternehmen"]);
-  assert.deepStrictEqual(cols.map(c => c.field), [
-    "company", "role", "applied_at", "status", "channel", "url", "salary_range", "notes", null, null,
-  ]);
+  assert.deepStrictEqual(
+    cols.map(c => c.field),
+    ["company", "role", "applied_at", "status", "channel", "url", "salary_range", "notes", null, null],
+  );
 });
 
 test("parseImportDate akzeptiert deutsche und ISO-Daten", () => {
@@ -130,9 +129,18 @@ test("Vorschau zeigt Fehler aus der Datenbankprüfung, Import ist alles oder nic
 test("der eigene CSV-Nachweis lässt sich wieder importieren", t => {
   const { db } = tempDb(t);
   const app = createApplication(db, {
-    company: "=Formel GmbH", role: "Dev", status: "applied", applied_at: "2026-11-02",
-    channel: "online_portal", source: "StepStone", placement_proposal: true, vv_number: "VV-1",
-    employer_street: "Hauptstr. 1", employer_zip: "10115", employer_city: "Berlin", reference_number: "K-7",
+    company: "=Formel GmbH",
+    role: "Dev",
+    status: "applied",
+    applied_at: "2026-11-02",
+    channel: "online_portal",
+    source: "StepStone",
+    placement_proposal: true,
+    vv_number: "VV-1",
+    employer_street: "Hauptstr. 1",
+    employer_zip: "10115",
+    employer_city: "Berlin",
+    reference_number: "K-7",
   });
   updateApplication(db, app.id, { result: "rejected", closed_at: "2026-11-10" });
   const csv = renderProofCsv(buildProofReport(listApplications(db), { from: "2026-11-01", to: "2026-11-30" }, {}));

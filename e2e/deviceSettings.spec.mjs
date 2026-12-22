@@ -9,7 +9,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 // Startet die App erneut mit dem Profil des ersten Tests (nur nach Beenden der ersten Instanz).
 function relaunch(userData, extraArgs = []) {
   return electron.launch({
-    args: [root, ...extraArgs], cwd: root,
+    args: [root, ...extraArgs],
+    cwd: root,
     env: { ...process.env, BEWERBUNGS_COCKPIT_USER_DATA: userData, ELECTRON_ENABLE_LOGGING: '0' },
   })
 }
@@ -18,13 +19,15 @@ function relaunch(userData, extraArgs = []) {
 // in <userData>/device-settings.json (nicht in apptracker.json).
 let ctx
 
-test.beforeAll(async () => { ctx = await launchApp() })
+test.beforeAll(async () => {
+  ctx = await launchApp()
+})
 test.afterAll(async () => {
   await ctx?.app.close().catch(() => {})
   if (ctx) fs.rmSync(ctx.userData, { recursive: true, force: true })
 })
 
-const readDevice = (userData) => {
+const readDevice = userData => {
   const file = path.join(userData, 'device-settings.json')
   return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null
 }
@@ -57,10 +60,14 @@ test('Schalter: Standard aus, speichern gerätebezogen, Fenster-Schließen verh�
 
   // Schließen versteckt nur: App läuft, Fenster ist unsichtbar, aber vorhanden.
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close())
-  await expect.poll(() => app.evaluate(({ BrowserWindow }) => {
-    const w = BrowserWindow.getAllWindows()
-    return { count: w.length, visible: w[0]?.isVisible() }
-  })).toEqual({ count: 1, visible: false })
+  await expect
+    .poll(() =>
+      app.evaluate(({ BrowserWindow }) => {
+        const w = BrowserWindow.getAllWindows()
+        return { count: w.length, visible: w[0]?.isVisible() }
+      }),
+    )
+    .toEqual({ count: 1, visible: false })
 
   // Ein zweiter Start (Single-Instance) holt es wieder hervor; der Tray-Klick
   // nutzt dieselbe Funktion. Hier direkt über das Ereignis prüfen.

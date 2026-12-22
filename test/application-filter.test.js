@@ -78,11 +78,7 @@ test("date range uses applied_at, falling back to the creation day", async () =>
 
 test("sorting by text columns uses German collation and puts empty values last", async () => {
   const { sortApplications } = await load();
-  const rows = [
-    app(1, { company: "Zeta", role: null }),
-    app(2, { company: "Äpfel AG", role: "Entwickler" }),
-    app(3, { company: "beta", role: "Analyst" }),
-  ];
+  const rows = [app(1, { company: "Zeta", role: null }), app(2, { company: "Äpfel AG", role: "Entwickler" }), app(3, { company: "beta", role: "Analyst" })];
   assert.deepStrictEqual(ids(sortApplications(rows, { key: "company", dir: "asc" })), [2, 3, 1]);
   assert.deepStrictEqual(ids(sortApplications(rows, { key: "company", dir: "desc" })), [1, 3, 2]);
   assert.deepStrictEqual(ids(sortApplications(rows, { key: "role", dir: "asc" })), [3, 2, 1]);
@@ -91,22 +87,14 @@ test("sorting by text columns uses German collation and puts empty values last",
 
 test("sorting by status follows the workflow order", async () => {
   const { sortApplications } = await load();
-  const rows = [
-    app(1, { status: "rejected" }),
-    app(2, { status: "planned" }),
-    app(3, { status: "interview" }),
-  ];
+  const rows = [app(1, { status: "rejected" }), app(2, { status: "planned" }), app(3, { status: "interview" })];
   assert.deepStrictEqual(ids(sortApplications(rows, { key: "status", dir: "asc" }, STATUS_ORDER)), [2, 3, 1]);
   assert.deepStrictEqual(ids(sortApplications(rows, { key: "status", dir: "desc" }, STATUS_ORDER)), [1, 3, 2]);
 });
 
 test("sorting by dates; default is newest created first, ties by id", async () => {
   const { sortApplications, DEFAULT_SORT } = await load();
-  const rows = [
-    app(1, { applied_at: "2026-11-05" }),
-    app(2, { applied_at: "2026-11-01" }),
-    app(3, { applied_at: "2026-11-05" }),
-  ];
+  const rows = [app(1, { applied_at: "2026-11-05" }), app(2, { applied_at: "2026-11-01" }), app(3, { applied_at: "2026-11-05" })];
   assert.deepStrictEqual(ids(sortApplications(rows, DEFAULT_SORT)), [3, 2, 1]);
   assert.deepStrictEqual(ids(sortApplications(rows, { key: "applied_at", dir: "asc" })), [2, 3, 1]);
   assert.deepStrictEqual(ids(sortApplications(rows, { key: "applied_at", dir: "desc" })), [3, 1, 2]);

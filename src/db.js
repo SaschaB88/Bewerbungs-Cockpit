@@ -3,22 +3,8 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { documentsRoot, idsOnDisk } = require("./documentStore");
-const {
-  APPLICATION_FIELDS,
-  APPLICATION_FIELD_NAMES,
-  normalizeApplicationFields,
-  getApplicationFieldOptions,
-  localDayString,
-} = require("./applicationFields");
-const {
-  STATUS_KEYS,
-  DEFAULT_STATUS,
-  toStatusKey,
-  normalizeStatusHistory,
-  statusChange,
-  parseStatusChangeDate,
-  getStatusOptions,
-} = require("./statusWorkflow");
+const { APPLICATION_FIELDS, APPLICATION_FIELD_NAMES, normalizeApplicationFields, getApplicationFieldOptions, localDayString } = require("./applicationFields");
+const { STATUS_KEYS, DEFAULT_STATUS, toStatusKey, normalizeStatusHistory, statusChange, parseStatusChangeDate, getStatusOptions } = require("./statusWorkflow");
 const {
   ACTIVITY_TYPE_KEYS,
   OTHER_ACTIVITY_TYPE,
@@ -40,12 +26,7 @@ const {
   normalizeAppSettings,
   explicitThemePreference,
 } = require("./appSettings");
-const {
-  normalizeSubmissionRow,
-  buildSubmission,
-  summarizeSubmission,
-  submissionsByApplication,
-} = require("./proofHistory");
+const { normalizeSubmissionRow, buildSubmission, summarizeSubmission, submissionsByApplication } = require("./proofHistory");
 
 // Version des Dateiformats. Jede Änderung an der Struktur erhöht sie und bekommt
 // einen Migrationsschritt in migrateState().
@@ -109,13 +90,7 @@ const TEXT_SETTINGS_FIELDS = Object.freeze(["applicant_name", "customer_number",
 // Ganzzahlige Einstellungen. monthly_goal: Monatsziel aus Kooperationsplan bzw.
 // Eingliederungsvereinbarung, null = kein Ziel.
 const NUMBER_SETTINGS_FIELDS = Object.freeze(["monthly_goal"]);
-const SETTINGS_FIELDS = Object.freeze([
-  ...TEXT_SETTINGS_FIELDS,
-  ...NUMBER_SETTINGS_FIELDS,
-  ...NUMBER_SETTING_NAMES,
-  ...BOOLEAN_SETTING_NAMES,
-  "theme",
-]);
+const SETTINGS_FIELDS = Object.freeze([...TEXT_SETTINGS_FIELDS, ...NUMBER_SETTINGS_FIELDS, ...NUMBER_SETTING_NAMES, ...BOOLEAN_SETTING_NAMES, "theme"]);
 const MAX_SETTING_LENGTH = 200;
 const MAX_MONTHLY_GOAL = 999;
 
@@ -234,8 +209,16 @@ const WEEKLY_BACKUP_COUNT = 4;
 
 // Listen der Datenbankdatei. Ältere Formate haben nicht alle davon.
 const COLLECTIONS = Object.freeze([
-  "companies", "applications", "contacts", "activities", "tags", "applicationTags",
-  "contactApplications", "documents", "proofSubmissions", "trash",
+  "companies",
+  "applications",
+  "contacts",
+  "activities",
+  "tags",
+  "applicationTags",
+  "contactApplications",
+  "documents",
+  "proofSubmissions",
+  "trash",
 ]);
 
 function isPlainObject(value) {
@@ -386,7 +369,9 @@ function migrateToCompanies(state, parsed) {
       company.zip = app.employer_zip;
       company.city = app.employer_city;
     }
-    const spelling = String(app.company || "").replace(/\s+/g, " ").trim();
+    const spelling = String(app.company || "")
+      .replace(/\s+/g, " ")
+      .trim();
     if (!spelling) continue;
     if (!spellings.has(company.id)) spellings.set(company.id, new Map());
     const counts = spellings.get(company.id);
@@ -453,7 +438,10 @@ function ensureCompanyIntegrity(state) {
 // Schlüssel für den Namensvergleich: Leerraum zusammengefasst, ohne
 // Groß-/Kleinschreibung.
 function companyKey(name) {
-  return String(name || "").replace(/\s+/g, " ").trim().toLocaleLowerCase("de-DE");
+  return String(name || "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLocaleLowerCase("de-DE");
 }
 
 function findCompanyByName(state, name) {
@@ -468,7 +456,10 @@ function resolveCompanyByName(state, name, now = new Date().toISOString()) {
   if (existing) return existing;
   const company = {
     id: nextId(state, "Company"),
-    name: String(name || "").replace(/\s+/g, " ").trim() || "Unbekannte Firma",
+    name:
+      String(name || "")
+        .replace(/\s+/g, " ")
+        .trim() || "Unbekannte Firma",
     street: null,
     zip: null,
     city: null,
@@ -524,7 +515,11 @@ function timestampForFileName(date = new Date()) {
 function listCorruptCopies(filePath) {
   const dir = path.dirname(filePath);
   const prefix = `${path.basename(filePath)}.corrupt-`;
-  return fs.readdirSync(dir).filter(n => n.startsWith(prefix)).sort().map(n => path.join(dir, n));
+  return fs
+    .readdirSync(dir)
+    .filter(n => n.startsWith(prefix))
+    .sort()
+    .map(n => path.join(dir, n));
 }
 
 // Sichert eine beschädigte Datei unter einem eindeutigen Namen neben dem
@@ -828,7 +823,9 @@ function normalizeTrashRow(row) {
     application,
     activities: list(row.activities).map(normalizeActivityRow).filter(Boolean),
     documents: list(row.documents).map(normalizeDocumentRow).filter(Boolean),
-    contact_ids: list(row.contact_ids).map(Number).filter(n => Number.isInteger(n) && n > 0),
+    contact_ids: list(row.contact_ids)
+      .map(Number)
+      .filter(n => Number.isInteger(n) && n > 0),
     tag_names: list(row.tag_names).filter(name => typeof name === "string" && name),
   };
 }
@@ -905,11 +902,19 @@ function rotateBackups(filePath) {
     fs.copyFileSync(filePath, backupPath(filePath, 1));
   } catch (err) {
     for (const [from, to] of done.reverse()) {
-      try { renameWithRetry(to, from); } catch { /* bleibt unter dem neuen Namen */ }
+      try {
+        renameWithRetry(to, from);
+      } catch {
+        /* bleibt unter dem neuen Namen */
+      }
     }
     throw err;
   }
-  try { fs.rmSync(parked, { force: true }); } catch { /* ignore */ }
+  try {
+    fs.rmSync(parked, { force: true });
+  } catch {
+    /* ignore */
+  }
 }
 
 // Ein Backup-Fehler darf das Speichern nicht verhindern, soll aber auffallen:
@@ -951,7 +956,10 @@ function pruneTimedBackups(filePath, kind, keep) {
   const prefix = `${path.basename(filePath)}.${kind}-`;
   let names;
   try {
-    names = fs.readdirSync(dir).filter(n => n.startsWith(prefix)).sort();
+    names = fs
+      .readdirSync(dir)
+      .filter(n => n.startsWith(prefix))
+      .sort();
   } catch {
     return;
   }
@@ -991,7 +999,9 @@ function renameWithRetry(from, to) {
       lastErr = err;
       if (!["EPERM", "EBUSY", "EACCES"].includes(err.code)) break;
       const until = Date.now() + 20 * (attempt + 1);
-      while (Date.now() < until) { /* kurz warten */ }
+      while (Date.now() < until) {
+        /* kurz warten */
+      }
     }
   }
   throw lastErr;
@@ -1012,9 +1022,17 @@ function writeFileAtomic(filePath, payload) {
     renameWithRetry(tmpPath, filePath);
   } catch (err) {
     if (fd !== undefined) {
-      try { fs.closeSync(fd); } catch { /* ignore */ }
+      try {
+        fs.closeSync(fd);
+      } catch {
+        /* ignore */
+      }
     }
-    try { fs.rmSync(tmpPath, { force: true }); } catch { /* ignore */ }
+    try {
+      fs.rmSync(tmpPath, { force: true });
+    } catch {
+      /* ignore */
+    }
     throw err;
   }
 }
@@ -1023,13 +1041,10 @@ function readOnlyError(db) {
   if (db.recovery && db.recovery.newerSchema) {
     return new Error(
       "Die Datenbankdatei stammt aus einer neueren Version der App. " +
-      "Speichern ist deaktiviert, damit keine Daten verloren gehen. Bitte die App aktualisieren."
+        "Speichern ist deaktiviert, damit keine Daten verloren gehen. Bitte die App aktualisieren.",
     );
   }
-  return new Error(
-    "Die Datenbankdatei ist beschädigt und konnte nicht gesichert werden. " +
-    "Speichern ist deaktiviert, damit keine Daten verloren gehen."
-  );
+  return new Error("Die Datenbankdatei ist beschädigt und konnte nicht gesichert werden. " + "Speichern ist deaktiviert, damit keine Daten verloren gehen.");
 }
 
 function persist(db) {
@@ -1120,7 +1135,9 @@ function runInTransaction(db, fn) {
 function stateFromObject(parsed, report) {
   const state = buildState(parsed, report);
   if (state.meta.schemaVersion > SCHEMA_VERSION) {
-    throw new Error(`Die Daten stammen aus einer neueren Version der App (Format ${state.meta.schemaVersion}, unterstützt: ${SCHEMA_VERSION}). Bitte die App aktualisieren.`);
+    throw new Error(
+      `Die Daten stammen aus einer neueren Version der App (Format ${state.meta.schemaVersion}, unterstützt: ${SCHEMA_VERSION}). Bitte die App aktualisieren.`,
+    );
   }
   return state;
 }
@@ -1233,13 +1250,10 @@ function companyForApplicationInput(state, input) {
 
 function createApplication(db, input = {}) {
   ensureJsonDb(db);
-  const hasCompanyInput = (typeof input.company === "string" && input.company.trim()) ||
-    (input.company_id ?? input.companyId) != null;
+  const hasCompanyInput = (typeof input.company === "string" && input.company.trim()) || (input.company_id ?? input.companyId) != null;
   if (!hasCompanyInput) throw new Error("'company' is required");
   const role = typeof input.role === "string" ? input.role.trim() : "";
-  const status = input.status === undefined || input.status === null || input.status === ""
-    ? DEFAULT_STATUS
-    : parseStatus(input.status);
+  const status = input.status === undefined || input.status === null || input.status === "" ? DEFAULT_STATUS : parseStatus(input.status);
   const url = typeof input.url === "string" ? input.url.trim() : "";
   if (url && !isValidHttpUrl(url)) {
     throw new Error("Invalid URL: must start with http(s) and be absolute");
@@ -1500,9 +1514,7 @@ function updateApplication(db, id, patch = {}) {
     // Ein anderer Name ordnet die Bewerbung einer anderen (ggf. neuen) Firma
     // zu; umbenannt wird eine Firma über updateCompany.
     const sameName = !hasCompanyId && companyKey(patch.company) === companyKey(app.company);
-    const company = sameName
-      ? db.state.companies.find(row => row.id === app.company_id)
-      : companyForApplicationInput(db.state, patch);
+    const company = sameName ? db.state.companies.find(row => row.id === app.company_id) : companyForApplicationInput(db.state, patch);
     if (!company) throw new Error("'company' cannot be empty");
     if (company.id !== app.company_id || company.name !== app.company) {
       app.company_id = company.id;
@@ -1599,7 +1611,10 @@ function bulkUpdateApplications(db, ids, change = {}) {
   let skipped = 0;
   for (const id of unique) {
     const app = db.state.applications.find(row => row.id === id);
-    if (!app) { skipped += 1; continue; }
+    if (!app) {
+      skipped += 1;
+      continue;
+    }
     let patch;
     if (kind === "archived") {
       patch = { archived: change.archived };
@@ -1725,8 +1740,7 @@ function tagNamesFor(state, appId) {
 // bleiben. Liefert true, wenn sich etwas geändert hat.
 function replaceApplicationTags(state, appId, names) {
   const before = tagNamesFor(state, appId);
-  const sameSet = before.length === names.length &&
-    before.every(name => names.some(n => tagKey(n) === tagKey(name)));
+  const sameSet = before.length === names.length && before.every(name => names.some(n => tagKey(n) === tagKey(name)));
   if (sameSet) return false;
   state.applicationTags = state.applicationTags.filter(row => row.application_id !== appId);
   for (const name of names) {
@@ -1809,11 +1823,12 @@ function listCompanies(db) {
   return db.state.companies
     .map(company => {
       const apps = db.state.applications.filter(app => app.company_id === company.id);
-      const lastApplied = apps
-        .map(app => app.applied_at)
-        .filter(Boolean)
-        .sort()
-        .pop() || null;
+      const lastApplied =
+        apps
+          .map(app => app.applied_at)
+          .filter(Boolean)
+          .sort()
+          .pop() || null;
       return {
         ...company,
         application_count: apps.length,
@@ -1879,9 +1894,7 @@ function deleteCompany(db, id) {
   if (!company) return { changes: 0 };
   const appCount = db.state.applications.filter(app => app.company_id === companyId).length;
   if (appCount > 0) {
-    throw new Error(
-      `Die Firma "${company.name}" hat noch ${appCount === 1 ? "eine Bewerbung" : `${appCount} Bewerbungen`} und kann nicht gelöscht werden.`
-    );
+    throw new Error(`Die Firma "${company.name}" hat noch ${appCount === 1 ? "eine Bewerbung" : `${appCount} Bewerbungen`} und kann nicht gelöscht werden.`);
   }
   db.state.companies = db.state.companies.filter(row => row.id !== companyId);
   for (const contact of db.state.contacts) {
@@ -1898,9 +1911,7 @@ function applicationSummary(app) {
 }
 
 function linkedApplicationIds(state, contactId) {
-  return state.contactApplications
-    .filter(row => row.contact_id === contactId)
-    .map(row => row.application_id);
+  return state.contactApplications.filter(row => row.contact_id === contactId).map(row => row.application_id);
 }
 
 // Kontakt mit Firmenname und verknüpften Bewerbungen für die Oberfläche.
@@ -2082,9 +2093,7 @@ function unlinkContactFromApplication(db, contactId, applicationId) {
   const aId = toPositiveNumber(applicationId);
   if (!cId || !aId) throw new Error("Invalid id");
   const before = db.state.contactApplications.length;
-  db.state.contactApplications = db.state.contactApplications.filter(
-    row => !(row.contact_id === cId && row.application_id === aId)
-  );
+  db.state.contactApplications = db.state.contactApplications.filter(row => !(row.contact_id === cId && row.application_id === aId));
   if (before === db.state.contactApplications.length) return { changes: 0 };
   persist(db);
   return { changes: 1 };
@@ -2255,9 +2264,7 @@ function getApplicationFull(db, id) {
   if (!Number.isFinite(appId) || appId <= 0) throw new Error("Invalid id");
   const application = db.state.applications.find(row => row.id === appId);
   if (!application) return null;
-  const linkedIds = new Set(
-    db.state.contactApplications.filter(row => row.application_id === appId).map(row => row.contact_id)
-  );
+  const linkedIds = new Set(db.state.contactApplications.filter(row => row.application_id === appId).map(row => row.contact_id));
   const contacts = db.state.contacts
     .filter(row => linkedIds.has(row.id))
     .sort((a, b) => a.id - b.id)

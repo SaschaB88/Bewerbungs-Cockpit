@@ -5,8 +5,12 @@ import { launchApp } from './app.mjs'
 
 let ctx
 
-test.beforeAll(async () => { ctx = await launchApp() })
-test.afterAll(async () => { await ctx?.close() })
+test.beforeAll(async () => {
+  ctx = await launchApp()
+})
+test.afterAll(async () => {
+  await ctx?.close()
+})
 
 test('Rundgang: Bewerbung anlegen, Aktivität erfassen, Nachweis prüfen', async () => {
   const { page, app, userData } = ctx

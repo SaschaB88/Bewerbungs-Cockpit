@@ -16,9 +16,56 @@ const { computeDashboardStats, dashboardStatsView } = require("../src/dashboardS
 const { computeSourceStats } = require("../src/sourceStats");
 const { proofMonthStatus, compareWithLastSubmission } = require("../src/proofHistory");
 const { buildProofReport, renderProofCsv, renderProofHtml, proofFileName, PDF_FOOTER_TEMPLATE } = require("../src/proofExport");
-const { openDatabase, getStats, seedSampleData, createApplication, listApplications, getApplicationDeleteImpact, recordProofSubmission, listProofSubmissions, updateApplication, bulkUpdateApplications, updateStatusHistoryEntry, listContacts, createContact, updateContact, deleteContact, linkContactToApplication, unlinkContactFromApplication, listCompanies, createCompany, updateCompany, deleteCompany, listActivities, createActivity, updateActivity, deleteActivity, getApplicationFull, listTags, getStatusOptions, getActivityTypeOptions, getApplicationFieldOptions, getSettings, updateSettings, getDocumentKinds, updateDocument, listTrash, restoreApplication, TRASH_RETENTION_DAYS } = require("../src/db");
+const {
+  openDatabase,
+  getStats,
+  seedSampleData,
+  createApplication,
+  listApplications,
+  getApplicationDeleteImpact,
+  recordProofSubmission,
+  listProofSubmissions,
+  updateApplication,
+  bulkUpdateApplications,
+  updateStatusHistoryEntry,
+  listContacts,
+  createContact,
+  updateContact,
+  deleteContact,
+  linkContactToApplication,
+  unlinkContactFromApplication,
+  listCompanies,
+  createCompany,
+  updateCompany,
+  deleteCompany,
+  listActivities,
+  createActivity,
+  updateActivity,
+  deleteActivity,
+  getApplicationFull,
+  listTags,
+  getStatusOptions,
+  getActivityTypeOptions,
+  getApplicationFieldOptions,
+  getSettings,
+  updateSettings,
+  getDocumentKinds,
+  updateDocument,
+  listTrash,
+  restoreApplication,
+  TRASH_RETENTION_DAYS,
+} = require("../src/db");
 const { documentsRoot, ALLOWED_EXTENSIONS } = require("../src/documentStore");
-const { attachDocuments, documentFilePath, removeDocument, removeApplication, purgeTrash, deleteFromTrash, clearTrash, withFileStatus } = require("../src/documentService");
+const {
+  attachDocuments,
+  documentFilePath,
+  removeDocument,
+  removeApplication,
+  purgeTrash,
+  deleteFromTrash,
+  clearTrash,
+  withFileStatus,
+} = require("../src/documentService");
 const { annotateNoResponseSuggestions } = require("../src/statusWorkflow");
 const { collectReminders, groupReminders, dueForNotification, notificationContent, buildIcs, icsFileName } = require("../src/reminders");
 const { applyReminderAction } = require("../src/reminderActions");
@@ -101,11 +148,9 @@ function ensureTray() {
   try {
     tray = new Tray(loadTrayImage());
     tray.setToolTip(PRODUCT_NAME);
-    tray.setContextMenu(Menu.buildFromTemplate([
-      { label: `${PRODUCT_NAME} öffnen`, click: showMainWindow },
-      { type: "separator" },
-      { label: "Beenden", click: quitApp },
-    ]));
+    tray.setContextMenu(
+      Menu.buildFromTemplate([{ label: `${PRODUCT_NAME} öffnen`, click: showMainWindow }, { type: "separator" }, { label: "Beenden", click: quitApp }]),
+    );
     tray.on("click", showMainWindow);
   } catch (err) {
     tray = null;
@@ -249,37 +294,44 @@ function currentWindowBackground() {
 // auch bei "Schließen minimiert in den Tray" per Tastatur möglich ist. Wird
 // bei Design-Wechsel neu aufgebaut, damit das Häkchen im Menü stimmt (B2-5).
 function installAppMenu() {
-  Menu.setApplicationMenu(Menu.buildFromTemplate(buildMenuTemplate({
-    isDev,
-    theme: currentThemePreference() || DEFAULT_THEME,
-    handlers: {
-      send: (action) => {
-        const win = mainWindowRef;
-        if (!win || win.isDestroyed() || win.webContents.isDestroyed()) return;
-        showMainWindow();
-        win.webContents.send("menu-action", action);
-      },
-      quit: quitApp,
-      openDataFolder: async () => {
-        const error = await shell.openPath(app.getPath("userData"));
-        if (error) console.error("Datenordner konnte nicht geöffnet werden:", error);
-      },
-      openLicenses,
-      showAbout: () => {
-        dialog.showMessageBox(mainWindowRef && !mainWindowRef.isDestroyed() ? mainWindowRef : undefined, {
-          type: "info",
-          title: `Über ${PRODUCT_NAME}`,
-          message: PRODUCT_NAME,
-          detail: `Version ${app.getVersion()}\n\nBewerbungen lokal verwalten und Nachweise für das Amt erstellen. Alle Daten bleiben auf diesem Gerät.\n\n© 2026 Sascha Bermel\n© 2026 SaschaB88\n\nLizenz: GPL-3.0`,
-          buttons: ["OK", "Lizenzen anzeigen"],
-          defaultId: 0,
-          cancelId: 0,
-        }).then(({ response }) => {
-          if (response === 1) return openLicenses();
-        }).catch(() => {});
-      },
-    },
-  })));
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate(
+      buildMenuTemplate({
+        isDev,
+        theme: currentThemePreference() || DEFAULT_THEME,
+        handlers: {
+          send: action => {
+            const win = mainWindowRef;
+            if (!win || win.isDestroyed() || win.webContents.isDestroyed()) return;
+            showMainWindow();
+            win.webContents.send("menu-action", action);
+          },
+          quit: quitApp,
+          openDataFolder: async () => {
+            const error = await shell.openPath(app.getPath("userData"));
+            if (error) console.error("Datenordner konnte nicht geöffnet werden:", error);
+          },
+          openLicenses,
+          showAbout: () => {
+            dialog
+              .showMessageBox(mainWindowRef && !mainWindowRef.isDestroyed() ? mainWindowRef : undefined, {
+                type: "info",
+                title: `Über ${PRODUCT_NAME}`,
+                message: PRODUCT_NAME,
+                detail: `Version ${app.getVersion()}\n\nBewerbungen lokal verwalten und Nachweise für das Amt erstellen. Alle Daten bleiben auf diesem Gerät.\n\n© 2026 Sascha Bermel\n© 2026 SaschaB88\n\nLizenz: GPL-3.0`,
+                buttons: ["OK", "Lizenzen anzeigen"],
+                defaultId: 0,
+                cancelId: 0,
+              })
+              .then(({ response }) => {
+                if (response === 1) return openLicenses();
+              })
+              .catch(() => {});
+          },
+        },
+      }),
+    ),
+  );
 }
 
 // Öffnet die Datei mit den Lizenzen der enthaltenen Open-Source-Pakete.
@@ -288,13 +340,15 @@ async function openLicenses() {
   const error = fs.existsSync(file) ? await shell.openPath(file) : "Datei nicht gefunden";
   if (!error) return;
   console.error("Lizenzdatei konnte nicht geöffnet werden:", error);
-  dialog.showMessageBox(mainWindowRef && !mainWindowRef.isDestroyed() ? mainWindowRef : undefined, {
-    type: "warning",
-    title: "Lizenzen",
-    message: "Die Lizenzdatei wurde nicht gefunden.",
-    detail: `Erwartet wird: ${file}\n\nIm Entwicklungslauf wird sie mit „npm run licenses“ erzeugt.`,
-    buttons: ["OK"],
-  }).catch(() => {});
+  dialog
+    .showMessageBox(mainWindowRef && !mainWindowRef.isDestroyed() ? mainWindowRef : undefined, {
+      type: "warning",
+      title: "Lizenzen",
+      message: "Die Lizenzdatei wurde nicht gefunden.",
+      detail: `Erwartet wird: ${file}\n\nIm Entwicklungslauf wird sie mit „npm run licenses“ erzeugt.`,
+      buttons: ["OK"],
+    })
+    .catch(() => {});
 }
 
 function createWindow({ hidden = false } = {}) {
@@ -327,13 +381,15 @@ function createWindow({ hidden = false } = {}) {
 
   // "Schließen minimiert in den Tray" (F10): Das Fenster wird nur versteckt,
   // die App läuft weiter. Echtes Beenden geht über das Tray-Menü oder Strg+Q.
-  win.on("close", (event) => {
+  win.on("close", event => {
     if (!deviceSettings.shouldHideOnClose(loadDeviceSettings(), isQuitting)) return;
     event.preventDefault();
     ensureTray();
     win.hide();
   });
-  win.on("query-session-end", () => { isQuitting = true; });
+  win.on("query-session-end", () => {
+    isQuitting = true;
+  });
 
   // If React build exists, load it; otherwise use fallback HTML
   const distIndex = path.resolve(__dirname, "../dist/index.html");
@@ -342,7 +398,9 @@ function createWindow({ hidden = false } = {}) {
     win.loadFile(distIndex);
   } catch {
     let stats = null;
-    try { stats = dbHandle ? getStats(dbHandle) : null; } catch {}
+    try {
+      stats = dbHandle ? getStats(dbHandle) : null;
+    } catch {}
     const html = renderDashboard(dashboardData(stats));
     const dataUrl = "data:text/html;charset=UTF-8," + encodeURIComponent(html);
     win.loadURL(dataUrl);
@@ -390,14 +448,16 @@ app.whenReady().then(() => {
     const userDbPath = path.join(app.getPath("userData"), "apptracker.json");
     dbHandle = openDatabase({ path: userDbPath });
     // Gespeichert wird trotzdem; der Nutzer soll aber wissen, dass ein Backup fehlt.
-    dbHandle.onBackupError = (message) => {
-      dialog.showMessageBox({
-        type: "warning",
-        title: PRODUCT_NAME,
-        message: "Die automatische Sicherungskopie konnte nicht angelegt werden",
-        detail: `Deine Änderungen werden trotzdem gespeichert.\n\n${message}`,
-        buttons: ["OK"],
-      }).catch(() => {});
+    dbHandle.onBackupError = message => {
+      dialog
+        .showMessageBox({
+          type: "warning",
+          title: PRODUCT_NAME,
+          message: "Die automatische Sicherungskopie konnte nicht angelegt werden",
+          detail: `Deine Änderungen werden trotzdem gespeichert.\n\n${message}`,
+          buttons: ["OK"],
+        })
+        .catch(() => {});
     };
     documentsDir = documentsRoot(app.getPath("userData"));
     // Beispieldaten nur in der Entwicklung; die ausgelieferte App startet leer.
@@ -420,7 +480,7 @@ app.whenReady().then(() => {
         (err && err.message ? err.message : String(err)) +
         "\n\nDie Datei wurde nicht verändert. Bitte die App neu starten; hilft das nicht, liegt in " +
         app.getPath("userData") +
-        " ein Backup (apptracker.json.bak1)."
+        " ein Backup (apptracker.json.bak1).",
     );
     app.quit();
     return;
@@ -579,7 +639,7 @@ app.whenReady().then(() => {
 
   ipcMain.handle("update-application", async (_evt, payload) => {
     if (!dbHandle) throw new Error("Datenbank nicht initialisiert");
-    if (!payload || typeof payload.id === 'undefined') throw new Error("Missing id");
+    if (!payload || typeof payload.id === "undefined") throw new Error("Missing id");
     const { id, ...patch } = payload;
     const res = await updateApplication(dbHandle, id, patch);
     return res;
@@ -595,7 +655,7 @@ app.whenReady().then(() => {
   // Datum eines Statushistorie-Eintrags korrigieren (F2).
   ipcMain.handle("update-status-history-entry", async (_evt, payload) => {
     if (!dbHandle) throw new Error("Datenbank nicht initialisiert");
-    if (!payload || typeof payload.id === 'undefined') throw new Error("Missing id");
+    if (!payload || typeof payload.id === "undefined") throw new Error("Missing id");
     return await updateStatusHistoryEntry(dbHandle, payload.id, payload.index, payload.at);
   });
 
@@ -723,9 +783,7 @@ app.whenReady().then(() => {
     const report = buildProofReport(listApplications(dbHandle), payload, getSettings(dbHandle));
     if (!report.rows.length) return { ok: false, reason: "empty" };
     const win = BrowserWindow.fromWebContents(evt.sender);
-    const filters = format === "pdf"
-      ? [{ name: "PDF-Dokument", extensions: ["pdf"] }]
-      : [{ name: "CSV (Excel)", extensions: ["csv"] }];
+    const filters = format === "pdf" ? [{ name: "PDF-Dokument", extensions: ["pdf"] }] : [{ name: "CSV (Excel)", extensions: ["csv"] }];
     const { canceled, filePath } = await dialog.showSaveDialog(win, {
       title: "Nachweis speichern",
       defaultPath: path.join(app.getPath("documents"), proofFileName(report.period, format)),
@@ -749,7 +807,6 @@ app.whenReady().then(() => {
     }
     return { ok: true, path: filePath, count: report.rows.length, recorded };
   });
-
 
   // Block "Als Nächstes" im Dashboard.
   ipcMain.handle("get-reminders", async () => {
@@ -801,7 +858,7 @@ app.whenReady().then(() => {
     return entry;
   };
 
-  ipcMain.handle("export-backup", async (evt) => {
+  ipcMain.handle("export-backup", async evt => {
     if (!dbHandle || !documentsDir) throw new Error("Datenbank nicht initialisiert");
     const win = BrowserWindow.fromWebContents(evt.sender);
     const { canceled, filePath } = await dialog.showSaveDialog(win, {
@@ -814,7 +871,7 @@ app.whenReady().then(() => {
     return { ok: true, ...res };
   });
 
-  ipcMain.handle("choose-restore-file", async (evt) => {
+  ipcMain.handle("choose-restore-file", async evt => {
     if (!dbHandle || !documentsDir) throw new Error("Datenbank nicht initialisiert");
     pending.restore = null;
     const win = BrowserWindow.fromWebContents(evt.sender);
@@ -855,7 +912,7 @@ app.whenReady().then(() => {
     return autoBackup.describeAutoBackup(next);
   });
 
-  ipcMain.handle("choose-auto-backup-folder", async (evt) => {
+  ipcMain.handle("choose-auto-backup-folder", async evt => {
     const userData = app.getPath("userData");
     const current = autoBackup.loadConfig(userData);
     const win = BrowserWindow.fromWebContents(evt.sender);
@@ -890,7 +947,7 @@ app.whenReady().then(() => {
     return deviceSettings.describeDeviceSettings(loadDeviceSettings());
   });
 
-  ipcMain.handle("is-window-visible", async (evt) => {
+  ipcMain.handle("is-window-visible", async evt => {
     const win = BrowserWindow.fromWebContents(evt.sender);
     return Boolean(win && !win.isDestroyed() && win.isVisible());
   });
@@ -914,7 +971,7 @@ app.whenReady().then(() => {
     return { ok: true };
   });
 
-  ipcMain.handle("choose-import-csv", async (evt) => {
+  ipcMain.handle("choose-import-csv", async evt => {
     if (!dbHandle) throw new Error("Datenbank nicht initialisiert");
     pending.csv = null;
     const win = BrowserWindow.fromWebContents(evt.sender);
@@ -971,13 +1028,19 @@ app.whenReady().then(() => {
   const hiddenStart = deviceSettings.startedHidden(process.argv, startupSettings);
   if (startupSettings.autostart) {
     // Pfad der Programmdatei nachziehen (z. B. nach Update in einen neuen Ordner).
-    try { applyLoginItem(true); } catch (err) { console.error("Autostart:", err && err.message ? err.message : err); }
+    try {
+      applyLoginItem(true);
+    } catch (err) {
+      console.error("Autostart:", err && err.message ? err.message : err);
+    }
   }
   if (deviceSettings.needsTray(startupSettings, hiddenStart)) ensureTray();
 
   const mainWindow = createWindow({ hidden: hiddenStart });
   mainWindowRef = mainWindow;
-  mainWindow.on("closed", () => { if (mainWindowRef === mainWindow) mainWindowRef = null; });
+  mainWindow.on("closed", () => {
+    if (mainWindowRef === mainWindow) mainWindowRef = null;
+  });
   // Meldet der Oberfläche, wenn das Fenster sichtbar wird (Willkommens-Dialog nach Start im Hintergrund).
   mainWindow.on("show", () => {
     if (!mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) mainWindow.webContents.send("window-shown");
@@ -993,10 +1056,12 @@ app.whenReady().then(() => {
     installed: installedWithInstaller(),
     isEnabled: () => loadDeviceSettings().autoUpdate,
     // Beim Neustart zum Installieren darf "Schließen minimiert in den Tray" nicht greifen.
-    beforeInstall: () => { isQuitting = true; },
-    log: (msg) => console.error(msg),
+    beforeInstall: () => {
+      isQuitting = true;
+    },
+    log: msg => console.error(msg),
   });
-  updateManager.onChange((state) => {
+  updateManager.onChange(state => {
     if (!mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) mainWindow.webContents.send("update-state", state);
   });
   mainWindow.webContents.once("did-finish-load", () => updateManager.start());
@@ -1016,7 +1081,9 @@ app.whenReady().then(() => {
   });
 });
 
-app.on("before-quit", () => { isQuitting = true; });
+app.on("before-quit", () => {
+  isQuitting = true;
+});
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();

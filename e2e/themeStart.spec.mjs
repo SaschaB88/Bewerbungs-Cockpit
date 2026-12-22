@@ -15,8 +15,12 @@ test('Helles Design überlebt den Neustart, Fenster startet nicht dunkel', async
     const dbFile = path.join(userData, 'apptracker.json')
     await expect.poll(() => JSON.parse(fs.readFileSync(dbFile, 'utf8')).settings?.theme).toBe('light')
     const menuChecked = await first.app.evaluate(({ Menu }) =>
-      Menu.getApplicationMenu().items.find((i) => i.label === 'Ansicht').submenu.items
-        .find((i) => i.label === 'Design').submenu.items.filter((i) => i.checked).map((i) => i.label))
+      Menu.getApplicationMenu()
+        .items.find(i => i.label === 'Ansicht')
+        .submenu.items.find(i => i.label === 'Design')
+        .submenu.items.filter(i => i.checked)
+        .map(i => i.label),
+    )
     expect(menuChecked).toEqual(['Hell'])
     await first.close({ keep: true })
 

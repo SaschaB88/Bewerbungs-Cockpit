@@ -49,7 +49,9 @@ describe('Statuswechsel mit Datum (F2)', () => {
     await user.selectOptions(screen.getByLabelText('Status für Beta ändern'), 'applied')
     fireEvent.change(screen.getByLabelText('Datum des Statuswechsels für Beta'), { target: { value: '2026-11-03' } })
     await user.click(screen.getByRole('button', { name: 'Übernehmen' }))
-    await waitFor(() => expect(api.updateApplication).toHaveBeenCalledWith({ id: 5, status: 'applied', status_changed_at: '2026-11-03', applied_at: '2026-11-03' }))
+    await waitFor(() =>
+      expect(api.updateApplication).toHaveBeenCalledWith({ id: 5, status: 'applied', status_changed_at: '2026-11-03', applied_at: '2026-11-03' }),
+    )
   })
 
   it('Formular zeigt das Datumsfeld nur bei geändertem Status und sendet es', async () => {
@@ -68,17 +70,30 @@ describe('Statuswechsel mit Datum (F2)', () => {
   it('Detailansicht: Datum eines Historie-Eintrags korrigieren', async () => {
     const full = {
       application: {
-        id: 9, company: 'Acme', status: 'rejected', created_at: '2026-11-01T10:00:00.000Z', applied_at: '2026-11-01',
+        id: 9,
+        company: 'Acme',
+        status: 'rejected',
+        created_at: '2026-11-01T10:00:00.000Z',
+        applied_at: '2026-11-01',
         status_history: [
           { from: null, to: 'applied', at: '2026-11-01T10:00:00.000Z' },
           { from: 'applied', to: 'rejected', at: '2026-11-10T12:00:00.000Z' },
         ],
       },
-      activities: [], contacts: [], documents: [], tags: [], company: null, other_applications: [],
+      activities: [],
+      contacts: [],
+      documents: [],
+      tags: [],
+      company: null,
+      other_applications: [],
     }
     const api = mockApi({ getApplicationFull: vi.fn(async () => full), updateStatusHistoryEntry: vi.fn(async () => ({ changes: 1 })) })
     const toast = vi.fn()
-    const { user } = renderForm(<ToastContext.Provider value={toast}><ApplicationDetailPanel applicationId={9} onClose={() => {}} /></ToastContext.Provider>)
+    const { user } = renderForm(
+      <ToastContext.Provider value={toast}>
+        <ApplicationDetailPanel applicationId={9} onClose={() => {}} />
+      </ToastContext.Provider>,
+    )
     await screen.findByText('Status: Beworben → Absage erhalten')
     const buttons = screen.getAllByRole('button', { name: 'Datum ändern' })
     expect(buttons).toHaveLength(2)

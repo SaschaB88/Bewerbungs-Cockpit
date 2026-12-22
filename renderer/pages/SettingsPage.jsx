@@ -57,8 +57,12 @@ export default function SettingsPage({ toast = () => {} }) {
         setRemindersEnabled(!s || s.reminders_enabled !== false)
         setLoaded(true)
       })
-      .catch(err => { if (alive) setLoadError(userMessage(err)) })
-    return () => { alive = false }
+      .catch(err => {
+        if (alive) setLoadError(userMessage(err))
+      })
+    return () => {
+      alive = false
+    }
   }, [])
 
   async function saveProfile(e) {
@@ -83,7 +87,10 @@ export default function SettingsPage({ toast = () => {} }) {
       follow_up_days: Number(numbers.follow_up_days.trim()),
       no_response_days: Number(numbers.no_response_days.trim()),
     })
-    if (orderError) { setLimitsError(orderError); return }
+    if (orderError) {
+      setLimitsError(orderError)
+      return
+    }
     setBusy('limits')
     try {
       await window.api.updateSettings({
@@ -101,18 +108,26 @@ export default function SettingsPage({ toast = () => {} }) {
 
   const onProfileChange = e => setProfile(prev => ({ ...prev, [e.target.name]: e.target.value }))
   const onNumberChange = e => setNumbers(prev => ({ ...prev, [e.target.name]: e.target.value }))
-  const resetThresholds = () => setNumbers(prev => ({
-    ...prev,
-    follow_up_days: DEFAULTS.follow_up_days,
-    no_response_days: DEFAULTS.no_response_days,
-    upcoming_days: DEFAULTS.upcoming_days,
-    event_minutes: DEFAULTS.event_minutes,
-  }))
+  const resetThresholds = () =>
+    setNumbers(prev => ({
+      ...prev,
+      follow_up_days: DEFAULTS.follow_up_days,
+      no_response_days: DEFAULTS.no_response_days,
+      upcoming_days: DEFAULTS.upcoming_days,
+      event_minutes: DEFAULTS.event_minutes,
+    }))
 
   // Gemeinsame Eigenschaften der Zahlenfelder; id und Beschriftung stehen im Formular.
   const numberProps = (name, min, max, placeholder) => ({
-    name, type: 'number', inputMode: 'numeric', min, max, step: 1,
-    value: numbers[name], onChange: onNumberChange, placeholder,
+    name,
+    type: 'number',
+    inputMode: 'numeric',
+    min,
+    max,
+    step: 1,
+    value: numbers[name],
+    onChange: onNumberChange,
+    placeholder,
   })
 
   return (
@@ -122,17 +137,29 @@ export default function SettingsPage({ toast = () => {} }) {
         <p>Angaben für den Nachweis, Ziele, Fristen und Erinnerungen, Design und automatische Sicherung.</p>
       </header>
 
-      {loadError && <p className="form-error" role="alert">{loadError}</p>}
+      {loadError && (
+        <p className="form-error" role="alert">
+          {loadError}
+        </p>
+      )}
 
       <form className="panel" onSubmit={saveProfile} aria-labelledby="settings-profile-title" style={{ marginBottom: 16 }}>
         <div className="panel-header">
-          <h2 id="settings-profile-title" className="panel-title">Deine Angaben</h2>
+          <h2 id="settings-profile-title" className="panel-title">
+            Deine Angaben
+          </h2>
           <p className="panel-subtitle">Erscheinen in der Kopfzeile des PDF-Nachweises.</p>
         </div>
         <div className="form-grid">
           <div className="form-row full">
             <label htmlFor="settings-applicant_name">Name:</label>
-            <input id="settings-applicant_name" name="applicant_name" value={profile.applicant_name} onChange={onProfileChange} placeholder="Vorname Nachname" />
+            <input
+              id="settings-applicant_name"
+              name="applicant_name"
+              value={profile.applicant_name}
+              onChange={onProfileChange}
+              placeholder="Vorname Nachname"
+            />
           </div>
           <div className="form-row">
             <label htmlFor="settings-customer_number">Kundennummer:</label>
@@ -143,15 +170,23 @@ export default function SettingsPage({ toast = () => {} }) {
             <input id="settings-bg_number" name="bg_number" value={profile.bg_number} onChange={onProfileChange} />
           </div>
         </div>
-        {profileError && <p className="form-error" role="alert">{profileError}</p>}
+        {profileError && (
+          <p className="form-error" role="alert">
+            {profileError}
+          </p>
+        )}
         <div className="form-actions">
-          <button type="submit" className="btn btn-primary" disabled={!loaded || busy === 'profile'}>Angaben speichern</button>
+          <button type="submit" className="btn btn-primary" disabled={!loaded || busy === 'profile'}>
+            Angaben speichern
+          </button>
         </div>
       </form>
 
       <form className="panel" onSubmit={saveLimits} aria-labelledby="settings-limits-title" style={{ marginBottom: 16 }}>
         <div className="panel-header">
-          <h2 id="settings-limits-title" className="panel-title">Ziele, Fristen und Erinnerungen</h2>
+          <h2 id="settings-limits-title" className="panel-title">
+            Ziele, Fristen und Erinnerungen
+          </h2>
           <p className="panel-subtitle">Die Voreinstellungen entsprechen dem bisherigen Verhalten der App.</p>
         </div>
         <div className="form-grid">
@@ -181,24 +216,31 @@ export default function SettingsPage({ toast = () => {} }) {
           </div>
           <div className="form-row full checkbox">
             <label htmlFor="settings-reminders_enabled">
-              <input
-                id="settings-reminders_enabled" type="checkbox" checked={remindersEnabled}
-                onChange={e => setRemindersEnabled(e.target.checked)}
-              />
+              <input id="settings-reminders_enabled" type="checkbox" checked={remindersEnabled} onChange={e => setRemindersEnabled(e.target.checked)} />
               Desktop-Benachrichtigungen für Erinnerungen anzeigen
             </label>
           </div>
         </div>
-        {limitsError && <p className="form-error" role="alert">{limitsError}</p>}
+        {limitsError && (
+          <p className="form-error" role="alert">
+            {limitsError}
+          </p>
+        )}
         <div className="form-actions">
-          <button type="button" className="btn btn-ghost" onClick={resetThresholds} disabled={!loaded}>Voreinstellungen für Fristen laden</button>
-          <button type="submit" className="btn btn-primary" disabled={!loaded || busy === 'limits'}>Einstellungen speichern</button>
+          <button type="button" className="btn btn-ghost" onClick={resetThresholds} disabled={!loaded}>
+            Voreinstellungen für Fristen laden
+          </button>
+          <button type="submit" className="btn btn-primary" disabled={!loaded || busy === 'limits'}>
+            Einstellungen speichern
+          </button>
         </div>
       </form>
 
       <section className="panel" aria-labelledby="settings-design-title" style={{ marginBottom: 16 }}>
         <div className="panel-header">
-          <h2 id="settings-design-title" className="panel-title">Design</h2>
+          <h2 id="settings-design-title" className="panel-title">
+            Design
+          </h2>
           <p className="panel-subtitle">Gilt nur für dieses Gerät.</p>
         </div>
         <ThemeSwitcher id="settings-theme" label="Darstellung:" />

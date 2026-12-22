@@ -43,14 +43,23 @@ export default function DataPage({ toast = () => {}, onOpenSettings }) {
   const csvPreviewRef = useRef(null)
 
   // Eine offene Auswahl verfällt beim Verlassen der Seite.
-  useEffect(() => () => { window.api?.cancelPendingImport?.() }, [])
+  useEffect(
+    () => () => {
+      window.api?.cancelPendingImport?.()
+    },
+    [],
+  )
 
   // Nach dem Laden einer Auswahl den Fokus auf die Rückfrage setzen, damit
   // Tastatur- und Screenreader-Nutzer sie direkt erreichen.
-  useEffect(() => { if (restore) restoreConfirmRef.current?.focus() }, [restore])
-  useEffect(() => { if (csv) csvPreviewRef.current?.focus() }, [csv])
+  useEffect(() => {
+    if (restore) restoreConfirmRef.current?.focus()
+  }, [restore])
+  useEffect(() => {
+    if (csv) csvPreviewRef.current?.focus()
+  }, [csv])
 
-  const statusLabel = (key) => (statusOptions.find(o => o.value === key) || {}).label || key
+  const statusLabel = key => (statusOptions.find(o => o.value === key) || {}).label || key
 
   async function runBackup() {
     setBackupError(null)
@@ -152,10 +161,12 @@ export default function DataPage({ toast = () => {}, onOpenSettings }) {
 
       <section className="panel" aria-labelledby="backup-title" style={{ marginBottom: 16 }}>
         <div className="panel-header">
-          <h2 id="backup-title" className="panel-title">Sicherung erstellen</h2>
+          <h2 id="backup-title" className="panel-title">
+            Sicherung erstellen
+          </h2>
           <p className="panel-subtitle">
-            Speichert Bewerbungen, Firmen, Kontakte, Aktivitäten, Einstellungen und alle angehängten Dokumente in einer Datei.
-            Bewahre sie z. B. auf einem USB-Stick oder in deiner Cloud auf.
+            Speichert Bewerbungen, Firmen, Kontakte, Aktivitäten, Einstellungen und alle angehängten Dokumente in einer Datei. Bewahre sie z. B. auf einem
+            USB-Stick oder in deiner Cloud auf.
           </p>
         </div>
         <div className="form-actions">
@@ -169,33 +180,39 @@ export default function DataPage({ toast = () => {}, onOpenSettings }) {
           </p>
         )}
         {backupResult?.missingDocuments?.length > 0 && (
-          <p className="form-error">
-            Diese Dokumente fehlen im Dokumentordner und sind nicht in der Sicherung: {backupResult.missingDocuments.join(', ')}
+          <p className="form-error">Diese Dokumente fehlen im Dokumentordner und sind nicht in der Sicherung: {backupResult.missingDocuments.join(', ')}</p>
+        )}
+        {backupError && (
+          <p className="form-error" role="alert">
+            {backupError}
           </p>
         )}
-        {backupError && <p className="form-error" role="alert">{backupError}</p>}
       </section>
 
       <section className="panel" aria-labelledby="auto-backup-hint-title" style={{ marginBottom: 16 }}>
         <div className="panel-header">
-          <h2 id="auto-backup-hint-title" className="panel-title">Automatische Sicherung</h2>
-          <p className="panel-subtitle">
-            Zielordner, Intervall und Zahl der Stände stellst du in den Einstellungen ein.
-          </p>
+          <h2 id="auto-backup-hint-title" className="panel-title">
+            Automatische Sicherung
+          </h2>
+          <p className="panel-subtitle">Zielordner, Intervall und Zahl der Stände stellst du in den Einstellungen ein.</p>
         </div>
         {onOpenSettings && (
           <div className="form-actions">
-            <button type="button" className="btn" onClick={onOpenSettings}>Zu den Einstellungen</button>
+            <button type="button" className="btn" onClick={onOpenSettings}>
+              Zu den Einstellungen
+            </button>
           </div>
         )}
       </section>
 
       <section className="panel" aria-labelledby="restore-title" style={{ marginBottom: 16 }}>
         <div className="panel-header">
-          <h2 id="restore-title" className="panel-title">Sicherung wiederherstellen</h2>
+          <h2 id="restore-title" className="panel-title">
+            Sicherung wiederherstellen
+          </h2>
           <p className="panel-subtitle">
-            Ersetzt alle aktuellen Daten und Dokumente durch den Stand der Sicherung. Der bisherige Stand wird vorher aufgehoben.
-            Auch eine apptracker.json (z. B. eine automatische .bak-Kopie) kann gewählt werden. Sie enthält nur die Daten, deine Dokumente bleiben dann erhalten.
+            Ersetzt alle aktuellen Daten und Dokumente durch den Stand der Sicherung. Der bisherige Stand wird vorher aufgehoben. Auch eine apptracker.json (z.
+            B. eine automatische .bak-Kopie) kann gewählt werden. Sie enthält nur die Daten, deine Dokumente bleiben dann erhalten.
           </p>
         </div>
         {!restore && (
@@ -207,7 +224,8 @@ export default function DataPage({ toast = () => {}, onOpenSettings }) {
         )}
         {restore && (
           <div className="confirm-box" role="group" aria-labelledby="restore-confirm-title" tabIndex={-1} ref={restoreConfirmRef}>
-            <p id="restore-confirm-title"><strong>{restore.fileName}</strong>
+            <p id="restore-confirm-title">
+              <strong>{restore.fileName}</strong>
               {summary.createdAt ? ` vom ${formatDateTime(summary.createdAt)}` : ''}
             </p>
             {summary.droppedRows > 0 && (
@@ -217,19 +235,19 @@ export default function DataPage({ toast = () => {}, onOpenSettings }) {
             )}
             <p>Enthält: {countsText(summary.counts)}.</p>
             {summary.kind !== 'database' && summary.documentsWithoutFile > 0 && (
-              <p className="form-error">
-                {plural(summary.documentsWithoutFile, 'Dokument ist', 'Dokumente sind')} nur als Eintrag enthalten, ohne Datei.
-              </p>
+              <p className="form-error">{plural(summary.documentsWithoutFile, 'Dokument ist', 'Dokumente sind')} nur als Eintrag enthalten, ohne Datei.</p>
             )}
             <p className="form-error">Alle aktuellen Daten werden durch diesen Stand ersetzt.</p>
             {summary.kind === 'database' && (
               <p>
-                Diese Datei enthält keine Dokumentdateien. Deine vorhandenen Dokumente bleiben erhalten.
-                Einträge, deren Datei inzwischen gelöscht wurde, zeigen „Datei fehlt“.
+                Diese Datei enthält keine Dokumentdateien. Deine vorhandenen Dokumente bleiben erhalten. Einträge, deren Datei inzwischen gelöscht wurde, zeigen
+                „Datei fehlt“.
               </p>
             )}
             <div className="form-actions">
-              <button type="button" className="btn btn-ghost" disabled={busy === 'restore'} onClick={() => cancelPending('restore')}>Abbrechen</button>
+              <button type="button" className="btn btn-ghost" disabled={busy === 'restore'} onClick={() => cancelPending('restore')}>
+                Abbrechen
+              </button>
               <button type="button" className="btn btn-danger" disabled={busy === 'restore'} onClick={confirmRestore}>
                 {busy === 'restore' ? 'Stelle wieder her…' : 'Daten ersetzen'}
               </button>
@@ -238,21 +256,26 @@ export default function DataPage({ toast = () => {}, onOpenSettings }) {
         )}
         {restoreResult && (
           <p className="notice" role="status">
-            Wiederhergestellt: {countsText(restoreResult.counts)}.
-            {restoreResult.documentsKept && ' Die Dokumente wurden nicht verändert.'}
+            Wiederhergestellt: {countsText(restoreResult.counts)}.{restoreResult.documentsKept && ' Die Dokumente wurden nicht verändert.'}
             {restoreResult.previousDatabase && ` Der vorherige Stand liegt unter ${restoreResult.previousDatabase}.`}
           </p>
         )}
-        {restoreError && <p className="form-error" role="alert">{restoreError}</p>}
+        {restoreError && (
+          <p className="form-error" role="alert">
+            {restoreError}
+          </p>
+        )}
       </section>
 
       <section className="panel" aria-labelledby="csv-title">
         <div className="panel-header">
-          <h2 id="csv-title" className="panel-title">Bewerbungen aus CSV importieren</h2>
+          <h2 id="csv-title" className="panel-title">
+            Bewerbungen aus CSV importieren
+          </h2>
           <p className="panel-subtitle">
-            Für eine bestehende Excel-Liste: in Excel „Speichern unter“ → „CSV (Trennzeichen-getrennt)“ oder „CSV UTF-8“.
-            Die erste Zeile braucht Überschriften wie Firma, Stelle, Datum, Status, Art der Bewerbung, Fundstelle, Link oder Notizen.
-            Andere Spalten landen in den Notizen. Bereits vorhandene Bewerbungen (gleiche Firma, Stelle und Datum) werden übersprungen.
+            Für eine bestehende Excel-Liste: in Excel „Speichern unter“ → „CSV (Trennzeichen-getrennt)“ oder „CSV UTF-8“. Die erste Zeile braucht Überschriften
+            wie Firma, Stelle, Datum, Status, Art der Bewerbung, Fundstelle, Link oder Notizen. Andere Spalten landen in den Notizen. Bereits vorhandene
+            Bewerbungen (gleiche Firma, Stelle und Datum) werden übersprungen.
           </p>
         </div>
         {!csv && (
@@ -262,18 +285,27 @@ export default function DataPage({ toast = () => {}, onOpenSettings }) {
             </button>
           </div>
         )}
-        {csvError && <p className="form-error" role="alert">{csvError}</p>}
+        {csvError && (
+          <p className="form-error" role="alert">
+            {csvError}
+          </p>
+        )}
         {csv && (
           <div className="confirm-box" role="group" aria-labelledby="csv-preview-title" tabIndex={-1} ref={csvPreviewRef}>
             <p id="csv-preview-title">
-              <strong>{csv.fileName}</strong>: {plural(csv.counts.total, 'Zeile', 'Zeilen')},
-              davon {plural(csv.counts.importable, 'Bewerbung', 'Bewerbungen')} zum Import
+              <strong>{csv.fileName}</strong>: {plural(csv.counts.total, 'Zeile', 'Zeilen')}, davon {plural(csv.counts.importable, 'Bewerbung', 'Bewerbungen')}{' '}
+              zum Import
               {csv.counts.duplicates > 0 && `, ${csv.counts.duplicates} schon vorhanden`}
               {csv.counts.errors > 0 && `, ${plural(csv.counts.errors, 'Zeile', 'Zeilen')} mit Fehlern`}.
             </p>
             <p>
               Erkannte Spalten: {mapped.map(c => `${c.header} → ${c.label}`).join(', ') || 'keine'}
-              {unmapped.length > 0 && <><br />In die Notizen: {unmapped.map(c => c.header).join(', ')}</>}
+              {unmapped.length > 0 && (
+                <>
+                  <br />
+                  In die Notizen: {unmapped.map(c => c.header).join(', ')}
+                </>
+              )}
             </p>
             <div className="table-scroll">
               <table className="table">
@@ -308,7 +340,9 @@ export default function DataPage({ toast = () => {}, onOpenSettings }) {
             </div>
             {csv.rows.length > PREVIEW_ROWS && <p className="muted">Angezeigt sind die ersten {PREVIEW_ROWS} Zeilen.</p>}
             <div className="form-actions">
-              <button type="button" className="btn btn-ghost" disabled={busy === 'import'} onClick={() => cancelPending('csv')}>Abbrechen</button>
+              <button type="button" className="btn btn-ghost" disabled={busy === 'import'} onClick={() => cancelPending('csv')}>
+                Abbrechen
+              </button>
               <button type="button" className="btn btn-primary" disabled={busy === 'import' || csv.counts.importable === 0} onClick={confirmCsv}>
                 {busy === 'import' ? 'Importiere…' : `${plural(csv.counts.importable, 'Bewerbung', 'Bewerbungen')} importieren`}
               </button>

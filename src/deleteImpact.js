@@ -17,9 +17,11 @@ function describeApplicationDeleteImpact(impact) {
   if (contacts === 0 && activities === 0 && documents === 0 && proofs === 0) return null;
   const parts = [];
   if (proofs > 0) {
-    parts.push(proofs === 1
-      ? "Achtung: Diese Bewerbung ist bereits in einem erstellten Nachweis enthalten. Der Nachweis beim Amt führt sie weiter auf, in der App fehlt sie danach."
-      : `Achtung: Diese Bewerbung ist bereits in ${proofs} erstellten Nachweisen enthalten. Die Nachweise beim Amt führen sie weiter auf, in der App fehlt sie danach.`);
+    parts.push(
+      proofs === 1
+        ? "Achtung: Diese Bewerbung ist bereits in einem erstellten Nachweis enthalten. Der Nachweis beim Amt führt sie weiter auf, in der App fehlt sie danach."
+        : `Achtung: Diese Bewerbung ist bereits in ${proofs} erstellten Nachweisen enthalten. Die Nachweise beim Amt führen sie weiter auf, in der App fehlt sie danach.`,
+    );
   }
   const removed = [];
   if (activities > 0) removed.push(countLabel(activities, "Aktivität", "Aktivitäten"));
@@ -28,9 +30,11 @@ function describeApplicationDeleteImpact(impact) {
     parts.push(`Dabei kommen auch ${removed.join(" und ")} dieser Bewerbung in den Papierkorb.`);
   }
   if (contacts > 0) {
-    parts.push(contacts === 1
-      ? "Der verknüpfte Kontakt bleibt erhalten, nur die Verknüpfung wird entfernt."
-      : `Die ${contacts} verknüpften Kontakte bleiben erhalten, nur die Verknüpfungen werden entfernt.`);
+    parts.push(
+      contacts === 1
+        ? "Der verknüpfte Kontakt bleibt erhalten, nur die Verknüpfung wird entfernt."
+        : `Die ${contacts} verknüpften Kontakte bleiben erhalten, nur die Verknüpfungen werden entfernt.`,
+    );
   }
   return parts.join(" ");
 }

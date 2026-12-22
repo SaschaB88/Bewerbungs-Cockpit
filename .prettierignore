@@ -1,0 +1,12 @@
+# Erzeugte Dateien
+dist/
+release/
+build/
+test-results/
+playwright-report/
+package-lock.json
+# Texte und Lizenz bleiben von Hand formatiert
+*.md
+LICENSE
+# Workflows bleiben von Hand formatiert (gemischte Anführungszeichen)
+*.yml

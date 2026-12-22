@@ -4,23 +4,21 @@ import { useDataActions } from '../DataStore.jsx'
 import { useActivityTypeOptions } from '../hooks/options.js'
 
 function toDateTimeLocalValue(value) {
-  if (!value) return '';
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return '';
-  const pad = (n) => String(n).padStart(2, '0');
-  const year = parsed.getFullYear();
-  const month = pad(parsed.getMonth() + 1);
-  const day = pad(parsed.getDate());
-  const hours = pad(parsed.getHours());
-  const minutes = pad(parsed.getMinutes());
-  return `${year}-${month}-${day}T${hours}:${minutes}`;
+  if (!value) return ''
+  const parsed = new Date(value)
+  if (Number.isNaN(parsed.getTime())) return ''
+  const pad = n => String(n).padStart(2, '0')
+  const year = parsed.getFullYear()
+  const month = pad(parsed.getMonth() + 1)
+  const day = pad(parsed.getDate())
+  const hours = pad(parsed.getHours())
+  const minutes = pad(parsed.getMinutes())
+  return `${year}-${month}-${day}T${hours}:${minutes}`
 }
 
 function activityFormState(item, applications) {
   return {
-    applicationId: item?.application_id
-      ? String(item.application_id)
-      : (applications.length ? String(applications[0].id) : ''),
+    applicationId: item?.application_id ? String(item.application_id) : applications.length ? String(applications[0].id) : '',
     type: item?.type || '',
     typeDetail: item?.type_detail || '',
     date: item ? toDateTimeLocalValue(item.date) : '',
@@ -40,7 +38,7 @@ export default function ActivityForm({ applications, item = null, onCancel, onSa
   const [submitting, setSubmitting] = useState(false)
   const { changed } = useDataActions()
   const idBase = React.useId()
-  const fid = (name) => `${idBase}-activity-${name}`
+  const fid = name => `${idBase}-activity-${name}`
 
   useEffect(() => {
     if (item) setForm(activityFormState(item, applications))
@@ -114,74 +112,45 @@ export default function ActivityForm({ applications, item = null, onCancel, onSa
     <form onSubmit={onSubmit}>
       <div className="panel-header">
         <h2 className="panel-title">{isEdit ? 'Aktivität bearbeiten' : 'Neue Aktivität'}</h2>
-        <p className="panel-subtitle">
-          {isEdit ? 'Passe die Details deiner Aktivität an.' : 'Dokumentiere einen Schritt in deinem Bewerbungsprozess.'}
-        </p>
+        <p className="panel-subtitle">{isEdit ? 'Passe die Details deiner Aktivität an.' : 'Dokumentiere einen Schritt in deinem Bewerbungsprozess.'}</p>
       </div>
       <div className="form-grid">
         <div className="form-row full">
           <label htmlFor={fid('application')}>Bewerbung*:</label>
-          <select
-            id={fid('application')}
-            name="applicationId"
-            value={form.applicationId}
-            onChange={onChange}
-            disabled={!applications.length}
-            required
-          >
+          <select id={fid('application')} name="applicationId" value={form.applicationId} onChange={onChange} disabled={!applications.length} required>
             <option value="">Bitte auswählen</option>
             {applications.map(app => (
-              <option key={app.id} value={app.id}>{app.company}{app.role ? ` (${app.role})` : ''}</option>
+              <option key={app.id} value={app.id}>
+                {app.company}
+                {app.role ? ` (${app.role})` : ''}
+              </option>
             ))}
           </select>
         </div>
         <div className="form-row">
           <label htmlFor={fid('type')}>Art*:</label>
-          <select
-            id={fid('type')}
-            autoFocus
-            name="type"
-            value={form.type}
-            onChange={onChange}
-            required
-          >
+          <select id={fid('type')} autoFocus name="type" value={form.type} onChange={onChange} required>
             <option value="">Bitte auswählen</option>
-            {typeOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+            {typeOptions.map(o => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
           </select>
         </div>
         <div className="form-row">
           <label htmlFor={fid('date')}>Datum:</label>
-          <input
-            id={fid('date')}
-            type="datetime-local"
-            name="date"
-            value={form.date}
-            onChange={onChange}
-          />
+          <input id={fid('date')} type="datetime-local" name="date" value={form.date} onChange={onChange} />
         </div>
         {form.type === 'other' && (
           <div className="form-row full">
             <label htmlFor={fid('type-detail')}>Bezeichnung:</label>
-            <input
-              id={fid('type-detail')}
-              name="typeDetail"
-              value={form.typeDetail}
-              onChange={onChange}
-              maxLength={500}
-              placeholder="z. B. Probearbeit"
-            />
+            <input id={fid('type-detail')} name="typeDetail" value={form.typeDetail} onChange={onChange} maxLength={500} placeholder="z. B. Probearbeit" />
           </div>
         )}
         <div className="form-row">
           <label htmlFor={fid('location')}>Ort/Link:</label>
-          <input
-            id={fid('location')}
-            name="location"
-            value={form.location}
-            onChange={onChange}
-            maxLength={500}
-            placeholder="Adresse oder Link zum Videocall"
-          />
+          <input id={fid('location')} name="location" value={form.location} onChange={onChange} maxLength={500} placeholder="Adresse oder Link zum Videocall" />
         </div>
         <div className="form-row">
           <label htmlFor={fid('participants')}>Teilnehmer:</label>
@@ -196,31 +165,19 @@ export default function ActivityForm({ applications, item = null, onCancel, onSa
         </div>
         <div className="form-row full">
           <label htmlFor={fid('outcome')}>Ergebnis:</label>
-          <input
-            id={fid('outcome')}
-            name="outcome"
-            value={form.outcome}
-            onChange={onChange}
-            maxLength={500}
-            placeholder="z. B. Einladung zur zweiten Runde"
-          />
+          <input id={fid('outcome')} name="outcome" value={form.outcome} onChange={onChange} maxLength={500} placeholder="z. B. Einladung zur zweiten Runde" />
         </div>
         <div className="form-row full">
           <label htmlFor={fid('notes')}>Notizen:</label>
-          <textarea
-            id={fid('notes')}
-            name="notes"
-            value={form.notes}
-            onChange={onChange}
-            rows={4}
-            placeholder="Optionale Notizen"
-          />
+          <textarea id={fid('notes')} name="notes" value={form.notes} onChange={onChange} rows={4} placeholder="Optionale Notizen" />
         </div>
       </div>
       <div className="form-actions">
         {error && <div className="form-error">{error}</div>}
         {onCancel && (
-          <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={submitting}>Abbrechen</button>
+          <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={submitting}>
+            Abbrechen
+          </button>
         )}
         <button className="btn btn-primary" type="submit" disabled={submitting || !applications.length}>
           {submitting ? 'Speichert…' : 'Aktivität speichern'}

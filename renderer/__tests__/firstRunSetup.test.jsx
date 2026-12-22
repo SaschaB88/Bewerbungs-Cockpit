@@ -27,7 +27,7 @@ describe('Willkommens-Dialog beim ersten Start (F10)', () => {
   it('Speichern merkt sich den Dialog und zeigt keinen Hinweis', async () => {
     const api = mockApi({
       getDeviceSettings: vi.fn(async () => info()),
-      updateDeviceSettings: vi.fn(async (patch) => info(patch)),
+      updateDeviceSettings: vi.fn(async patch => info(patch)),
     })
     const { user } = renderForm(<FirstRunSetup />)
     await screen.findByRole('dialog', { name: 'Willkommen: Start und Schließen' })
@@ -39,7 +39,7 @@ describe('Willkommens-Dialog beim ersten Start (F10)', () => {
   it('Später entscheiden merkt sich den Dialog und zeigt den Hinweis mit dem Fundort', async () => {
     const api = mockApi({
       getDeviceSettings: vi.fn(async () => info()),
-      updateDeviceSettings: vi.fn(async (patch) => info(patch)),
+      updateDeviceSettings: vi.fn(async patch => info(patch)),
     })
     const { user } = renderForm(<FirstRunSetup />)
     await screen.findByRole('dialog', { name: 'Willkommen: Start und Schließen' })
@@ -54,7 +54,7 @@ describe('Willkommens-Dialog beim ersten Start (F10)', () => {
   it('Esc wirkt wie Später entscheiden, auch nach einer Änderung (ohne Verwerfen-Rückfrage)', async () => {
     const api = mockApi({
       getDeviceSettings: vi.fn(async () => info()),
-      updateDeviceSettings: vi.fn(async (patch) => info(patch)),
+      updateDeviceSettings: vi.fn(async patch => info(patch)),
     })
     const { user } = renderForm(<FirstRunSetup />)
     const box = await screen.findByLabelText(/Schließen minimiert in den Tray/)
@@ -72,9 +72,13 @@ describe('Willkommens-Dialog beim ersten Start (F10)', () => {
     let release = () => {}
     const api = mockApi({
       getDeviceSettings: vi.fn(async () => info()),
-      updateDeviceSettings: vi.fn((patch) => patch.setupDone
-        ? Promise.resolve(info(patch))
-        : new Promise(res => { release = () => res(info(patch)) })),
+      updateDeviceSettings: vi.fn(patch =>
+        patch.setupDone
+          ? Promise.resolve(info(patch))
+          : new Promise(res => {
+              release = () => res(info(patch))
+            }),
+      ),
     })
     const { user } = renderForm(<FirstRunSetup />)
     const box = await screen.findByLabelText(/Schließen minimiert in den Tray/)
@@ -90,7 +94,7 @@ describe('Willkommens-Dialog beim ersten Start (F10)', () => {
   it('Einstellungen öffnen im Hinweis springt zur Einstellungsseite', async () => {
     mockApi({
       getDeviceSettings: vi.fn(async () => info()),
-      updateDeviceSettings: vi.fn(async (patch) => info(patch)),
+      updateDeviceSettings: vi.fn(async patch => info(patch)),
     })
     const onOpenSettings = vi.fn()
     const { user } = renderForm(<FirstRunSetup onOpenSettings={onOpenSettings} />)
@@ -106,7 +110,10 @@ describe('Willkommens-Dialog beim ersten Start (F10)', () => {
     mockApi({
       getDeviceSettings: vi.fn(async () => info()),
       isWindowVisible: vi.fn(async () => false),
-      onWindowShown: vi.fn((cb) => { shown = cb; return () => {} }),
+      onWindowShown: vi.fn(cb => {
+        shown = cb
+        return () => {}
+      }),
     })
     renderForm(<FirstRunSetup />)
     await new Promise(r => setTimeout(r, 30))
@@ -119,7 +126,9 @@ describe('Willkommens-Dialog beim ersten Start (F10)', () => {
     const toast = vi.fn()
     mockApi({
       getDeviceSettings: vi.fn(async () => info()),
-      updateDeviceSettings: vi.fn(async () => { throw new Error('Datei gesperrt') }),
+      updateDeviceSettings: vi.fn(async () => {
+        throw new Error('Datei gesperrt')
+      }),
     })
     const { user } = renderForm(<FirstRunSetup toast={toast} />)
     await screen.findByRole('dialog', { name: 'Willkommen: Start und Schließen' })

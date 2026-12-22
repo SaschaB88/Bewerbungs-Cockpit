@@ -11,14 +11,26 @@ function setup() {
   const off = vi.fn()
   mockApi({
     getDeviceSettings: vi.fn(async () => ({ setupDone: true })),
-    onMenuAction: vi.fn((cb) => { listener = cb; return off }),
+    onMenuAction: vi.fn(cb => {
+      listener = cb
+      return off
+    }),
   })
   const { unmount } = render(<App />)
-  return { emit: (a) => act(() => { listener && listener(a) }), off, unmount }
+  return {
+    emit: a =>
+      act(() => {
+        listener && listener(a)
+      }),
+    off,
+    unmount,
+  }
 }
 
 describe('Anwendungsmenü: Aktionen in der Oberfläche', () => {
-  beforeEach(() => { window.localStorage.clear() })
+  beforeEach(() => {
+    window.localStorage.clear()
+  })
 
   it('"Neue Bewerbung" öffnet den Dialog', async () => {
     const { emit } = setup()

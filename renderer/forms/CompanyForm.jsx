@@ -16,10 +16,12 @@ export default function CompanyForm({ item = null, onSaved, onCancel }) {
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const idBase = React.useId()
-  const fid = (name) => `${idBase}-${name}`
+  const fid = name => `${idBase}-${name}`
   const { changed } = useDataActions()
 
-  useEffect(() => { setForm(companyFormValues(item)) }, [item])
+  useEffect(() => {
+    setForm(companyFormValues(item))
+  }, [item])
 
   function onChange(e) {
     const { name, value } = e.target
@@ -55,7 +57,15 @@ export default function CompanyForm({ item = null, onSaved, onCancel }) {
   const text = (name, label, opts = {}) => (
     <div className={`form-row${opts.full ? ' full' : ''}`}>
       <label htmlFor={fid(name)}>{label}:</label>
-      <input id={fid(name)} autoFocus={name === 'name'} name={name} value={form[name]} onChange={onChange} placeholder={opts.placeholder} required={opts.required} />
+      <input
+        id={fid(name)}
+        autoFocus={name === 'name'}
+        name={name}
+        value={form[name]}
+        onChange={onChange}
+        placeholder={opts.placeholder}
+        required={opts.required}
+      />
     </div>
   )
 
@@ -64,7 +74,9 @@ export default function CompanyForm({ item = null, onSaved, onCancel }) {
       <div className="panel-header">
         <h2 className="panel-title">{item ? 'Firma bearbeiten' : 'Neue Firma'}</h2>
         <p className="panel-subtitle">
-          {item ? 'Ein neuer Name gilt auch für alle Bewerbungen dieser Firma.' : 'Die Anschrift wird für den Nachweis verwendet, wenn eine Bewerbung keine eigene hat.'}
+          {item
+            ? 'Ein neuer Name gilt auch für alle Bewerbungen dieser Firma.'
+            : 'Die Anschrift wird für den Nachweis verwendet, wenn eine Bewerbung keine eigene hat.'}
         </p>
       </div>
       <div className="form-grid">
@@ -80,7 +92,11 @@ export default function CompanyForm({ item = null, onSaved, onCancel }) {
       </div>
       <div className="form-actions">
         {error && <div className="form-error">{error}</div>}
-        {onCancel && <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={submitting}>Abbrechen</button>}
+        {onCancel && (
+          <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={submitting}>
+            Abbrechen
+          </button>
+        )}
         <button className="btn btn-primary" type="submit" disabled={submitting}>
           {submitting ? 'Speichert…' : 'Firma speichern'}
         </button>

@@ -134,9 +134,7 @@ function computeDashboardStats(applications, now = new Date()) {
     if (!isOpen(app)) continue;
     openCounts.set(app.status, (openCounts.get(app.status) || 0) + 1);
   }
-  const openByStatus = STATUS_OPTIONS
-    .filter(o => openCounts.get(o.value))
-    .map(o => ({ status: o.value, label: o.label, count: openCounts.get(o.value) }));
+  const openByStatus = STATUS_OPTIONS.filter(o => openCounts.get(o.value)).map(o => ({ status: o.value, label: o.label, count: openCounts.get(o.value) }));
   const planned = openCounts.get("planned") || 0;
   const open = openByStatus.reduce((sum, s) => sum + s.count, 0) - planned;
 
@@ -154,9 +152,7 @@ function computeDashboardStats(applications, now = new Date()) {
   };
 
   const responseDays = sent.map(daysToResponse).filter(d => d !== null);
-  const avgDaysToResponse = responseDays.length
-    ? Math.round((responseDays.reduce((a, b) => a + b, 0) / responseDays.length) * 10) / 10
-    : null;
+  const avgDaysToResponse = responseDays.length ? Math.round((responseDays.reduce((a, b) => a + b, 0) / responseDays.length) * 10) / 10 : null;
 
   return {
     total: apps.length,

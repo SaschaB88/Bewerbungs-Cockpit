@@ -10,7 +10,11 @@ export default function ThemeSwitcher({ id = 'theme-select', label = 'Darstellun
     <div className="theme-switcher">
       <label htmlFor={id}>{label}</label>
       <select id={id} value={pref} onChange={e => setPref(e.target.value)}>
-        {THEME_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+        {THEME_OPTIONS.map(o => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
       </select>
     </div>
   )

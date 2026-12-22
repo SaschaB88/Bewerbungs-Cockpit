@@ -45,27 +45,67 @@ test("nextFocusIndex: Tab springt vom letzten zum ersten Element und zurück", a
 test("trapTabKey hält den Fokus im Container", async () => {
   const { trapTabKey } = await loadTrap();
   const focused = [];
-  const el = (name) => ({ name, focus() { focused.push(name); doc.activeElement = this; }, closest: () => null, getAttribute: () => null });
+  const el = name => ({
+    name,
+    focus() {
+      focused.push(name);
+      doc.activeElement = this;
+    },
+    closest: () => null,
+    getAttribute: () => null,
+  });
   const items = [el("erstes"), el("mitte"), el("letztes")];
   const doc = { activeElement: items[2] };
   const container = { ownerDocument: doc, querySelectorAll: () => items };
   let prevented = false;
-  trapTabKey({ key: "Tab", shiftKey: false, preventDefault() { prevented = true; } }, container);
+  trapTabKey(
+    {
+      key: "Tab",
+      shiftKey: false,
+      preventDefault() {
+        prevented = true;
+      },
+    },
+    container,
+  );
   assert.ok(prevented);
   assert.deepStrictEqual(focused, ["erstes"]);
   prevented = false;
-  trapTabKey({ key: "Tab", shiftKey: true, preventDefault() { prevented = true; } }, container);
+  trapTabKey(
+    {
+      key: "Tab",
+      shiftKey: true,
+      preventDefault() {
+        prevented = true;
+      },
+    },
+    container,
+  );
   assert.deepStrictEqual(focused, ["erstes", "letztes"]);
   prevented = false;
-  trapTabKey({ key: "Enter", preventDefault() { prevented = true; } }, container);
+  trapTabKey(
+    {
+      key: "Enter",
+      preventDefault() {
+        prevented = true;
+      },
+    },
+    container,
+  );
   assert.ok(!prevented);
 });
 
 test("Renderer: Formulare öffnen als Dialog statt unter der Tabelle", () => {
   const src = app();
   for (const label of [
-    "Neue Bewerbung", "Bewerbung bearbeiten", "Neuer Kontakt", "Kontakt bearbeiten",
-    "Neue Firma", "Firma bearbeiten", "Neue Aktivität", "Aktivität bearbeiten",
+    "Neue Bewerbung",
+    "Bewerbung bearbeiten",
+    "Neuer Kontakt",
+    "Kontakt bearbeiten",
+    "Neue Firma",
+    "Firma bearbeiten",
+    "Neue Aktivität",
+    "Aktivität bearbeiten",
   ]) {
     assert.ok(src.includes(`<Modal label="${label}"`), `Dialog "${label}" fehlt`);
   }
@@ -75,7 +115,10 @@ test("Renderer: Formulare öffnen als Dialog statt unter der Tabelle", () => {
 
 test("Renderer: Esc schließt den Dialog, Tastenkürzel gelten app-weit", () => {
   const src = app();
-  assert.match(src, /if \(e\.key === 'Escape'\) \{\s*e\.preventDefault\(\)\s*e\.stopPropagation\(\)\s*if \(askDiscard\) keepEditing\(\)\s*else if \(dirty && discardGuard && role !== 'alertdialog'\) setAskDiscard\(true\)\s*else onCloseRef\.current\(\)/);
+  assert.match(
+    src,
+    /if \(e\.key === 'Escape'\) \{\s*e\.preventDefault\(\)\s*e\.stopPropagation\(\)\s*if \(askDiscard\) keepEditing\(\)\s*else if \(dirty && discardGuard && role !== 'alertdialog'\) setAskDiscard\(true\)\s*else onCloseRef\.current\(\)/,
+  );
   assert.match(src, /trapTabKey\(e, ref\.current\)/);
   assert.match(src, /const action = shortcutFor\(e\)/);
   assert.match(src, /title="Strg\+N"/);

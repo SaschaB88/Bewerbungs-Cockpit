@@ -41,7 +41,9 @@ export default function MonthlyGoalPanel() {
           <p className="panel-subtitle">{progress.text}</p>
         </div>
         {!editing && (
-          <button type="button" className="btn btn-ghost" onClick={startEdit}>{hasGoal ? 'Ziel ändern' : 'Ziel festlegen'}</button>
+          <button type="button" className="btn btn-ghost" onClick={startEdit}>
+            {hasGoal ? 'Ziel ändern' : 'Ziel festlegen'}
+          </button>
         )}
       </div>
       {hasGoal && (
@@ -71,8 +73,12 @@ export default function MonthlyGoalPanel() {
             placeholder="z. B. 5"
             autoFocus
           />
-          <button type="submit" className="btn btn-primary">Speichern</button>
-          <button type="button" className="btn btn-ghost" onClick={() => setEditing(false)}>Abbrechen</button>
+          <button type="submit" className="btn btn-primary">
+            Speichern
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={() => setEditing(false)}>
+            Abbrechen
+          </button>
           <span className="goal-hint">Leer oder 0 entfernt das Ziel.</span>
         </form>
       )}

@@ -18,15 +18,7 @@ const CHANNEL_OPTIONS = Object.freeze([
 // Dahinter steht im Formular immer "Sonstiges" mit freiem Textfeld (Zeitungen,
 // andere Portale, Aushänge ...). Gespeichert wird der Text selbst, nicht ein
 // Schlüssel; ältere Daten und CSV-Importe bleiben deshalb unverändert gültig.
-const SOURCE_SUGGESTIONS = Object.freeze([
-  "Jobbörse der BA",
-  "StepStone",
-  "Indeed",
-  "LinkedIn",
-  "Zeitung",
-  "Empfehlung",
-  "Initiativ",
-]);
+const SOURCE_SUGGESTIONS = Object.freeze(["Jobbörse der BA", "StepStone", "Indeed", "LinkedIn", "Zeitung", "Empfehlung", "Initiativ"]);
 
 const WORK_MODE_OPTIONS = Object.freeze([
   { value: "onsite", label: "Vor Ort" },

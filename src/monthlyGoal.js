@@ -9,10 +9,7 @@
 
 const { monthPeriod, selectProofApplications } = require("./proofExport");
 
-const MONTH_NAMES_DE = Object.freeze([
-  "Januar", "Februar", "März", "April", "Mai", "Juni",
-  "Juli", "August", "September", "Oktober", "November", "Dezember",
-]);
+const MONTH_NAMES_DE = Object.freeze(["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]);
 
 // Ganze Kalendertage von `now` bis zum Monatsende, ohne den heutigen Tag
 // (am 18.11. sind es noch 12 Tage, am 30.11. noch 0).

@@ -28,9 +28,15 @@ test("toastReducer: hinzufügen, entfernen, höchstens drei", async () => {
   const toasts = ["eins", "zwei", "drei", "vier"].map(m => createToast(m));
   for (const toast of toasts) state = toastReducer(state, { type: "add", toast });
   assert.strictEqual(state.length, MAX_TOASTS);
-  assert.deepStrictEqual(state.map(t => t.message), ["zwei", "drei", "vier"]);
+  assert.deepStrictEqual(
+    state.map(t => t.message),
+    ["zwei", "drei", "vier"],
+  );
   state = toastReducer(state, { type: "remove", id: toasts[2].id });
-  assert.deepStrictEqual(state.map(t => t.message), ["zwei", "vier"]);
+  assert.deepStrictEqual(
+    state.map(t => t.message),
+    ["zwei", "vier"],
+  );
 });
 
 test("toastReducer: gleiche Meldung ersetzt die alte, leere wird ignoriert", async () => {
@@ -38,7 +44,10 @@ test("toastReducer: gleiche Meldung ersetzt die alte, leere wird ignoriert", asy
   let state = toastReducer([], { type: "add", toast: createToast("Gespeichert") });
   const second = createToast("Gespeichert");
   state = toastReducer(state, { type: "add", toast: second });
-  assert.deepStrictEqual(state.map(t => t.id), [second.id]);
+  assert.deepStrictEqual(
+    state.map(t => t.id),
+    [second.id],
+  );
   assert.strictEqual(toastReducer(state, { type: "add", toast: createToast("") }), state);
   assert.strictEqual(toastReducer(state, { type: "unbekannt" }), state);
 });
@@ -53,14 +62,8 @@ test("Renderer: keine Textzeile mehr für Meldungen, Toast-Region ist live", () 
 
 test("Renderer: leere Listen bieten eine Aktion an", () => {
   const src = app();
-  for (const cta of [
-    "Erste Bewerbung eintragen",
-    "Ersten Kontakt hinzufügen",
-    "Firma hinzufügen",
-    "Erste Aktivität erfassen",
-    "Filter zurücksetzen",
-  ]) {
-    assert.ok(src.includes(`>${cta}</button>`), `Button "${cta}" fehlt`);
+  for (const cta of ["Erste Bewerbung eintragen", "Ersten Kontakt hinzufügen", "Firma hinzufügen", "Erste Aktivität erfassen", "Filter zurücksetzen"]) {
+    assert.match(src, new RegExp(`>\\s*${cta}\\s*</button>`), `Button "${cta}" fehlt`);
   }
   for (const old of ["Keine Bewerbungen vorhanden.", "Keine Kontakte gespeichert.", "Keine Aktivitäten gespeichert."]) {
     assert.ok(!src.includes(old), `alter Leertext "${old}"`);
