@@ -6,6 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { decodeCsvBuffer, buildImportPreview, importApplications, MAX_CSV_BYTES } = require("../../src/csvImport");
 const { chooseFiles } = require("./dialogs");
+const { CHANNELS } = require("../channels");
 
 function previewRow(r) {
   return {
@@ -43,13 +44,13 @@ async function chooseCsv(db, pending, event) {
 
 function registerCsvImportHandlers(handle, { getDb }, pending) {
   // Verwirft auch eine gewählte Sicherung.
-  handle.any("cancel-pending-import", () => {
+  handle.any(CHANNELS.cancelPendingImport, () => {
     pending.clear("restore");
     pending.clear("csv");
     return { ok: true };
   });
-  handle.db("choose-import-csv", (_payload, event) => chooseCsv(getDb(), pending, event));
-  handle.db("import-csv", token => {
+  handle.db(CHANNELS.chooseImportCsv, (_payload, event) => chooseCsv(getDb(), pending, event));
+  handle.db(CHANNELS.importCsv, token => {
     const text = pending.take("csv", token);
     // Neu prüfen: Seit der Vorschau kann sich die Datenbank geändert haben.
     const res = importApplications(getDb(), buildImportPreview(text, getDb()));

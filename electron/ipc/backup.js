@@ -5,6 +5,7 @@
 const path = require("node:path");
 const { createBackup, backupFileName, writeBackupFile, readBackupFile, restoreBackup } = require("../../src/backup");
 const { chooseFiles, chooseSavePath } = require("./dialogs");
+const { CHANNELS } = require("../channels");
 
 async function exportBackup(db, documentsDir, event) {
   const filePath = await chooseSavePath(event, backupFileName(), {
@@ -33,9 +34,9 @@ async function chooseRestoreFile(pending, event) {
 }
 
 function registerBackupHandlers(handle, { getDb, getDocumentsDir }, pending) {
-  handle.documents("export-backup", (_payload, event) => exportBackup(getDb(), getDocumentsDir(), event));
-  handle.documents("choose-restore-file", (_payload, event) => chooseRestoreFile(pending, event));
-  handle.documents("restore-backup", token => ({ ok: true, ...restoreBackup(getDb(), getDocumentsDir(), pending.take("restore", token)) }));
+  handle.documents(CHANNELS.exportBackup, (_payload, event) => exportBackup(getDb(), getDocumentsDir(), event));
+  handle.documents(CHANNELS.chooseRestoreFile, (_payload, event) => chooseRestoreFile(pending, event));
+  handle.documents(CHANNELS.restoreBackup, token => ({ ok: true, ...restoreBackup(getDb(), getDocumentsDir(), pending.take("restore", token)) }));
 }
 
 module.exports = { registerBackupHandlers };

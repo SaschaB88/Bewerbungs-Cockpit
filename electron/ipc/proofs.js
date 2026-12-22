@@ -8,6 +8,7 @@ const { proofMonthStatus, compareWithLastSubmission } = require("../../src/proof
 const { buildProofReport, renderProofCsv, renderProofHtml, proofFileName } = require("../../src/proofExport");
 const { renderPdf } = require("../pdf");
 const { chooseSavePath } = require("./dialogs");
+const { CHANNELS } = require("../channels");
 
 const FILTERS = {
   pdf: [{ name: "PDF-Dokument", extensions: ["pdf"] }],
@@ -56,11 +57,11 @@ async function exportProof(db, payload, event) {
 }
 
 function registerProofHandlers(handle, { getDb }) {
-  handle.db("get-proof-preview", period => preview(getDb(), period));
+  handle.db(CHANNELS.getProofPreview, period => preview(getDb(), period));
   // Bisherige Nachweise (F3) und Monate, für die noch einer fehlt.
-  handle.db("list-proof-submissions", () => listProofSubmissions(getDb()).map(({ application_ids, entries, ...rest }) => rest));
-  handle.db("get-proof-status", () => proofMonthStatus(listApplications(getDb()), listProofSubmissions(getDb())));
-  handle.db("export-proof", (payload, event) => exportProof(getDb(), payload, event));
+  handle.db(CHANNELS.listProofSubmissions, () => listProofSubmissions(getDb()).map(({ application_ids, entries, ...rest }) => rest));
+  handle.db(CHANNELS.getProofStatus, () => proofMonthStatus(listApplications(getDb()), listProofSubmissions(getDb())));
+  handle.db(CHANNELS.exportProof, (payload, event) => exportProof(getDb(), payload, event));
 }
 
 module.exports = { registerProofHandlers };

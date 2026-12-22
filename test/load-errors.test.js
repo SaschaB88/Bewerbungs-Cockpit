@@ -23,9 +23,12 @@ function loadPreload(invoke) {
   };
   const file = path.join(__dirname, "../preload/index.js");
   delete require.cache[require.resolve(file)];
+  // Wie beim Fensterstart: Kanalnamen als Argument.
+  process.argv.push(require("../electron/channels").channelsArgument());
   try {
     require(file);
   } finally {
+    process.argv.pop();
     Module._load = origLoad;
     delete require.cache[require.resolve(file)];
   }
@@ -61,6 +64,6 @@ test("Main-Prozess: Lese-Handler melden fehlende Datenbank als Fehler", () => {
     .join("\n");
   const database = fs.readFileSync(path.join(__dirname, "../electron/database.js"), "utf8");
   assert.ok(!/if \(!(dbHandle|getDb\(\))\) return/.test(handlers), "kein stilles Leer-Ergebnis ohne Datenbank");
-  assert.match(handlers, /handle\.db\("get-stats"/);
+  assert.match(handlers, /handle\.db\(CHANNELS\.getStats\b/);
   assert.ok(/dialog\.showErrorBox\(/.test(database), "Dialog bei DB-Init-Fehler");
 });

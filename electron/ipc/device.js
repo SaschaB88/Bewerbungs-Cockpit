@@ -4,6 +4,7 @@
 
 const { app, BrowserWindow } = require("electron");
 const deviceSettings = require("../../src/deviceSettings");
+const { CHANNELS } = require("../channels");
 
 function updateDeviceSettings(patch, { loadDeviceSettings, applyLoginItem, ensureTray, removeTrayIfUnneeded, getUpdateManager }) {
   const userData = app.getPath("userData");
@@ -20,13 +21,13 @@ function updateDeviceSettings(patch, { loadDeviceSettings, applyLoginItem, ensur
 
 function registerDeviceHandlers(handle, context) {
   const { loadDeviceSettings, getUpdateManager } = context;
-  handle.any("get-update-state", () => getUpdateManager().getState());
-  handle.any("check-for-updates", () => getUpdateManager().check({ manual: true }));
-  handle.any("install-update", () => ({ ok: getUpdateManager().install() }));
+  handle.any(CHANNELS.getUpdateState, () => getUpdateManager().getState());
+  handle.any(CHANNELS.checkForUpdates, () => getUpdateManager().check({ manual: true }));
+  handle.any(CHANNELS.installUpdate, () => ({ ok: getUpdateManager().install() }));
 
-  handle.any("get-device-settings", () => deviceSettings.describeDeviceSettings(loadDeviceSettings()));
-  handle.any("update-device-settings", patch => updateDeviceSettings(patch, context));
-  handle.any("is-window-visible", (_payload, event) => {
+  handle.any(CHANNELS.getDeviceSettings, () => deviceSettings.describeDeviceSettings(loadDeviceSettings()));
+  handle.any(CHANNELS.updateDeviceSettings, patch => updateDeviceSettings(patch, context));
+  handle.any(CHANNELS.isWindowVisible, (_payload, event) => {
     const win = BrowserWindow.fromWebContents(event.sender);
     return Boolean(win && !win.isDestroyed() && win.isVisible());
   });

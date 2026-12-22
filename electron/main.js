@@ -2,7 +2,7 @@
 
 // Main process for Electron: verbindet die Module beim Start.
 
-const { app, BrowserWindow, ipcMain, Notification } = require("electron");
+const { app, BrowserWindow, ipcMain, Notification, session } = require("electron");
 const { setupProfile } = require("./profile");
 const { isQuitting, markQuitting, quitApp } = require("./lifecycle");
 const mainWin = require("./window");
@@ -15,11 +15,13 @@ const { currentReminders, runAutoBackupIfDue, startSchedules } = require("./sche
 const { startUpdates } = require("./updates");
 const { installAppMenu } = require("./menu");
 const { guardNavigation } = require("./navigation");
+const { denyPermissions } = require("./permissions");
 const { registerIpcHandlers } = require("./ipc");
 const { createSenderCheck } = require("./ipc/handle");
 const { getStats } = require("../src/domain");
 const deviceSettings = require("../src/deviceSettings");
 const { APP_ID } = require("../src/appId");
+const { CHANNELS } = require("./channels");
 
 const { isDev } = setupProfile();
 
@@ -87,7 +89,7 @@ function openMainWindow() {
     if (mainWin.getMainWindow() === win) mainWin.setMainWindow(null);
   });
   // Meldet der Oberfläche, wenn das Fenster sichtbar wird (Willkommens-Dialog nach Start im Hintergrund).
-  win.on("show", () => mainWin.sendToWindow(win, "window-shown"));
+  win.on("show", () => mainWin.sendToWindow(win, CHANNELS.windowShown));
   notifyDatabaseRecovery(win, getDb());
   return win;
 }
@@ -97,7 +99,7 @@ function startBackgroundTasks(win, backupNotifier) {
     isEnabled: () => loadDeviceSettings().autoUpdate,
     // Beim Neustart zum Installieren darf "Schließen minimiert in den Tray" nicht greifen.
     beforeInstall: markQuitting,
-    onState: state => mainWin.sendToWindow(win, "update-state", state),
+    onState: state => mainWin.sendToWindow(win, CHANNELS.updateState, state),
   });
   // Klick auf eine Benachrichtigung holt das Fenster nach vorn.
   const focus = () => mainWin.raiseWindow(win);
@@ -116,6 +118,7 @@ app.whenReady().then(() => {
   data = openAppDatabase({ isDev });
   if (!data) return;
 
+  denyPermissions(session.defaultSession);
   const backupNotifier = createBackupNotifier({ Notification });
   registerIpc(backupNotifier);
   // Windows zeigt Benachrichtigungen nur mit gesetzter AppUserModelId an.

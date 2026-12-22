@@ -9,6 +9,7 @@ const { PRODUCT_NAME } = require("../src/dashboard");
 const { buildMenuTemplate } = require("../src/appMenu");
 const { licensesFilePath } = require("../src/licenseFiles");
 const { getMainWindow, showMainWindow, sendToWindow, dialogParent } = require("./window");
+const { CHANNELS } = require("./channels");
 
 // Öffnet die Datei mit den Lizenzen der enthaltenen Open-Source-Pakete.
 async function openLicenses() {
@@ -48,7 +49,7 @@ function sendMenuAction(action) {
   const win = getMainWindow();
   if (!win || win.isDestroyed() || win.webContents.isDestroyed()) return;
   showMainWindow();
-  sendToWindow(win, "menu-action", action);
+  sendToWindow(win, CHANNELS.menuAction, action);
 }
 
 async function openDataFolder() {

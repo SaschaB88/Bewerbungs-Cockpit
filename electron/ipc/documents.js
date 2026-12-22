@@ -10,6 +10,7 @@ const { ALLOWED_EXTENSIONS } = require("../../src/documentStore");
 const { attachDocuments, documentFilePath, removeDocument } = require("../../src/documentService");
 const { chooseFiles } = require("./dialogs");
 const { splitId, logFileError } = require("./handle");
+const { CHANNELS } = require("../channels");
 
 async function attach(db, documentsDir, payload, event) {
   const applicationId = Number(payload && payload.applicationId);
@@ -25,26 +26,26 @@ async function attach(db, documentsDir, payload, event) {
 }
 
 function registerDocumentHandlers(handle, { getDb, getDocumentsDir }) {
-  handle.any("get-document-kinds", () => getDocumentKinds());
-  handle.documents("attach-documents", (payload, event) => attach(getDb(), getDocumentsDir(), payload, event));
+  handle.any(CHANNELS.getDocumentKinds, () => getDocumentKinds());
+  handle.documents(CHANNELS.attachDocuments, (payload, event) => attach(getDb(), getDocumentsDir(), payload, event));
 
-  handle.documents("open-document", async id => {
+  handle.documents(CHANNELS.openDocument, async id => {
     const error = await shell.openPath(documentFilePath(getDb(), getDocumentsDir(), id));
     if (error) throw new Error(`Die Datei konnte nicht geöffnet werden: ${error}`);
     return { ok: true };
   });
 
-  handle.documents("show-document-in-folder", id => {
+  handle.documents(CHANNELS.showDocumentInFolder, id => {
     shell.showItemInFolder(documentFilePath(getDb(), getDocumentsDir(), id));
     return { ok: true };
   });
 
-  handle.db("update-document", payload => {
+  handle.db(CHANNELS.updateDocument, payload => {
     const { id } = splitId(payload);
     return updateDocument(getDb(), id, { kind: payload.kind });
   });
 
-  handle.documents("delete-document", id => logFileError("Dokument konnte nicht gelöscht werden:", removeDocument(getDb(), getDocumentsDir(), id)));
+  handle.documents(CHANNELS.deleteDocument, id => logFileError("Dokument konnte nicht gelöscht werden:", removeDocument(getDb(), getDocumentsDir(), id)));
 }
 
 module.exports = { registerDocumentHandlers };
