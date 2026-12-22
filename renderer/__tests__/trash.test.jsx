@@ -6,6 +6,7 @@ import { DataProvider } from '../DataStore.jsx'
 import { ToastContext } from '../appContext.js'
 import ToastRegion from '../components/ToastRegion.jsx'
 import TrashSection from '../components/TrashSection.jsx'
+import Sidebar from '../components/Sidebar.jsx'
 import ApplicationsPage from '../pages/ApplicationsPage.jsx'
 import { createToast } from '../../src/toasts.mjs'
 import { mockApi } from './helpers.jsx'
@@ -40,6 +41,43 @@ function renderTrash(overrides = {}, toast = vi.fn()) {
   )
   return { api, user, toast }
 }
+
+describe('Zahl am Papierkorb in der Seitenleiste', () => {
+  const renderWithSidebar = items => {
+    let current = items
+    const api = mockApi({
+      listTrash: vi.fn(async () => ({ retentionDays: 30, items: current })),
+      emptyTrash: vi.fn(async () => {
+        current = []
+        return { changes: 1 }
+      }),
+    })
+    const user = userEvent.setup()
+    render(
+      <DataProvider>
+        <Sidebar page="trash" onNavigate={() => {}} />
+        <TrashSection toast={() => {}} />
+      </DataProvider>,
+    )
+    const entry = () => screen.getByRole('button', { name: 'Papierkorb' })
+    return { api, user, entry }
+  }
+
+  it('zeigt die Anzahl und nach dem Leeren keine mehr', async () => {
+    const { user, entry } = renderWithSidebar([trashItem, { ...trashItem, id: 8 }])
+    await waitFor(() => expect(entry()).toHaveTextContent('Papierkorb2'))
+    await user.click(await screen.findByRole('button', { name: 'Papierkorb leeren…' }))
+    await user.click(screen.getByRole('button', { name: 'Ja, Papierkorb leeren' }))
+    await waitFor(() => expect(entry()).toHaveTextContent(/^Papierkorb$/))
+    expect(screen.getByText('Der Papierkorb ist leer.')).toBeInTheDocument()
+  })
+
+  it('zeigt bei leerem Papierkorb keine Zahl', async () => {
+    const { entry } = renderWithSidebar([])
+    await screen.findByText('Der Papierkorb ist leer.')
+    expect(entry()).toHaveTextContent(/^Papierkorb$/)
+  })
+})
 
 describe('Papierkorb-Bereich (F8)', () => {
   it('zeigt gelöschte Bewerbungen mit Umfang und Restzeit', async () => {

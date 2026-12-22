@@ -61,6 +61,9 @@ test("Store: Bewerbungsänderung erreicht Dashboard und Listen", async () => {
   }
   assert.deepStrictEqual(AFFECTS.settings, ["goal", "reminders", "applications"]);
   assert.deepStrictEqual(AFFECTS.document, ["detail"]);
+  // Die Zahl am Papierkorb folgt Löschen, Wiederherstellen und Leeren.
+  assert.ok(AFFECTS.application.includes("trash"));
+  assert.deepStrictEqual(AFFECTS.trash, ["trash"]);
   // Wiederherstellen einer Sicherung lädt alles neu.
   assert.deepStrictEqual(AFFECTS.restore, [...(await load()).RESOURCES, "detail"]);
 });

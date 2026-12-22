@@ -16,7 +16,7 @@ const MAIN = [
 ]
 
 const MANAGE = [
-  { page: 'trash', label: 'Papierkorb' },
+  { page: 'trash', label: 'Papierkorb', count: 'trash' },
   { page: 'data', label: 'Datensicherung' },
   { page: 'settings', label: 'Einstellungen' },
 ]
@@ -26,6 +26,7 @@ export default function Sidebar({ page, onNavigate }) {
     applications: useResource('applications').data?.length,
     companies: useResource('companies').data?.length,
     contacts: useResource('contacts').data?.length,
+    trash: useResource('trash').data?.items?.length,
   }
   const item = entry => (
     <button

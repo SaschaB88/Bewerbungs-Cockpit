@@ -35,6 +35,7 @@ test('Papierkorb: Rückgängig im Toast, Wiederherstellen und endgültig Lösche
   }
   await nav.getByRole('button', { name: 'Bewerbungen' }).click()
   const main = page.getByRole('main')
+  const badge = nav.getByRole('button', { name: 'Papierkorb' }).locator('.nav-count')
   await expect(main.getByRole('row', { name: /Papier GmbH/ })).toBeVisible()
 
   // 1. Löschen und sofort "Rückgängig" im Toast
@@ -50,6 +51,7 @@ test('Papierkorb: Rückgängig im Toast, Wiederherstellen und endgültig Lösche
   await expect(page.getByText('Bewerbung „Papier GmbH“ wiederhergestellt')).toBeVisible()
   await expect(main.getByRole('row', { name: /Papier GmbH/ })).toBeVisible()
   expect(readDb(userData).trash).toHaveLength(0)
+  await expect(badge).toHaveCount(0)
 
   // 2. Löschen ohne Rückgängig, danach aus dem Papierkorb wiederherstellen
   await main
@@ -60,6 +62,7 @@ test('Papierkorb: Rückgängig im Toast, Wiederherstellen und endgültig Lösche
   await expect(confirm).toBeHidden()
   await expect(main.getByRole('row', { name: /Papier GmbH/ })).toHaveCount(0)
   await expect.poll(() => readDb(userData).trash.length).toBe(1)
+  await expect(badge).toHaveText('1')
   await page.getByRole('button', { name: 'Meldung schließen' }).first().click()
 
   await nav.getByRole('button', { name: 'Papierkorb' }).click()
@@ -68,6 +71,7 @@ test('Papierkorb: Rückgängig im Toast, Wiederherstellen und endgültig Lösche
   await expect(trash.getByText('noch 30 Tage')).toBeVisible()
   await trash.getByRole('button', { name: 'Papier GmbH (Tester) wiederherstellen' }).click()
   await expect(trash.getByText('Der Papierkorb ist leer.')).toBeVisible()
+  await expect(badge).toHaveCount(0)
   await nav.getByRole('button', { name: 'Bewerbungen' }).click()
   await expect(main.getByRole('row', { name: /Papier GmbH/ })).toBeVisible()
   expect(readDb(userData).trash).toHaveLength(0)
@@ -81,10 +85,12 @@ test('Papierkorb: Rückgängig im Toast, Wiederherstellen und endgültig Lösche
   await expect(confirm).toBeHidden()
   await expect(main.getByRole('row', { name: /Korb AG/ })).toHaveCount(0)
   await nav.getByRole('button', { name: 'Papierkorb' }).click()
+  await expect(badge).toHaveText('1')
   await trash.getByRole('button', { name: 'Korb AG (Entwicklerin) endgültig löschen' }).click()
   await expect(trash.getByText(/lässt sich nicht rückgängig machen/)).toBeVisible()
   await trash.getByRole('button', { name: 'Bewerbung Korb AG endgültig löschen' }).click()
   await expect(trash.getByText('Der Papierkorb ist leer.')).toBeVisible()
+  await expect(badge).toHaveCount(0)
   expect(readDb(userData).trash).toHaveLength(0)
   await nav.getByRole('button', { name: 'Bewerbungen' }).click()
   await expect(main.getByRole('row', { name: /Korb AG/ })).toHaveCount(0)

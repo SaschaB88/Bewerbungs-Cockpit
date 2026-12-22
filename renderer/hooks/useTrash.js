@@ -1,32 +1,23 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { userMessage } from '../../src/userMessage.mjs'
-import { useDataActions } from '../DataStore.jsx'
+import { useDataActions, useResource } from '../DataStore.jsx'
 import { trashApi } from '../api/trash.js'
 
 export function useTrash(toast) {
   const { changed } = useDataActions()
-  const [items, setItems] = useState(null)
-  const [retentionDays, setRetentionDays] = useState(30)
-  const [error, setError] = useState(null)
+  // Liste und Zahl in der Seitenleiste kommen aus demselben Stand im Store.
+  const trash = useResource('trash')
+  const [actionError, setError] = useState(null)
   const [busy, setBusy] = useState(false)
   // 'all' oder die ID einer Bewerbung, für die die Rückfrage offen ist
   const [confirm, setConfirm] = useState(null)
 
-  const load = useCallback(async () => {
-    try {
-      const res = await trashApi.listTrash?.()
-      setItems(Array.isArray(res?.items) ? res.items : [])
-      if (res?.retentionDays) setRetentionDays(res.retentionDays)
-      setError(null)
-    } catch (e) {
-      setError(userMessage(e))
-      setItems(prev => prev || [])
-    }
-  }, [])
-
-  useEffect(() => {
-    load()
-  }, [load])
+  const loaded = Array.isArray(trash.data?.items) ? trash.data.items : []
+  const items = trash.loading ? null : loaded
+  const retentionDays = trash.data?.retentionDays || 30
+  const error = actionError || trash.error
+  // Bis die neue Liste da ist, sind die Knöpfe der alten gesperrt.
+  const reloading = !trash.loading && !trash.error && !trash.fresh
 
   async function run(fn, successMessage) {
     setBusy(true)
@@ -34,7 +25,6 @@ export function useTrash(toast) {
     try {
       await fn()
       setConfirm(null)
-      await load()
       if (successMessage) toast(successMessage)
     } catch (e) {
       setError(userMessage(e))
@@ -50,9 +40,15 @@ export function useTrash(toast) {
       changed('application')
     }, `Bewerbung „${item.company}“ wiederhergestellt`)
 
-  const removeForever = item => run(() => trashApi.deleteTrashEntry(item.id), `Bewerbung „${item.company}“ endgültig gelöscht`)
+  const remove = (fn, successMessage) =>
+    run(async () => {
+      await fn()
+      changed('trash')
+    }, successMessage)
 
-  const emptyAll = () => run(() => trashApi.emptyTrash(), 'Papierkorb geleert')
+  const removeForever = item => remove(() => trashApi.deleteTrashEntry(item.id), `Bewerbung „${item.company}“ endgültig gelöscht`)
 
-  return { items, retentionDays, error, busy, confirm, setConfirm, restore, removeForever, emptyAll }
+  const emptyAll = () => remove(() => trashApi.emptyTrash(), 'Papierkorb geleert')
+
+  return { items, retentionDays, error, busy: busy || reloading, confirm, setConfirm, restore, removeForever, emptyAll }
 }
