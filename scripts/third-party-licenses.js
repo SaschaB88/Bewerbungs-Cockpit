@@ -18,7 +18,8 @@ const OUTPUT = path.join(ROOT, "build", "THIRD_PARTY_LICENSES.txt");
 // Electron liefert electron-builder mit. Seinen Lizenztext (und den von
 // Chromium) legt electron-builder bereits als LICENSE.electron.txt und
 // LICENSES.chromium.html neben die .exe; wir nehmen ihn trotzdem hier auf.
-const BUNDLED_DEV_PACKAGES = ["electron"];
+// Ebenso die Schrift Inter: Vite kopiert ihre Dateien ins Renderer-Bundle.
+const BUNDLED_DEV_PACKAGES = ["electron", "@fontsource-variable/inter"];
 
 const LICENSE_FILE = /^(licen[sc]e|licen[sc]e[-._].+|copying|notice)(\.(txt|md|markdown))?$/i;
 

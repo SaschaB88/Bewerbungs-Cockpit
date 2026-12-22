@@ -15,7 +15,7 @@ function readDb(userData) {
 test('Sammelaktionen: Status setzen, Tag hinzufügen, Archivieren (F9)', async () => {
   const { page, userData } = ctx
   const nav = page.getByRole('navigation', { name: 'Hauptnavigation' })
-  await expect(page.getByRole('heading', { name: 'Dein Dashboard', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
 
   const dialog = page.getByRole('dialog', { name: 'Neue Bewerbung' })
   for (const company of ['Sammel Eins', 'Sammel Zwei', 'Sammel Drei']) {
@@ -25,7 +25,7 @@ test('Sammelaktionen: Status setzen, Tag hinzufügen, Archivieren (F9)', async (
     await dialog.getByRole('button', { name: 'Bewerbung speichern' }).click()
     await expect(dialog).toBeHidden()
   }
-  await nav.getByRole('button', { name: 'Deine Bewerbungen' }).click()
+  await nav.getByRole('button', { name: 'Bewerbungen' }).click()
   const main = page.getByRole('main')
   await expect(main.getByText('Sammel Drei')).toBeVisible()
   const bar = main.getByRole('region', { name: 'Sammelaktionen' })

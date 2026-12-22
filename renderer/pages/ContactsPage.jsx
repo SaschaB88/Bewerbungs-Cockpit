@@ -3,6 +3,7 @@ import { userMessage } from '../../src/userMessage.mjs'
 import { useDataActions, useResource } from '../DataStore.jsx'
 import { useOpenDetail, useToast } from '../appContext.js'
 import { applicationLabel } from '../lib/format.js'
+import Icon from '../components/Icon.jsx'
 import Modal from '../components/Modal.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { ContactMail, ContactPhone, ExternalLink } from '../components/links.jsx'
@@ -93,10 +94,10 @@ export default function ContactsPage() {
                     <td>
                       <div className="actions">
                         <button
-                          className="btn"
+                          className="icon-btn" aria-label="Bearbeiten" title="Bearbeiten"
                           onClick={() => { setShowForm(false); setEditItem(c) }}
-                        >Bearbeiten</button>
-                        <button className="btn btn-danger" onClick={() => setConfirmItem(c)}>Löschen</button>
+                        ><Icon name="edit" /></button>
+                        <button className="icon-btn icon-btn-danger" aria-label="Löschen" title="Löschen" onClick={() => setConfirmItem(c)}><Icon name="trash" /></button>
                       </div>
                     </td>
                   </tr>

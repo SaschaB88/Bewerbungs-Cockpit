@@ -12,7 +12,7 @@ test('Bewerbung duplizieren aus Liste und Detailansicht (F7)', async () => {
   const { page, userData } = ctx
   const nav = page.getByRole('navigation', { name: 'Hauptnavigation' })
 
-  await expect(page.getByRole('heading', { name: 'Dein Dashboard', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
 
   // Vorlage anlegen
   await page.keyboard.press('Control+n')
@@ -26,7 +26,7 @@ test('Bewerbung duplizieren aus Liste und Detailansicht (F7)', async () => {
   await expect(dialog).toBeHidden()
 
   // 1. Duplizieren aus der Liste: vorbefüllt, Status Geplant, URL und Notizen leer
-  await nav.getByRole('button', { name: 'Deine Bewerbungen' }).click()
+  await nav.getByRole('button', { name: 'Bewerbungen' }).click()
   await page.getByRole('button', { name: /Dupli GmbH.*duplizieren/ }).click()
   await expect(dialog).toBeVisible()
   await expect(dialog.getByLabel('Unternehmen*:')).toHaveValue('Dupli GmbH')

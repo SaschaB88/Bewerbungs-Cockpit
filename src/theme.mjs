@@ -49,7 +49,7 @@ export function explicitThemePreference(value) {
 
 // Fensterhintergrund vor dem ersten Rendern (Main-Prozess), passend zu --bg
 // in renderer/style.css, damit beim Start nichts aufblitzt.
-export const WINDOW_BACKGROUND = Object.freeze({ dark: '#0f1115', light: '#f4f6fb' })
+export const WINDOW_BACKGROUND = Object.freeze({ dark: '#0e0f11', light: '#ffffff' })
 
 export function windowBackgroundColor(preference, systemPrefersDark = true) {
   return WINDOW_BACKGROUND[resolveTheme(preference, systemPrefersDark)]

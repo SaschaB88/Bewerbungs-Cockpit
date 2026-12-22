@@ -84,7 +84,7 @@ Deine Startseite mit
 - **Offen nach Status** und **Verlauf aller Bewerbungen** als Übersicht.
 - **Auswertung nach Fundstelle und Art:** wo du dich am häufigsten beworben hast und welche Bewerbungsarten vorkommen.
 
-### Deine Bewerbungen
+### Bewerbungen
 Die Liste aller Bewerbungen.
 - Oben suchen (`Strg+F`) und filtern: nach Status, Zeitraum („Beworben von/bis“), Fundstelle und Tags. „Archivierte ausblenden“ blendet erledigte Bewerbungen aus. **Filter zurücksetzen** zeigt wieder alles.
 - Spaltenüberschrift anklicken, um zu sortieren.

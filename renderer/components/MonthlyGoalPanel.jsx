@@ -34,7 +34,7 @@ export default function MonthlyGoalPanel() {
   const hasGoal = progress.goal !== null
 
   return (
-    <section className="panel goal-panel" style={{ marginTop: 16 }}>
+    <section className="panel goal-panel">
       <div className="goal-header">
         <div>
           <h2 className="panel-title">Monatsziel</h2>

@@ -15,7 +15,7 @@ function readDb(userData) {
 test('Papierkorb: Rückgängig im Toast, Wiederherstellen und endgültig Löschen (F8)', async () => {
   const { page, userData } = ctx
   const nav = page.getByRole('navigation', { name: 'Hauptnavigation' })
-  await expect(page.getByRole('heading', { name: 'Dein Dashboard', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
 
   // Zwei Bewerbungen anlegen
   const dialog = page.getByRole('dialog', { name: 'Neue Bewerbung' })
@@ -26,7 +26,7 @@ test('Papierkorb: Rückgängig im Toast, Wiederherstellen und endgültig Lösche
     await dialog.getByRole('button', { name: 'Bewerbung speichern' }).click()
     await expect(dialog).toBeHidden()
   }
-  await nav.getByRole('button', { name: 'Deine Bewerbungen' }).click()
+  await nav.getByRole('button', { name: 'Bewerbungen' }).click()
   const main = page.getByRole('main')
   await expect(main.getByRole('row', { name: /Papier GmbH/ })).toBeVisible()
 
@@ -58,7 +58,7 @@ test('Papierkorb: Rückgängig im Toast, Wiederherstellen und endgültig Lösche
   await expect(trash.getByText('noch 30 Tage')).toBeVisible()
   await trash.getByRole('button', { name: 'Papier GmbH (Tester) wiederherstellen' }).click()
   await expect(trash.getByText('Der Papierkorb ist leer.')).toBeVisible()
-  await nav.getByRole('button', { name: 'Deine Bewerbungen' }).click()
+  await nav.getByRole('button', { name: 'Bewerbungen' }).click()
   await expect(main.getByRole('row', { name: /Papier GmbH/ })).toBeVisible()
   expect(readDb(userData).trash).toHaveLength(0)
 
@@ -73,7 +73,7 @@ test('Papierkorb: Rückgängig im Toast, Wiederherstellen und endgültig Lösche
   await trash.getByRole('button', { name: 'Bewerbung Korb AG endgültig löschen' }).click()
   await expect(trash.getByText('Der Papierkorb ist leer.')).toBeVisible()
   expect(readDb(userData).trash).toHaveLength(0)
-  await nav.getByRole('button', { name: 'Deine Bewerbungen' }).click()
+  await nav.getByRole('button', { name: 'Bewerbungen' }).click()
   await expect(main.getByRole('row', { name: /Korb AG/ })).toHaveCount(0)
   await expect(main.getByRole('row', { name: /Papier GmbH/ })).toBeVisible()
 })

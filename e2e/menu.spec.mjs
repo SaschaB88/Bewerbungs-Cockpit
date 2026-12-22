@@ -31,7 +31,7 @@ test('Menü ist deutsch', async () => {
 
 test('Menüeinträge steuern die Oberfläche: Seiten, Dialog und Design', async () => {
   const { app, page } = ctx
-  await expect(page.getByRole('heading', { name: 'Dein Dashboard', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
 
   await clickMenuItem(app, ['Datei', 'Datensicherung …'])
   await expect(page.getByRole('button', { name: 'Datensicherung', exact: true })).toHaveAttribute('aria-current', 'page')

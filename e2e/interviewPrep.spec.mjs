@@ -23,7 +23,7 @@ function tomorrowLocal() {
 test('Gesprächsvorbereitung aus „Als Nächstes“ ausfüllen und speichern (F12)', async () => {
   const { page, userData } = ctx
   const nav = page.getByRole('navigation', { name: 'Hauptnavigation' })
-  await expect(page.getByRole('heading', { name: 'Dein Dashboard', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
 
   await page.keyboard.press('Control+n')
   const dialog = page.getByRole('dialog', { name: 'Neue Bewerbung' })

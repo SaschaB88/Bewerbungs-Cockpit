@@ -5,6 +5,7 @@ import { useDataActions, useResource } from '../DataStore.jsx'
 import { useNewApplication, useOpenDetail, useToast } from '../appContext.js'
 import { useActivityTypeOptions } from '../hooks/options.js'
 import { activityLabel } from '../lib/format.js'
+import Icon from '../components/Icon.jsx'
 import Modal from '../components/Modal.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import DateText from '../components/DateText.jsx'
@@ -141,19 +142,19 @@ export default function ActivitiesPage() {
                       <td>
                         <div className="actions">
                           <button
-                            className="btn"
+                            className="icon-btn" aria-label="Bearbeiten" title="Bearbeiten"
                             onClick={() => { setShowForm(false); setEditItem(act); }}
-                          >Bearbeiten</button>
+                          ><Icon name="edit" /></button>
                           {act.type === 'interview' && (
                             <button
-                              className="btn"
+                              className="icon-btn" title="Gesprächsvorbereitung"
                               aria-label={`Gesprächsvorbereitung für ${companyLabel}`}
                               onClick={() => setPrepId(act.id)}
-                            >Vorbereitung</button>
+                            ><Icon name="prep" /></button>
                           )}
                           {isUpcoming(act.date) && (
                             <button
-                              className="btn"
+                              className="icon-btn" aria-label="Kalender"
                               title="Termin als Kalenderdatei (.ics) speichern"
                               onClick={async () => {
                                 try {
@@ -163,12 +164,12 @@ export default function ActivitiesPage() {
                                   setError(userMessage(e));
                                 }
                               }}
-                            >Kalender</button>
+                            ><Icon name="calendar" /></button>
                           )}
                           <button
-                            className="btn btn-danger"
+                            className="icon-btn icon-btn-danger" aria-label="Löschen" title="Löschen"
                             onClick={() => setConfirmItem(act)}
-                          >Löschen</button>
+                          ><Icon name="trash" /></button>
                         </div>
                       </td>
                     </tr>
