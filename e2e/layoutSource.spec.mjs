@@ -16,7 +16,7 @@ test('Fundstelle: Auswahl mit „Sonstiges“, eigener Text wird gespeichert und
   const { page, userData } = ctx
   const nav = page.getByRole('navigation', { name: 'Hauptnavigation' })
   const dialog = page.getByRole('dialog', { name: 'Neue Bewerbung' })
-  await expect(page.getByRole('heading', { name: 'Dein Dashboard', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
 
   await page.keyboard.press('Control+n')
   await dialog.getByLabel('Unternehmen*:').fill('Zeitungs GmbH')
@@ -31,7 +31,7 @@ test('Fundstelle: Auswahl mit „Sonstiges“, eigener Text wird gespeichert und
   await expect(dialog).toBeHidden()
   expect(readDb(userData).applications.find(a => a.company === 'Zeitungs GmbH').source).toBe('Hamburger Abendblatt')
 
-  await nav.getByRole('button', { name: 'Deine Bewerbungen' }).click()
+  await nav.getByRole('button', { name: 'Bewerbungen' }).click()
   const filter = page.getByLabel('Fundstelle', { exact: true })
   await expect(filter.locator('option', { hasText: 'Hamburger Abendblatt' })).toHaveCount(1)
 })
@@ -41,13 +41,13 @@ test('Standard-Fenstergröße: keine Seite läuft waagerecht über', async () =>
   // Kleinste erlaubte Größe (minWidth in electron/main.js); größere sind unkritischer.
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1100, 720))
   const nav = page.getByRole('navigation', { name: 'Hauptnavigation' })
-  for (const name of ['Dashboard', 'Deine Bewerbungen', 'Firmen', 'Kontakte', 'Aktivitäten', 'Nachweis', 'Papierkorb', 'Datensicherung', 'Einstellungen']) {
+  for (const name of ['Dashboard', 'Bewerbungen', 'Firmen', 'Kontakte', 'Aktivitäten', 'Nachweis', 'Papierkorb', 'Datensicherung', 'Einstellungen']) {
     await nav.getByRole('button', { name }).click()
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     expect(overflow, `waagerechter Überlauf auf „${name}“`).toBeLessThanOrEqual(0)
   }
-  await nav.getByRole('button', { name: 'Deine Bewerbungen' }).click()
+  await nav.getByRole('button', { name: 'Bewerbungen' }).click()
   const row = page.getByRole('main').getByRole('row', { name: /Zeitungs GmbH/ })
   await expect(row.getByRole('button', { name: 'Löschen', exact: true })).toBeInViewport()
 })

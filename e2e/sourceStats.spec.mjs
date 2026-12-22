@@ -9,7 +9,7 @@ test.afterAll(async () => { await ctx?.close() })
 test('Dashboard: Auswertung nach Fundstelle, Art und Verlauf (F11)', async () => {
   const { page } = ctx
   const nav = page.getByRole('navigation', { name: 'Hauptnavigation' })
-  await expect(page.getByRole('heading', { name: 'Dein Dashboard', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
   // Das Testprofil enthält Beispieldaten: Zähler vorher merken, eigene Fundstellen sind eindeutig.
   const panel = page.getByRole('region', { name: 'Auswertung nach Fundstelle und Art' })
   const num = async loc => (await loc.count()) ? Number(await loc.first().innerText()) : 0

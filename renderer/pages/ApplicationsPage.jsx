@@ -10,6 +10,7 @@ import { useDuplicateApplication, useNewApplication, useOpenDetail, useToast } f
 import { useStatusOptions } from '../hooks/options.js'
 import { useSessionState } from '../hooks/useSessionState.js'
 import { applicationLabel } from '../lib/format.js'
+import Icon from '../components/Icon.jsx'
 import Modal from '../components/Modal.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import DateText from '../components/DateText.jsx'
@@ -22,7 +23,7 @@ import ApplicationForm from '../forms/ApplicationForm.jsx'
 const UNDO_DURATION_MS = 10000
 const TRASH_DAYS = 30
 
-export default function ApplicationsPage({ onBack, searchRequest = 0 }) {
+export default function ApplicationsPage({ searchRequest = 0 }) {
   const openDetail = useOpenDetail()
   const showToast = useToast()
   const openNewApplication = useNewApplication()
@@ -117,11 +118,10 @@ export default function ApplicationsPage({ onBack, searchRequest = 0 }) {
   return (
     <div>
       <header>
-        <h1>Deine Bewerbungen</h1>
-        <p>Alle Bewerbungen in deiner Datenbank.</p>
+        <h1>Bewerbungen</h1>
+        {!loading && !error && <p>{apps.length === 1 ? '1 Eintrag' : `${apps.length} Einträge`}</p>}
         <div className="actions">
           <button className="btn btn-primary" onClick={openNewApplication} title="Strg+N">Bewerbung eintragen</button>
-          <button className="btn btn-ghost" onClick={onBack}>Zurück zum Dashboard</button>
         </div>
       </header>
       {loading && <p>Lädt…</p>}
@@ -272,18 +272,20 @@ export default function ApplicationsPage({ onBack, searchRequest = 0 }) {
                       <td>
                         <div className="actions">
                           <button
-                            className="btn"
+                            className="icon-btn"
                             onClick={(e) => { e.stopPropagation(); setEditItem(a); }}
-                          >Bearbeiten</button>
+                            aria-label="Bearbeiten" title="Bearbeiten"
+                          ><Icon name="edit" /></button>
                           <button
-                            className="btn"
+                            className="icon-btn"
                             onClick={(e) => { e.stopPropagation(); duplicateApplication(a) }}
-                            aria-label={`${applicationLabel(a)} duplizieren`}
-                          >Duplizieren</button>
+                            aria-label={`${applicationLabel(a)} duplizieren`} title="Duplizieren"
+                          ><Icon name="copy" /></button>
                           <button
-                            className="btn btn-danger"
+                            className="icon-btn icon-btn-danger"
                             onClick={(e) => { e.stopPropagation(); askDelete(a) }}
-                          >Löschen</button>
+                            aria-label="Löschen" title="Löschen"
+                          ><Icon name="trash" /></button>
                         </div>
                       </td>
                     </tr>

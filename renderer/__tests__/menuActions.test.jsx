@@ -37,7 +37,7 @@ describe('Anwendungsmenü: Aktionen in der Oberfläche', () => {
   it('"Bewerbungen durchsuchen" öffnet die Liste', async () => {
     const { emit } = setup()
     emit('search')
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Deine Bewerbungen' }).getAttribute('aria-current')).toBe('page'))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Bewerbungen' }).getAttribute('aria-current')).toBe('page'))
   })
 
   it('Design-Einträge setzen und speichern das Design', async () => {

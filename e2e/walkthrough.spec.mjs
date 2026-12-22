@@ -17,7 +17,7 @@ test('Rundgang: Bewerbung anlegen, Aktivität erfassen, Nachweis prüfen', async
   expect(path.resolve(dataDir)).toBe(path.resolve(userData))
 
   // 1. Dashboard
-  await expect(page.getByRole('heading', { name: 'Dein Dashboard', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
 
   // 2. Neue Bewerbung über Strg+N
   await page.keyboard.press('Control+n')
@@ -33,8 +33,8 @@ test('Rundgang: Bewerbung anlegen, Aktivität erfassen, Nachweis prüfen', async
   await expect(page.getByText('Bewerbung erstellt')).toBeVisible()
 
   // 3. Liste und Detailansicht
-  await nav.getByRole('button', { name: 'Deine Bewerbungen' }).click()
-  await expect(page.getByRole('heading', { name: 'Deine Bewerbungen', level: 1 })).toBeVisible()
+  await nav.getByRole('button', { name: 'Bewerbungen' }).click()
+  await expect(page.getByRole('heading', { name: 'Bewerbungen', level: 1 })).toBeVisible()
   await page.getByRole('button', { name: /Details zu E2E Testfirma/ }).click()
   const detail = page.getByRole('heading', { name: 'E2E Testfirma', level: 2 })
   await expect(detail).toBeVisible()

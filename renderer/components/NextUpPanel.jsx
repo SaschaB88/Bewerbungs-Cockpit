@@ -59,7 +59,7 @@ export default function NextUpPanel() {
   // Stapelkontext (z-index 2), sonst läge der Dialog hinter späteren Panels.
   return (
     <>
-    <section className="panel next-up-panel" style={{ marginTop: 16 }}>
+    <section className="panel next-up-panel">
       <h2 className="panel-title">Als Nächstes</h2>
       {data.total === 0 ? (
         <p className="panel-subtitle">Keine offenen Fristen oder Termine in den nächsten {upcomingDays} {upcomingDays === 1 ? 'Tag' : 'Tagen'}.</p>

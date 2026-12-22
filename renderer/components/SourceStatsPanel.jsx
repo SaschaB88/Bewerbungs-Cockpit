@@ -82,7 +82,7 @@ export default function SourceStatsPanel({ sources }) {
   const g = GROUPS.find(x => x.key === group)
   const p = PERIODS.find(x => x.key === period)
   return (
-    <section className="panel source-stats-panel" style={{ marginTop: 16 }} aria-label="Auswertung nach Fundstelle und Art">
+    <section className="panel source-stats-panel" aria-label="Auswertung nach Fundstelle und Art">
       <div className="overview-grid">
         <div>
           <div className="source-head">
