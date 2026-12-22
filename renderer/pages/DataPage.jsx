@@ -195,7 +195,7 @@ export default function DataPage({ toast = () => {}, onOpenSettings }) {
           <h2 id="restore-title" className="panel-title">Sicherung wiederherstellen</h2>
           <p className="panel-subtitle">
             Ersetzt alle aktuellen Daten und Dokumente durch den Stand der Sicherung. Der bisherige Stand wird vorher aufgehoben.
-            Auch eine apptracker.json (z. B. eine automatische .bak-Kopie) kann gewählt werden, dann ohne Dokumente.
+            Auch eine apptracker.json (z. B. eine automatische .bak-Kopie) kann gewählt werden. Sie enthält nur die Daten, deine Dokumente bleiben dann erhalten.
           </p>
         </div>
         {!restore && (
@@ -211,12 +211,18 @@ export default function DataPage({ toast = () => {}, onOpenSettings }) {
               {summary.createdAt ? ` vom ${formatDateTime(summary.createdAt)}` : ''}
             </p>
             <p>Enthält: {countsText(summary.counts)}.</p>
-            {summary.documentsWithoutFile > 0 && (
+            {summary.kind !== 'database' && summary.documentsWithoutFile > 0 && (
               <p className="form-error">
                 {plural(summary.documentsWithoutFile, 'Dokument ist', 'Dokumente sind')} nur als Eintrag enthalten, ohne Datei.
               </p>
             )}
             <p className="form-error">Alle aktuellen Daten werden durch diesen Stand ersetzt.</p>
+            {summary.kind === 'database' && (
+              <p>
+                Diese Datei enthält keine Dokumentdateien. Deine vorhandenen Dokumente bleiben erhalten.
+                Einträge, deren Datei inzwischen gelöscht wurde, zeigen „Datei fehlt“.
+              </p>
+            )}
             <div className="form-actions">
               <button type="button" className="btn btn-ghost" disabled={busy === 'restore'} onClick={() => cancelPending('restore')}>Abbrechen</button>
               <button type="button" className="btn btn-danger" disabled={busy === 'restore'} onClick={confirmRestore}>
@@ -228,6 +234,7 @@ export default function DataPage({ toast = () => {}, onOpenSettings }) {
         {restoreResult && (
           <p className="notice" role="status">
             Wiederhergestellt: {countsText(restoreResult.counts)}.
+            {restoreResult.documentsKept && ' Die Dokumente wurden nicht verändert.'}
             {restoreResult.previousDatabase && ` Der vorherige Stand liegt unter ${restoreResult.previousDatabase}.`}
           </p>
         )}
