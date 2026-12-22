@@ -112,3 +112,25 @@ test("Sicherung mit falschem Inhalt wird abgewiesen, verworfene Einträge stehen
   assert.throws(() => parseBackup(wrap({ meta: {}, applications: {} })), /applications/);
   assert.strictEqual(parseBackup(wrap({ meta: {}, applications: [null] })).summary.droppedRows, 1);
 });
+
+test("fehlende Datei, Backup aus neuerer Version: nur lesend, mit Angabe des Backups", t => {
+  const file = makeFile(t);
+  fs.writeFileSync(`${file}.bak1`, JSON.stringify({ meta: { schemaVersion: 999 }, applications: [row(1, "Zukunft")] }));
+  const db = openDatabase({ path: file });
+  assert.strictEqual(db.readOnly, true);
+  assert.strictEqual(db.recovery.missing, true);
+  const message = recoveryMessage(db.recovery);
+  assert.match(message, /neueren Version/);
+  assert.ok(message.includes(`${file}.bak1`));
+});
+
+test("nach dem Laden aus einem alten Backup werden vorhandene Dokument-IDs übersprungen", t => {
+  const file = makeFile(t);
+  fs.writeFileSync(`${file}.bak1`, stateWith(row(1, "Alt")));
+  const folder = path.join(path.dirname(file), "documents", "40");
+  fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(folder, "70-waise.pdf"), "x");
+  const db = openDatabase({ path: file });
+  assert.strictEqual(createApplication(db, { company: "Neu" }).id, 41);
+  assert.strictEqual(db.state.meta.nextDocumentId, 71);
+});

@@ -379,6 +379,16 @@ app.whenReady().then(() => {
   try {
     const userDbPath = path.join(app.getPath("userData"), "apptracker.json");
     dbHandle = openDatabase({ path: userDbPath });
+    // Gespeichert wird trotzdem; der Nutzer soll aber wissen, dass ein Backup fehlt.
+    dbHandle.onBackupError = (message) => {
+      dialog.showMessageBox({
+        type: "warning",
+        title: PRODUCT_NAME,
+        message: "Die automatische Sicherungskopie konnte nicht angelegt werden",
+        detail: `Deine Änderungen werden trotzdem gespeichert.\n\n${message}`,
+        buttons: ["OK"],
+      }).catch(() => {});
+    };
     documentsDir = documentsRoot(app.getPath("userData"));
     // Beispieldaten nur in der Entwicklung; die ausgelieferte App startet leer.
     if (isDev) seedSampleData(dbHandle);

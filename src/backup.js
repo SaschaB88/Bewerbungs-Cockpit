@@ -19,7 +19,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { exportState, stateFromObject, replaceState, SCHEMA_VERSION } = require("./db");
-const { resolveDocumentPath, existingDocumentPath, MAX_DOCUMENT_BYTES } = require("./documentStore");
+const { resolveDocumentPath, existingDocumentPath, idsOnDisk, MAX_DOCUMENT_BYTES } = require("./documentStore");
 const { localDayString } = require("./applicationFields");
 
 const BACKUP_FORMAT = "bewerbungs-cockpit-backup";
@@ -235,23 +235,6 @@ function pruneBeforeRestore(dbPath, documentsDir) {
   const docStamps = newest(documentsDir);
   prune(documentsDir, new Set(docStamps));
   if (dbPath) prune(dbPath, new Set([...newest(dbPath), ...docStamps]));
-}
-
-// Höchste schon belegte Bewerbungs- und Dokument-ID im Dokumentordner.
-function idsOnDisk(root) {
-  let application = 0;
-  let document = 0;
-  const entries = dir => {
-    try { return fs.readdirSync(dir, { withFileTypes: true }); } catch { return []; }
-  };
-  for (const folder of entries(root)) {
-    if (!folder.isDirectory() || !/^\d+$/.test(folder.name)) continue;
-    application = Math.max(application, Number(folder.name));
-    for (const file of entries(path.join(root, folder.name))) {
-      document = Math.max(document, Number(/^(\d+)-/.exec(file.name)?.[1] || 0));
-    }
-  }
-  return { application, document };
 }
 
 // Beim Wiederherstellen einer reinen Datenbankdatei bleiben die Dokumente

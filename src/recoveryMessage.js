@@ -3,11 +3,14 @@
 // Text des Hinweises, wenn beim Start etwas mit der Datenbankdatei nicht stimmte.
 function recoveryMessage(recovery) {
   if (recovery.newerSchema) {
-    return [
+    const newer = [
       `${recovery.error}.`,
       "",
       "Die Daten werden angezeigt, Änderungen können aber nicht gespeichert werden, damit nichts verloren geht. Bitte die App aktualisieren.",
-    ].join("\n");
+    ];
+    if (recovery.corruptCopyPath) newer.push("", "Die ursprüngliche Datei wurde gesichert unter:", recovery.corruptCopyPath);
+    if (recovery.restoredFrom) newer.push("", "Angezeigt wird das Backup:", recovery.restoredFrom);
+    return newer.join("\n");
   }
   const lines = [];
   if (recovery.missing) {

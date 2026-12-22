@@ -2,6 +2,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { documentsRoot, idsOnDisk } = require("./documentStore");
 const {
   APPLICATION_FIELDS,
   APPLICATION_FIELD_NAMES,
@@ -225,6 +226,7 @@ function resolveDbPath(preferredPath) {
 }
 
 const BACKUP_COUNT = 5;
+const CORRUPT_COPY_COUNT = 5;
 // Zeitbasierte Backups (zusätzlich zur Rotation pro Sitzung): je eine Kopie pro
 // Kalendertag für die letzten 7 Tage und eine pro Kalenderwoche für 4 Wochen.
 const DAILY_BACKUP_COUNT = 7;
@@ -518,29 +520,53 @@ function timestampForFileName(date = new Date()) {
   return date.toISOString().replace(/[:.]/g, "-");
 }
 
-// Sichert eine beschädigte Datei unter einem eindeutigen Namen neben dem Original.
+// Kopien beschädigter Dateien neben base, älteste zuerst.
+function listCorruptCopies(filePath) {
+  const dir = path.dirname(filePath);
+  const prefix = `${path.basename(filePath)}.corrupt-`;
+  return fs.readdirSync(dir).filter(n => n.startsWith(prefix)).sort().map(n => path.join(dir, n));
+}
+
+// Sichert eine beschädigte Datei unter einem eindeutigen Namen neben dem
+// Original. Derselbe Inhalt wird nicht noch einmal kopiert (Neustarts ohne
+// Speichern), und nur die letzten CORRUPT_COPY_COUNT Kopien bleiben.
 function preserveCorruptFile(filePath) {
-  let target = `${filePath}.corrupt-${timestampForFileName()}`;
-  let suffix = 1;
-  while (fs.existsSync(target)) target = `${filePath}.corrupt-${timestampForFileName()}-${suffix++}`;
+  const newest = listCorruptCopies(filePath).pop();
+  if (newest && fs.readFileSync(newest).equals(fs.readFileSync(filePath))) return newest;
+  const stamp = timestampForFileName();
+  let target = `${filePath}.corrupt-${stamp}`;
+  for (let suffix = 1; fs.existsSync(target); suffix++) target = `${filePath}.corrupt-${stamp}-${suffix}`;
   fs.copyFileSync(filePath, target);
+  try {
+    const old = listCorruptCopies(filePath).filter(copy => copy !== target);
+    for (const copy of old.slice(0, Math.max(0, old.length - (CORRUPT_COPY_COUNT - 1)))) fs.rmSync(copy, { force: true });
+  } catch {
+    // Alte Kopien bleiben liegen.
+  }
   return target;
 }
 
-// Erstes lesbares Backup: .bak1 bis .bak5, danach die zeitbasierten (jüngste
-// zuerst). candidates zählt die vorhandenen Dateien, auch unlesbare.
-function findBackup(filePath) {
+// Neuestes lesbares Backup unter .bak1 bis .bak5 und den zeitbasierten, nach
+// Änderungszeit. Bei Gleichstand zählt diese Reihenfolge (sort ist stabil).
+// candidates zählt die vorhandenen Dateien, auch unlesbare.
+function findNewestBackup(filePath) {
+  const paths = [];
+  for (let i = 1; i <= BACKUP_COUNT; i++) paths.push(backupPath(filePath, i));
+  paths.push(...listTimedBackups(filePath));
   const candidates = [];
-  for (let i = 1; i <= BACKUP_COUNT; i++) {
-    const candidate = backupPath(filePath, i);
-    if (fs.existsSync(candidate)) candidates.push(candidate);
+  for (const candidate of paths) {
+    try {
+      candidates.push({ path: candidate, time: fs.statSync(candidate).mtimeMs });
+    } catch {
+      // nicht vorhanden
+    }
   }
-  candidates.push(...listTimedBackups(filePath));
+  candidates.sort((a, b) => b.time - a.time);
   for (const candidate of candidates) {
     try {
       const report = { droppedRows: 0 };
-      const state = parseStateFile(candidate, report);
-      return { state, restoredFrom: candidate, droppedRows: report.droppedRows, candidates: candidates.length };
+      const state = parseStateFile(candidate.path, report);
+      return { state, restoredFrom: candidate.path, droppedRows: report.droppedRows, candidates: candidates.length };
     } catch {
       // nächstes Backup versuchen
     }
@@ -554,6 +580,15 @@ function findBackup(filePath) {
 function restartTrashPeriod(state) {
   const now = new Date().toISOString();
   state.trash = state.trash.map(entry => ({ ...entry, deleted_at: now }));
+  return state;
+}
+
+// Aus demselben Grund dürfen die ID-Zähler nicht hinter vorhandene
+// Dokumentordner und -dateien zurückfallen.
+function skipIdsOnDisk(state, filePath) {
+  const used = idsOnDisk(documentsRoot(path.dirname(filePath)));
+  state.meta.nextApplicationId = Math.max(state.meta.nextApplicationId, used.application + 1);
+  state.meta.nextDocumentId = Math.max(state.meta.nextDocumentId, used.document + 1);
   return state;
 }
 
@@ -579,15 +614,22 @@ function loadState(filePath) {
     }
   };
   const fromBackup = () => {
-    const { state, restoredFrom, droppedRows } = findBackup(filePath);
+    const { state, restoredFrom, droppedRows } = findNewestBackup(filePath);
     recovery.restoredFrom = restoredFrom;
     recovery.droppedRows = droppedRows;
-    return { state: restartTrashPeriod(state), recovery };
+    // Auch ein Backup aus einer neueren Version darf nur gelesen werden, sonst
+    // gehen dessen unbekannte Felder beim Speichern verloren.
+    if (state.meta.schemaVersion > SCHEMA_VERSION) {
+      recovery.error = `${recovery.error}. Das geladene Backup stammt aus einer neueren Version der App (Format ${state.meta.schemaVersion}, unterstützt: ${SCHEMA_VERSION})`;
+      recovery.newerSchema = true;
+      recovery.readOnly = true;
+    }
+    return { state: skipIdsOnDisk(restartTrashPeriod(state), filePath), recovery };
   };
 
   if (!fs.existsSync(filePath)) {
     // Ohne Backups ist es der erste Start.
-    if (!findBackup(filePath).candidates) return { state: deepCloneState(), recovery: null };
+    if (!findNewestBackup(filePath).candidates) return { state: deepCloneState(), recovery: null };
     recovery.missing = true;
     recovery.error = "Die Datei fehlt";
     return fromBackup();
@@ -840,7 +882,8 @@ function ensureSequencesCoverExistingRows(state) {
 
 // Rotiert die Backups: .bak1 ist das jüngste, .bak{BACKUP_COUNT} das älteste.
 // Nur eine gültige Hauptdatei wird übernommen, damit kaputte Stände nie ein
-// gutes Backup verdrängen.
+// gutes Backup verdrängen. Scheitert ein Schritt (z. B. gesperrte Datei),
+// werden die vorherigen zurückgenommen, damit die Reihe nicht ausdünnt.
 function rotateBackups(filePath) {
   if (!fs.existsSync(filePath)) return;
   try {
@@ -849,12 +892,32 @@ function rotateBackups(filePath) {
     return;
   }
   const oldest = backupPath(filePath, BACKUP_COUNT);
-  if (fs.existsSync(oldest)) fs.rmSync(oldest, { force: true });
-  for (let i = BACKUP_COUNT - 1; i >= 1; i--) {
-    const from = backupPath(filePath, i);
-    if (fs.existsSync(from)) fs.renameSync(from, backupPath(filePath, i + 1));
+  const parked = `${oldest}.rotating`;
+  const done = [];
+  const move = (from, to) => {
+    if (!fs.existsSync(from)) return;
+    renameWithRetry(from, to);
+    done.push([from, to]);
+  };
+  try {
+    move(oldest, parked);
+    for (let i = BACKUP_COUNT - 1; i >= 1; i--) move(backupPath(filePath, i), backupPath(filePath, i + 1));
+    fs.copyFileSync(filePath, backupPath(filePath, 1));
+  } catch (err) {
+    for (const [from, to] of done.reverse()) {
+      try { renameWithRetry(to, from); } catch { /* bleibt unter dem neuen Namen */ }
+    }
+    throw err;
   }
-  fs.copyFileSync(filePath, backupPath(filePath, 1));
+  try { fs.rmSync(parked, { force: true }); } catch { /* ignore */ }
+}
+
+// Ein Backup-Fehler darf das Speichern nicht verhindern, soll aber auffallen:
+// einmal je Sitzung an db.onBackupError.
+function reportBackupError(db, err) {
+  const first = !db.backupError;
+  db.backupError = err && err.message ? err.message : String(err);
+  if (first && typeof db.onBackupError === "function") db.onBackupError(db.backupError);
 }
 
 function pad2(n) {
@@ -980,8 +1043,13 @@ function persist(db) {
   // Einmal pro Sitzung (vor dem ersten Schreiben) ein Backup des letzten
   // gültigen Stands anlegen.
   if (!db.backupRotated) {
-    rotateBackups(db.path);
+    // Nur ein Versuch je Sitzung, auch wenn er scheitert.
     db.backupRotated = true;
+    try {
+      rotateBackups(db.path);
+    } catch (err) {
+      reportBackupError(db, err);
+    }
   }
   // Zeitbasierte Backups: nur einmal pro Kalendertag prüfen (billig bei
   // vielen Schreibvorgängen). Fehler dabei dürfen das Speichern nicht stoppen.
@@ -991,8 +1059,9 @@ function persist(db) {
     try {
       ensureTimedBackups(db.path, now);
       db.timedBackupDay = today;
-    } catch {
+    } catch (err) {
       // beim nächsten Speichern erneut versuchen
+      reportBackupError(db, err);
     }
   }
   const payload = JSON.stringify(db.state, null, 2);
@@ -1099,6 +1168,8 @@ function openDatabase(options = {}) {
     recovery,
     readOnly: Boolean(recovery && recovery.readOnly),
     backupRotated: false,
+    backupError: null,
+    onBackupError: null,
     timedBackupDay: null,
     now: null,
     batchDepth: 0,
