@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { safeHttpUrl } from '../../src/httpUrl.mjs'
 import { userMessage } from '../../src/userMessage.mjs'
 import { useDataActions } from '../DataStore.jsx'
+import { contactsApi } from '../api/contacts.js'
 
 const COMPANY_FORM_FIELDS = ['name', 'street', 'zip', 'city', 'website', 'notes']
 
@@ -43,8 +44,8 @@ export default function CompanyForm({ item = null, onSaved, onCancel }) {
     for (const name of COMPANY_FORM_FIELDS) payload[name] = form[name].trim()
     try {
       setSubmitting(true)
-      if (item) await window.api.updateCompany({ id: item.id, ...payload })
-      else await window.api.createCompany(payload)
+      if (item) await contactsApi.updateCompany({ id: item.id, ...payload })
+      else await contactsApi.createCompany(payload)
       changed('company')
       onSaved && onSaved()
     } catch (err) {

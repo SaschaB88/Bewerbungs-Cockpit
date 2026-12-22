@@ -3,6 +3,8 @@ import { userMessage } from '../../src/userMessage.mjs'
 import { formatDay, formatDateTime } from '../../src/dateFormat.mjs'
 import { useDataActions } from '../DataStore.jsx'
 import { useStatusOptions } from '../hooks/options.js'
+import { backupApi } from '../api/backup.js'
+import { csvImportApi } from '../api/csvImport.js'
 
 // Datensicherung (Review: Backup, Import und Export).
 // Sicherung als JSON mit allen Dokumenten, Wiederherstellen daraus und
@@ -45,7 +47,7 @@ export default function DataPage({ toast = () => {}, onOpenSettings }) {
   // Eine offene Auswahl verfällt beim Verlassen der Seite.
   useEffect(
     () => () => {
-      window.api?.cancelPendingImport?.()
+      csvImportApi.cancelPendingImport?.()
     },
     [],
   )
@@ -66,7 +68,7 @@ export default function DataPage({ toast = () => {}, onOpenSettings }) {
     setBackupResult(null)
     setBusy('backup')
     try {
-      const res = await window.api.exportBackup()
+      const res = await backupApi.exportBackup()
       if (res?.ok) {
         setBackupResult(res)
         toast('Sicherung gespeichert')
@@ -84,7 +86,7 @@ export default function DataPage({ toast = () => {}, onOpenSettings }) {
     setRestore(null)
     setBusy('choose-restore')
     try {
-      const res = await window.api.chooseRestoreFile()
+      const res = await backupApi.chooseRestoreFile()
       if (res?.ok) setRestore(res)
     } catch (err) {
       setRestoreError(userMessage(err))
@@ -98,7 +100,7 @@ export default function DataPage({ toast = () => {}, onOpenSettings }) {
     setRestoreError(null)
     setBusy('restore')
     try {
-      const res = await window.api.restoreBackup(restore.token)
+      const res = await backupApi.restoreBackup(restore.token)
       setRestore(null)
       setRestoreResult(res)
       changed('restore')
@@ -116,7 +118,7 @@ export default function DataPage({ toast = () => {}, onOpenSettings }) {
     setCsv(null)
     setBusy('choose-csv')
     try {
-      const res = await window.api.chooseImportCsv()
+      const res = await csvImportApi.chooseImportCsv()
       if (res?.ok) setCsv(res)
     } catch (err) {
       setCsvError(userMessage(err))
@@ -130,7 +132,7 @@ export default function DataPage({ toast = () => {}, onOpenSettings }) {
     setCsvError(null)
     setBusy('import')
     try {
-      const res = await window.api.importCsv(csv.token)
+      const res = await csvImportApi.importCsv(csv.token)
       setCsv(null)
       changed('application')
       toast(`${plural(res.imported, 'Bewerbung', 'Bewerbungen')} importiert`)
@@ -143,7 +145,7 @@ export default function DataPage({ toast = () => {}, onOpenSettings }) {
   }
 
   function cancelPending(kind) {
-    window.api?.cancelPendingImport?.()
+    csvImportApi.cancelPendingImport?.()
     if (kind === 'restore') setRestore(null)
     else setCsv(null)
   }

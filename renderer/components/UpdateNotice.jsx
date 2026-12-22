@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import useUpdateState from '../hooks/useUpdateState.js'
+import { systemApi } from '../api/system.js'
 
 // Meldet ein fertig geladenes Update (F14) als Hinweis mit "Jetzt neu starten".
 // Pro Version und Sichtbarwerden des Fensters nur einmal; ohne Klick wird das
@@ -19,7 +20,7 @@ export default function UpdateNotice({ toast }) {
       action: {
         label: 'Jetzt neu starten',
         onClick: () => {
-          window.api?.installUpdate?.().catch(() => {})
+          systemApi.installUpdate?.().catch(() => {})
         },
       },
     })

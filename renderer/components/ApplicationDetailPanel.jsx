@@ -15,6 +15,8 @@ import { ContactMail, ContactPhone, ExternalLink } from './links.jsx'
 import ActivityForm from '../forms/ActivityForm.jsx'
 import ContactForm from '../forms/ContactForm.jsx'
 import LinkContactForm from '../forms/LinkContactForm.jsx'
+import { applicationsApi } from '../api/applications.js'
+import { contactsApi } from '../api/contacts.js'
 
 // Detailseite einer Bewerbung (Review Punkt 12)
 //
@@ -139,7 +141,7 @@ export default function ApplicationDetailPanel({ applicationId, onClose }) {
 
   useEffect(() => {
     let alive = true
-    Promise.resolve(window.api.getApplicationFull(applicationId))
+    Promise.resolve(applicationsApi.getApplicationFull(applicationId))
       .then(full => {
         if (alive) {
           setData(full || null)
@@ -202,7 +204,7 @@ export default function ApplicationDetailPanel({ applicationId, onClose }) {
   // Korrigiert das Datum eines Statuswechsels; true bei Erfolg.
   async function editStatusDate(index, day) {
     try {
-      await window.api.updateStatusHistoryEntry({ id: a.id, index, at: day })
+      await applicationsApi.updateStatusHistoryEntry({ id: a.id, index, at: day })
       changed('application')
       showToast('Datum des Statuswechsels geändert')
       return true
@@ -214,7 +216,7 @@ export default function ApplicationDetailPanel({ applicationId, onClose }) {
 
   async function unlinkContact(contact) {
     try {
-      await window.api.unlinkContact(contact.id, a.id)
+      await contactsApi.unlinkContact(contact.id, a.id)
       changed('contact')
       saved(`Verknüpfung mit ${contact.name} gelöst`)
     } catch (err) {

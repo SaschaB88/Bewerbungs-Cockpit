@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import Modal from './Modal.jsx'
 import DeviceSettingsSection from './DeviceSettingsSection.jsx'
 import { userMessage } from '../../src/userMessage.mjs'
+import { systemApi } from '../api/system.js'
 
 // Willkommens-Dialog beim ersten Start (F10): Autostart und Tray direkt
 // einstellen. Ob er schon gezeigt wurde, steht als setupDone in
@@ -21,8 +22,8 @@ export default function FirstRunSetup({ toast = () => {}, onOpenSettings = () =>
 
   useEffect(() => {
     let alive = true
-    window.api
-      ?.getDeviceSettings?.()
+    systemApi
+      .getDeviceSettings?.()
       .then(res => {
         if (alive && res && res.setupDone === false) setNeeded(true)
       })
@@ -36,10 +37,10 @@ export default function FirstRunSetup({ toast = () => {}, onOpenSettings = () =>
   // meldet document.visibilityState weiter "visible".
   useEffect(() => {
     let alive = true
-    const off = window.api?.onWindowShown?.(() => {
+    const off = systemApi.onWindowShown?.(() => {
       if (alive) setVisible(true)
     })
-    const ask = window.api?.isWindowVisible?.()
+    const ask = systemApi.isWindowVisible?.()
     if (ask) {
       ask
         .then(v => {
@@ -66,7 +67,7 @@ export default function FirstRunSetup({ toast = () => {}, onOpenSettings = () =>
     async next => {
       setSaving(true)
       try {
-        await window.api?.updateDeviceSettings?.({ setupDone: true })
+        await systemApi.updateDeviceSettings?.({ setupDone: true })
       } catch (err) {
         toast(userMessage(err), 'error')
       }

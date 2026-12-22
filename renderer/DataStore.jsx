@@ -1,6 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useReducer, useRef } from 'react'
 import { dataReducer, initialDataState, needsLoad, dayKey } from '../src/dataStore.mjs'
 import { userMessage } from '../src/userMessage.mjs'
+import { applicationsApi } from './api/applications.js'
+import { contactsApi } from './api/contacts.js'
+import { activitiesApi } from './api/activities.js'
+import { dashboardApi } from './api/dashboard.js'
+import { proofsApi } from './api/proofs.js'
 
 // Store für Listen und Kennzahlen (Logik in src/dataStore.mjs).
 //
@@ -12,16 +17,16 @@ import { userMessage } from '../src/userMessage.mjs'
 // jeder Änderung alles neu geladen hat.
 
 const LOADERS = {
-  applications: () => window.api?.listApplications?.(),
-  tags: () => window.api?.listTags?.(),
-  companies: () => window.api?.listCompanies?.(),
-  contacts: () => window.api?.listContacts?.(),
-  activities: () => window.api?.listActivities?.(),
-  stats: () => window.api?.getDashboardStats?.(),
-  goal: () => window.api?.getMonthlyGoal?.(),
-  reminders: () => window.api?.getReminders?.(),
-  proofs: () => window.api?.listProofSubmissions?.(),
-  proofStatus: () => window.api?.getProofStatus?.(),
+  applications: () => applicationsApi.listApplications?.(),
+  tags: () => applicationsApi.listTags?.(),
+  companies: () => contactsApi.listCompanies?.(),
+  contacts: () => contactsApi.listContacts?.(),
+  activities: () => activitiesApi.listActivities?.(),
+  stats: () => dashboardApi.getDashboardStats?.(),
+  goal: () => dashboardApi.getMonthlyGoal?.(),
+  reminders: () => dashboardApi.getReminders?.(),
+  proofs: () => proofsApi.listProofSubmissions?.(),
+  proofStatus: () => proofsApi.getProofStatus?.(),
 }
 
 // Listen kommen immer als Array an, auch wenn die API fehlt.

@@ -9,6 +9,7 @@ import Modal from '../components/Modal.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { ExternalLink } from '../components/links.jsx'
 import CompanyForm from '../forms/CompanyForm.jsx'
+import { contactsApi } from '../api/contacts.js'
 
 // --- Firmen (Review Punkt 13) ------------------------------------------------
 
@@ -168,7 +169,7 @@ export default function CompaniesPage() {
               className="btn btn-danger"
               onClick={async () => {
                 try {
-                  await window.api.deleteCompany(confirmItem.id)
+                  await contactsApi.deleteCompany(confirmItem.id)
                   setConfirmItem(null)
                   removeItem('companies', confirmItem.id)
                   changed('company')

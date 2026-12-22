@@ -22,6 +22,8 @@ import DateText from '../components/DateText.jsx'
 import StatusQuickSelect from '../components/StatusQuickSelect.jsx'
 import BulkActionBar from '../components/BulkActionBar.jsx'
 import ApplicationForm from '../forms/ApplicationForm.jsx'
+import { applicationsApi } from '../api/applications.js'
+import { trashApi } from '../api/trash.js'
 
 // So lange bietet der Toast nach dem Löschen "Rückgängig" an; der Papierkorb
 // behält die Bewerbung TRASH_DAYS Tage (Review 2, F8).
@@ -78,7 +80,7 @@ export default function ApplicationsPage({ searchRequest = 0 }) {
     setDeleteImpact({ id: item.id, loading: true, message: null })
     let message
     try {
-      const impact = await window.api.getApplicationDeleteImpact(item.id)
+      const impact = await applicationsApi.getApplicationDeleteImpact(item.id)
       message = impact ? impact.message : null
     } catch {
       // Counts unavailable: still warn that dependent records go with it.
@@ -90,7 +92,7 @@ export default function ApplicationsPage({ searchRequest = 0 }) {
   // "Rückgängig" im Toast nach dem Löschen: holt die Bewerbung aus dem Papierkorb.
   const undoDelete = async item => {
     try {
-      const res = await window.api.restoreApplication(item.id)
+      const res = await trashApi.restoreApplication(item.id)
       changed('application')
       showToast(
         res && res.changes ? `Bewerbung „${item.company}“ wiederhergestellt` : 'Die Bewerbung ist nicht mehr im Papierkorb.',
@@ -440,7 +442,7 @@ export default function ApplicationsPage({ searchRequest = 0 }) {
               disabled={!!deleteImpact?.loading}
               onClick={async () => {
                 try {
-                  await window.api.deleteApplication(confirmItem.id)
+                  await applicationsApi.deleteApplication(confirmItem.id)
                   closeDeleteDialog()
                   removeItem('applications', confirmItem.id)
                   changed('application')

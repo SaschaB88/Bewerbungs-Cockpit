@@ -54,4 +54,12 @@ export default [
       'react/prop-types': 'off',
     },
   },
+  {
+    // Die Oberfläche spricht den Main-Prozess nur über renderer/api/ an.
+    files: ['renderer/**/*.{js,jsx}'],
+    ignores: ['renderer/api/**', 'renderer/__tests__/**'],
+    rules: {
+      'no-restricted-properties': ['error', { object: 'window', property: 'api', message: 'Zugriff über renderer/api/.' }],
+    },
+  },
 ]

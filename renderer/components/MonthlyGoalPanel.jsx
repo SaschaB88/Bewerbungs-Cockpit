@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { userMessage } from '../../src/userMessage.mjs'
 import { useDataActions, useResource } from '../DataStore.jsx'
+import { settingsApi } from '../api/settings.js'
 
 // Monatsziel (Review Punkt 7): Fortschrittsbalken für die Mindestzahl an
 // Bewerbungen im laufenden Monat. Zählung und Text kommen aus
@@ -22,7 +23,7 @@ export default function MonthlyGoalPanel() {
     e.preventDefault()
     setError(null)
     try {
-      await window.api.updateSettings({ monthly_goal: draft.trim() })
+      await settingsApi.updateSettings({ monthly_goal: draft.trim() })
       setEditing(false)
       changed('settings')
     } catch (err) {

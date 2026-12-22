@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { userMessage } from '../../src/userMessage.mjs'
 import useUpdateState from '../hooks/useUpdateState.js'
+import { systemApi } from '../api/system.js'
 
 function statusText(state) {
   switch (state.status) {
@@ -37,8 +38,8 @@ export default function UpdateSection({ toast = () => {} }) {
 
   useEffect(() => {
     let alive = true
-    window.api
-      ?.getDeviceSettings?.()
+    systemApi
+      .getDeviceSettings?.()
       .then(res => {
         if (alive && res) setEnabled(res.autoUpdate !== false)
       })
@@ -54,7 +55,7 @@ export default function UpdateSection({ toast = () => {} }) {
     setError(null)
     setBusy(true)
     try {
-      const res = await window.api.updateDeviceSettings({ autoUpdate: value })
+      const res = await systemApi.updateDeviceSettings({ autoUpdate: value })
       setEnabled(res ? res.autoUpdate !== false : value)
       toast(value ? 'Update-Suche beim Start eingeschaltet' : 'Update-Suche beim Start ausgeschaltet')
     } catch (err) {
@@ -67,7 +68,7 @@ export default function UpdateSection({ toast = () => {} }) {
   async function checkNow() {
     setError(null)
     try {
-      await window.api.checkForUpdates()
+      await systemApi.checkForUpdates()
     } catch (err) {
       setError(userMessage(err))
     }
@@ -76,7 +77,7 @@ export default function UpdateSection({ toast = () => {} }) {
   async function restart() {
     setError(null)
     try {
-      await window.api.installUpdate()
+      await systemApi.installUpdate()
     } catch (err) {
       setError(userMessage(err))
     }

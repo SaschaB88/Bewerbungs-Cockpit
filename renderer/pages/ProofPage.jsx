@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react'
 import { userMessage } from '../../src/userMessage.mjs'
 import { formatDay } from '../../src/dateFormat.mjs'
 import { useDataActions, useResource } from '../DataStore.jsx'
+import { settingsApi } from '../api/settings.js'
+import { proofsApi } from '../api/proofs.js'
 
 // Nachweis-Export (Review Punkt 6).
 // Vorschau, PDF und CSV kommen alle aus src/proofExport.js im Main-Prozess,
@@ -41,7 +43,7 @@ export default function ProofPage({ onOpenSettings }) {
 
   useEffect(() => {
     let alive = true
-    Promise.resolve(window.api?.getSettings?.())
+    Promise.resolve(settingsApi.getSettings?.())
       .then(s => {
         if (alive && s) setSettings(settingsFormValues(s))
       })
@@ -58,7 +60,7 @@ export default function ProofPage({ onOpenSettings }) {
       setReport(null)
       return
     }
-    Promise.resolve(window.api?.getProofPreview?.(period))
+    Promise.resolve(proofsApi.getProofPreview?.(period))
       .then(r => {
         if (alive) setReport(r || null)
       })
@@ -78,7 +80,7 @@ export default function ProofPage({ onOpenSettings }) {
     setExportNotice(null)
     setBusy(format)
     try {
-      const res = await window.api.exportProof({ ...period, format })
+      const res = await proofsApi.exportProof({ ...period, format })
       if (res?.ok) {
         setExportNotice(`${res.count} ${res.count === 1 ? 'Bewerbung' : 'Bewerbungen'} gespeichert unter ${res.path}`)
         if (res.recorded === false) {

@@ -21,6 +21,7 @@ import ProofPage from './pages/ProofPage.jsx'
 import TrashPage from './pages/TrashPage.jsx'
 import DataPage from './pages/DataPage.jsx'
 import SettingsPage from './pages/SettingsPage.jsx'
+import { systemApi } from './api/system.js'
 
 // Rahmen der App: Navigation, Seitenwechsel, Tastenkürzel, Toasts, Dialog
 // "Neue Bewerbung" und Detailseite. Seiten liegen in pages/, wiederverwendbare
@@ -99,7 +100,7 @@ function AppShell() {
     syncThemeWithSettings()
   }, [])
   useEffect(() => {
-    const off = window.api?.onMenuAction?.(action => {
+    const off = systemApi.onMenuAction?.(action => {
       if (typeof action !== 'string') return
       if (action.startsWith('theme:')) {
         const value = action.slice('theme:'.length)

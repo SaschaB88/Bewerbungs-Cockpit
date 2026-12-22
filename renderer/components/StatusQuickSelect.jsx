@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { userMessage } from '../../src/userMessage.mjs'
 import { useDataActions } from '../DataStore.jsx'
 import { todayDayString } from '../lib/format.js'
+import { applicationsApi } from '../api/applications.js'
 
 // Schnelländerung des Status direkt in der Tabelle (Review Punkt 8).
 // Nach der Auswahl fragt eine Zeile das Datum des Wechsels ab (F2, Standard
@@ -42,7 +43,7 @@ export default function StatusQuickSelect({ app, options, disabled = false }) {
     try {
       const payload = { id: app.id, status: next, status_changed_at: date }
       if (app.status === 'planned' && next !== 'planned' && !app.applied_at) payload.applied_at = date
-      await window.api.updateApplication(payload)
+      await applicationsApi.updateApplication(payload)
       changed('application')
     } catch (err) {
       setPending(null)

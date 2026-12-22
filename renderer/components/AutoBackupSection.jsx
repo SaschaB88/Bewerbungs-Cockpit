@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { userMessage } from '../../src/userMessage.mjs'
 import { formatDateTime } from '../../src/dateFormat.mjs'
+import { backupApi } from '../api/backup.js'
 
 function plural(n, one, many) {
   return `${n} ${n === 1 ? one : many}`
@@ -18,8 +19,8 @@ export default function AutoBackupSection({ toast = () => {} }) {
 
   useEffect(() => {
     let alive = true
-    window.api
-      ?.getAutoBackup?.()
+    backupApi
+      .getAutoBackup?.()
       .then(res => {
         if (alive && res) {
           setInfo(res)
@@ -64,7 +65,7 @@ export default function AutoBackupSection({ toast = () => {} }) {
     ) : null
   }
 
-  const update = patch => run(() => window.api.updateAutoBackup(patch))
+  const update = patch => run(() => backupApi.updateAutoBackup(patch))
   const changeKeep = () => {
     if (keepDraft.trim() === String(info.keep)) return
     update({ keep: keepDraft.trim() })
@@ -89,7 +90,7 @@ export default function AutoBackupSection({ toast = () => {} }) {
             {info.folder || <span className="muted">Noch kein Ordner gewählt</span>}
           </p>
           <div className="form-actions">
-            <button type="button" className="btn" disabled={busy} onClick={() => run(() => window.api.chooseAutoBackupFolder())}>
+            <button type="button" className="btn" disabled={busy} onClick={() => run(() => backupApi.chooseAutoBackupFolder())}>
               {info.folder ? 'Ordner ändern…' : 'Ordner wählen…'}
             </button>
           </div>
@@ -132,7 +133,7 @@ export default function AutoBackupSection({ toast = () => {} }) {
         </div>
       </div>
       <div className="form-actions">
-        <button type="button" className="btn" disabled={busy || !info.folder} onClick={() => run(() => window.api.runAutoBackup(), 'Sicherung gespeichert')}>
+        <button type="button" className="btn" disabled={busy || !info.folder} onClick={() => run(() => backupApi.runAutoBackup(), 'Sicherung gespeichert')}>
           {busy ? 'Bitte warten…' : 'Jetzt sichern'}
         </button>
       </div>
