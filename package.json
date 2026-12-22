@@ -31,7 +31,7 @@
     "@testing-library/user-event": "^14.6.12",
     "@vitejs/plugin-react": "^5.0.4",
     "baseline-browser-mapping": "^2.11.38",
-    "electron": "^45.3.4",
+    "electron": "^45.8.2",
     "electron-builder": "^23.6.0",
     "eslint": "^9.39.5",
     "eslint-plugin-react": "^7.37.5",
@@ -39,7 +39,7 @@
     "globals": "^17.15.1",
     "jsdom": "^31.0.1",
     "prettier": "^3.10.3",
-    "vite": "^7.1.7",
+    "vite": "^7.3.8",
     "vitest": "^5.1.1"
   },
   "dependencies": {
