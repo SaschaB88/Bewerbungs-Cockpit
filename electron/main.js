@@ -23,6 +23,7 @@ const { annotateNoResponseSuggestions } = require("../src/statusWorkflow");
 const { collectReminders, groupReminders, dueForNotification, notificationContent, buildIcs, icsFileName } = require("../src/reminders");
 const { applyReminderAction } = require("../src/reminderActions");
 const { createBackup, backupFileName, writeBackupFile, readBackupFile, restoreBackup } = require("../src/backup");
+const { recoveryMessage } = require("../src/recoveryMessage");
 const autoBackup = require("../src/autoBackup");
 const deviceSettings = require("../src/deviceSettings");
 const { buildTrayIconPng } = require("../src/trayIcon");
@@ -343,30 +344,11 @@ function createWindow({ hidden = false } = {}) {
 function notifyDatabaseRecovery(win) {
   const recovery = dbHandle && dbHandle.recovery;
   if (!recovery) return;
-  const lines = recovery.newerSchema
-    ? [
-        `${recovery.error}.`,
-        "",
-        "Die Daten werden angezeigt, Änderungen können aber nicht gespeichert werden, damit nichts verloren geht. Bitte die App aktualisieren.",
-      ]
-    : [`Die Datei apptracker.json konnte nicht gelesen werden (${recovery.error}).`];
-  if (recovery.corruptCopyPath) {
-    lines.push("", "Die beschädigte Datei wurde gesichert unter:", recovery.corruptCopyPath);
-  }
-  if (recovery.newerSchema) {
-    // Hinweis steht bereits oben.
-  } else if (recovery.restoredFrom) {
-    lines.push("", "Die Daten wurden aus dem letzten gültigen Backup wiederhergestellt:", recovery.restoredFrom);
-  } else if (recovery.readOnly) {
-    lines.push("", "Die Datei konnte nicht gesichert werden. Speichern ist deaktiviert, damit nichts überschrieben wird.");
-  } else {
-    lines.push("", "Es wurde kein gültiges Backup gefunden. Die App startet mit einer leeren Datenbank.");
-  }
   const options = {
     type: "warning",
     title: PRODUCT_NAME,
     message: "Probleme beim Laden der Bewerbungsdaten",
-    detail: lines.join("\n"),
+    detail: recoveryMessage(recovery),
     buttons: ["OK"],
   };
   const show = () => dialog.showMessageBox(win, options).catch(() => {});

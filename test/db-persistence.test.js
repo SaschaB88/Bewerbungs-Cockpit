@@ -94,7 +94,7 @@ test("ungültige Backups werden übersprungen", t => {
   fs.writeFileSync(`${file}.bak1`, "auch kaputt", "utf8");
   fs.writeFileSync(
     `${file}.bak2`,
-    JSON.stringify({ applications: [{ id: 7, company: "Gerettet", created_at: new Date().toISOString() }] }),
+    JSON.stringify({ meta: {}, applications: [{ id: 7, company: "Gerettet", created_at: new Date().toISOString() }] }),
     "utf8"
   );
   const db = openDatabase({ path: file });
