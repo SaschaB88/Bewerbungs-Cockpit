@@ -4,6 +4,8 @@ import { userMessage } from '../../src/userMessage.mjs'
 import { useDataActions } from '../DataStore.jsx'
 import { useDocumentKinds } from '../hooks/options.js'
 import { formatFileSize } from '../lib/format.js'
+import { applicationsApi } from '../api/applications.js'
+import { documentsApi } from '../api/documents.js'
 
 // Dokumente pro Bewerbung (Review Punkt 14). Der Renderer kennt nur IDs; die
 // Dateien wählt, kopiert und öffnet der Main-Prozess.
@@ -42,7 +44,7 @@ export default function DocumentsSection({ application, documents, onChanged, on
     setBusy(true)
     setProblems([])
     try {
-      const res = await window.api.attachDocuments(application.id, kind)
+      const res = await documentsApi.attachDocuments(application.id, kind)
       if (res?.reason === 'canceled') return
       setProblems(Array.isArray(res?.errors) ? res.errors : [])
       const count = Array.isArray(res?.added) ? res.added.length : 0
@@ -56,7 +58,7 @@ export default function DocumentsSection({ application, documents, onChanged, on
 
   async function changeKind(doc, value) {
     await run(async () => {
-      await window.api.updateDocument({ id: doc.id, kind: value })
+      await documentsApi.updateDocument({ id: doc.id, kind: value })
       done('Art geändert')
     })
   }
@@ -64,7 +66,7 @@ export default function DocumentsSection({ application, documents, onChanged, on
   async function remove(doc) {
     setConfirmId(null)
     await run(async () => {
-      await window.api.deleteDocument(doc.id)
+      await documentsApi.deleteDocument(doc.id)
       done(`„${doc.original_name}“ entfernt`)
     })
   }
@@ -72,7 +74,7 @@ export default function DocumentsSection({ application, documents, onChanged, on
   async function saveAdText(e) {
     e.preventDefault()
     await run(async () => {
-      await window.api.updateApplication({ id: application.id, job_ad_text: adText })
+      await applicationsApi.updateApplication({ id: application.id, job_ad_text: adText })
       done('Anzeigentext gespeichert')
     })
   }
@@ -130,14 +132,14 @@ export default function DocumentsSection({ application, documents, onChanged, on
                 {kindLabel(doc.kind)} · {formatFileSize(doc.size)} · hinzugefügt {formatTimelineDate(doc.created_at)}
               </div>
               <div className="detail-document-actions">
-                <button type="button" className="btn btn-small" disabled={doc.missing} onClick={() => run(() => window.api.openDocument(doc.id))}>
+                <button type="button" className="btn btn-small" disabled={doc.missing} onClick={() => run(() => documentsApi.openDocument(doc.id))}>
                   Öffnen
                 </button>
                 <button
                   type="button"
                   className="btn btn-ghost btn-small"
                   disabled={doc.missing}
-                  onClick={() => run(() => window.api.showDocumentInFolder(doc.id))}
+                  onClick={() => run(() => documentsApi.showDocumentInFolder(doc.id))}
                 >
                   Im Ordner zeigen
                 </button>

@@ -6,6 +6,7 @@ import ThemeSwitcher from '../components/ThemeSwitcher.jsx'
 import AutoBackupSection from '../components/AutoBackupSection.jsx'
 import DeviceSettingsSection from '../components/DeviceSettingsSection.jsx'
 import UpdateSection from '../components/UpdateSection.jsx'
+import { settingsApi } from '../api/settings.js'
 
 // Einstellungen (Review 2, F5 und B3-3): sammelt, was sonst verstreut war oder
 // fest im Code stand. Profil, Ziele, Schwellenwerte und Erinnerungen liegen in
@@ -49,7 +50,7 @@ export default function SettingsPage({ toast = () => {} }) {
 
   useEffect(() => {
     let alive = true
-    Promise.resolve(window.api?.getSettings?.())
+    Promise.resolve(settingsApi.getSettings?.())
       .then(s => {
         if (!alive) return
         setProfile(profileValues(s))
@@ -70,7 +71,7 @@ export default function SettingsPage({ toast = () => {} }) {
     setProfileError(null)
     setBusy('profile')
     try {
-      await window.api.updateSettings(profile)
+      await settingsApi.updateSettings(profile)
       changed('settings')
       toast('Angaben gespeichert')
     } catch (err) {
@@ -93,7 +94,7 @@ export default function SettingsPage({ toast = () => {} }) {
     }
     setBusy('limits')
     try {
-      await window.api.updateSettings({
+      await settingsApi.updateSettings({
         ...Object.fromEntries(NUMBER_FIELDS.map(key => [key, numbers[key].trim()])),
         reminders_enabled: remindersEnabled,
       })

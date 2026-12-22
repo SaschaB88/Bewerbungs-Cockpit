@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { userMessage } from '../../src/userMessage.mjs'
 import { useDataActions } from '../DataStore.jsx'
 import { useActivityTypeOptions } from '../hooks/options.js'
+import { activitiesApi } from '../api/activities.js'
 
 function toDateTimeLocalValue(value) {
   if (!value) return ''
@@ -94,9 +95,9 @@ export default function ActivityForm({ applications, item = null, onCancel, onSa
     try {
       setSubmitting(true)
       if (isEdit) {
-        await window.api.updateActivity({ id: item.id, ...payload })
+        await activitiesApi.updateActivity({ id: item.id, ...payload })
       } else {
-        await window.api.createActivity(payload)
+        await activitiesApi.createActivity(payload)
         setForm(prev => ({ ...activityFormState(null, applications), applicationId: prev.applicationId }))
       }
       changed('activity')

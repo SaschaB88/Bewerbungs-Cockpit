@@ -4,6 +4,7 @@ import { userMessage } from '../../src/userMessage.mjs'
 import { useDataActions } from '../DataStore.jsx'
 import { useCompanies } from '../hooks/options.js'
 import { applicationLabel } from '../lib/format.js'
+import { contactsApi } from '../api/contacts.js'
 
 function contactFormValues(item, fixedApplication) {
   return {
@@ -77,8 +78,8 @@ export default function ContactForm({ item = null, applications = [], fixedAppli
     }
     try {
       setSubmitting(true)
-      if (item) await window.api.updateContact({ id: item.id, ...payload })
-      else await window.api.createContact(payload)
+      if (item) await contactsApi.updateContact({ id: item.id, ...payload })
+      else await contactsApi.createContact(payload)
       if (!item) setForm(contactFormValues(null, fixedApplication))
       changed('contact')
       onSaved && onSaved()

@@ -244,6 +244,7 @@ Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Tem
 - `electron/main.js`: verbindet beim Start die Module in `electron/`: Fenster (`window.js`), Menü, Tray, Autostart, Datenbank, Design, Benachrichtigungen (`notifications.js`), Zeitpläne (`scheduler.js`), Updates, Linkschutz (`navigation.js`), PDF-Druck (`pdf.js`), Berechtigungen (`permissions.js`). `channels.js` enthält alle IPC-Kanalnamen; der Preload läuft in der Sandbox und bekommt sie als Startargument
 - `electron/ipc/`: Schnittstelle zur Oberfläche, je Bereich eine Datei. Der Wrapper (`handle.js`) lässt nur die eigene, gebaute Oberfläche aufrufen und prüft, ob die Datenbank geöffnet ist
 - `preload/index.js`: sichere Brücke zwischen Oberfläche und Main-Prozess (keine Node-APIs im Renderer)
+- `renderer/api/`: Zugriff der Oberfläche auf den Main-Prozess, je Bereich eine Datei; `window.api` wird nur dort benutzt (ESLint-Regel)
 - `renderer/`: React-Oberfläche
   - `App.jsx`: Rahmen, Navigation, Tastenkürzel, Toasts
   - `pages/`: eine Datei je Seite (`DashboardPage`, `ApplicationsPage`, `CompaniesPage`, `ContactsPage`, `ActivitiesPage`, `ProofPage`, `TrashPage`, `DataPage` für Datensicherung, `SettingsPage`)

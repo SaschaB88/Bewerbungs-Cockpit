@@ -4,6 +4,7 @@ import { DEFAULT_CHECKLIST, MAX_CHECKLIST_ITEMS, MAX_CHECKLIST_TEXT_LENGTH, MAX_
 import { useDataActions, useResource } from '../DataStore.jsx'
 import { useToast } from '../appContext.js'
 import Modal from './Modal.jsx'
+import { activitiesApi } from '../api/activities.js'
 
 let rowCounter = 0
 const row = (text, done = false) => ({ rowId: `prep-${++rowCounter}`, text, done })
@@ -54,7 +55,7 @@ function PrepForm({ activity, onClose }) {
     }
     try {
       setSubmitting(true)
-      await window.api.updateActivity({ id: activity.id, prep: payload })
+      await activitiesApi.updateActivity({ id: activity.id, prep: payload })
       changed('activity')
       showToast('Gesprächsvorbereitung gespeichert')
       onClose()

@@ -8,6 +8,7 @@ import Modal from '../components/Modal.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { ContactMail, ContactPhone, ExternalLink } from '../components/links.jsx'
 import ContactForm from '../forms/ContactForm.jsx'
+import { contactsApi } from '../api/contacts.js'
 
 export default function ContactsPage() {
   const contactsResource = useResource('contacts')
@@ -168,7 +169,7 @@ export default function ContactsPage() {
               className="btn btn-danger"
               onClick={async () => {
                 try {
-                  await window.api.deleteContact(confirmItem.id)
+                  await contactsApi.deleteContact(confirmItem.id)
                   setConfirmItem(null)
                   removeItem('contacts', confirmItem.id)
                   changed('contact')

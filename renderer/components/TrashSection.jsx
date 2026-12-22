@@ -3,6 +3,7 @@ import { userMessage } from '../../src/userMessage.mjs'
 import { formatDay } from '../../src/dateFormat.mjs'
 import { useDataActions } from '../DataStore.jsx'
 import { useStatusOptions } from '../hooks/options.js'
+import { trashApi } from '../api/trash.js'
 
 // Papierkorb (Review 2, F8): gelöschte Bewerbungen bleiben 30 Tage mit
 // Aktivitäten, Dokumenten und Verknüpfungen wiederherstellbar.
@@ -32,7 +33,7 @@ export default function TrashSection({ toast = () => {} }) {
 
   const load = useCallback(async () => {
     try {
-      const res = await window.api?.listTrash?.()
+      const res = await trashApi.listTrash?.()
       setItems(Array.isArray(res?.items) ? res.items : [])
       if (res?.retentionDays) setRetentionDays(res.retentionDays)
       setError(null)
@@ -65,14 +66,14 @@ export default function TrashSection({ toast = () => {} }) {
 
   const restore = item =>
     run(async () => {
-      const res = await window.api.restoreApplication(item.id)
+      const res = await trashApi.restoreApplication(item.id)
       if (!res || !res.changes) throw new Error('Die Bewerbung ist nicht mehr im Papierkorb.')
       changed('application')
     }, `Bewerbung „${item.company}“ wiederhergestellt`)
 
-  const removeForever = item => run(() => window.api.deleteTrashEntry(item.id), `Bewerbung „${item.company}“ endgültig gelöscht`)
+  const removeForever = item => run(() => trashApi.deleteTrashEntry(item.id), `Bewerbung „${item.company}“ endgültig gelöscht`)
 
-  const emptyAll = () => run(() => window.api.emptyTrash(), 'Papierkorb geleert')
+  const emptyAll = () => run(() => trashApi.emptyTrash(), 'Papierkorb geleert')
 
   const list = items || []
 

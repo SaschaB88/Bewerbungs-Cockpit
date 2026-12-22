@@ -11,6 +11,7 @@ import EmptyState from '../components/EmptyState.jsx'
 import DateText from '../components/DateText.jsx'
 import ActivityForm from '../forms/ActivityForm.jsx'
 import InterviewPrepModal from '../components/InterviewPrepModal.jsx'
+import { activitiesApi } from '../api/activities.js'
 
 // Aktivitäten mit Datum ab heute gelten als Termine (Review Punkt 9).
 function isUpcoming(value) {
@@ -208,7 +209,7 @@ export default function ActivitiesPage() {
                                 title="Termin als Kalenderdatei (.ics) speichern"
                                 onClick={async () => {
                                   try {
-                                    const res = await window.api.exportActivityIcs(act.id)
+                                    const res = await activitiesApi.exportActivityIcs(act.id)
                                     if (res?.ok) showToast('Kalenderdatei gespeichert')
                                   } catch (e) {
                                     setError(userMessage(e))
@@ -257,7 +258,7 @@ export default function ActivitiesPage() {
               className="btn btn-danger"
               onClick={async () => {
                 try {
-                  await window.api.deleteActivity(confirmItem.id)
+                  await activitiesApi.deleteActivity(confirmItem.id)
                   setConfirmItem(null)
                   removeItem('activities', confirmItem.id)
                   changed('activity')

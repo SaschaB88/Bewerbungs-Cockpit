@@ -12,6 +12,7 @@ import TagField from './TagField.jsx'
 import { todayDayString } from '../lib/format.js'
 import { formatDay } from '../../src/dateFormat.mjs'
 import { applicationFormValues, applicationPayload, applyApplicationFormChange } from './applicationFormState.js'
+import { applicationsApi } from '../api/applications.js'
 
 // Ein Formular zum Anlegen (ohne item) und Bearbeiten (mit item) einer
 // Bewerbung. Nach dem Anlegen ist das Formular wieder leer.
@@ -73,9 +74,9 @@ export default function ApplicationForm({ item = null, onSaved, onCancel, onLeav
       setSubmitting(true)
       const payload = applicationPayload(form, item)
       if (isEdit) {
-        await window.api.updateApplication(payload)
+        await applicationsApi.updateApplication(payload)
       } else {
-        await window.api.createApplication(payload)
+        await applicationsApi.createApplication(payload)
         clearApplicationDraft()
         setRestored(false)
         setForm(applicationFormValues(null))

@@ -4,6 +4,8 @@ import { formatDay } from '../../src/dateFormat.mjs'
 import { useDataActions, useResource } from '../DataStore.jsx'
 import { useOpenDetail, useToast } from '../appContext.js'
 import InterviewPrepModal from './InterviewPrepModal.jsx'
+import { activitiesApi } from '../api/activities.js'
+import { dashboardApi } from '../api/dashboard.js'
 
 const NEXT_UP_GROUPS = [
   { key: 'overdue', title: 'Überfällig' },
@@ -24,7 +26,7 @@ export default function NextUpPanel() {
 
   async function exportIcs(item) {
     try {
-      const res = await window.api.exportActivityIcs(item.activity_id)
+      const res = await activitiesApi.exportActivityIcs(item.activity_id)
       if (res?.ok) showToast(`Kalenderdatei gespeichert: ${res.path}`)
     } catch (err) {
       showToast(userMessage(err), 'error')
@@ -38,7 +40,7 @@ export default function NextUpPanel() {
   async function act(item, action) {
     setBusyKey(item.key)
     try {
-      await window.api.actOnReminder({ applicationId: item.application_id, action })
+      await dashboardApi.actOnReminder({ applicationId: item.application_id, action })
       changed('activity')
       changed('application')
       showToast(action === 'done' ? `Nachfassen bei ${item.company} erledigt` : `Nachfassen bei ${item.company} verschoben`)

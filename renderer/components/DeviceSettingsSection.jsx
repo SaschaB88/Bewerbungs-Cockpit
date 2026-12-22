@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { userMessage } from '../../src/userMessage.mjs'
+import { systemApi } from '../api/system.js'
 
 // Autostart und Tray (F10): zwei Schalter, die nur für diesen Rechner gelten.
 // Beide sind standardmäßig aus; die App verhält sich dann wie bisher.
@@ -20,8 +21,8 @@ export default function DeviceSettingsSection({ toast = () => {} }) {
 
   useEffect(() => {
     let alive = true
-    window.api
-      ?.getDeviceSettings?.()
+    systemApi
+      .getDeviceSettings?.()
       .then(res => {
         if (alive && res) setInfo(res)
       })
@@ -38,7 +39,7 @@ export default function DeviceSettingsSection({ toast = () => {} }) {
     setError(null)
     setBusy(true)
     try {
-      const res = await window.api.updateDeviceSettings(patch)
+      const res = await systemApi.updateDeviceSettings(patch)
       if (res) setInfo(res)
       toast(okMessage)
     } catch (err) {

@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { userMessage } from '../../src/userMessage.mjs'
 import { useDataActions, useResource } from '../DataStore.jsx'
+import { contactsApi } from '../api/contacts.js'
 
 // Verknüpft einen vorhandenen Kontakt mit einer Bewerbung (Detailpanel).
 // Kontakte derselben Firma stehen oben.
@@ -29,7 +30,7 @@ export default function LinkContactForm({ application, linkedIds, onLinked, onCa
     }
     try {
       setSubmitting(true)
-      await window.api.linkContact(contact.id, application.id)
+      await contactsApi.linkContact(contact.id, application.id)
       changed('contact')
       onLinked && onLinked(contact.name)
     } catch (err) {

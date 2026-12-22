@@ -3,6 +3,7 @@ import { userMessage } from '../../src/userMessage.mjs'
 import { useDataActions } from '../DataStore.jsx'
 import { useToast } from '../appContext.js'
 import { todayDayString } from '../lib/format.js'
+import { applicationsApi } from '../api/applications.js'
 
 // Sammelaktionen für die in der Liste angehakten Bewerbungen (Review 2, F9):
 // Archivieren/Dearchivieren, Status setzen (mit Datum des Wechsels) und Tag
@@ -29,7 +30,7 @@ export default function BulkActionBar({ selected, statusOptions, tagOptions = []
     setBusy(true)
     setError(null)
     try {
-      const res = await window.api.bulkUpdateApplications({ ids, change })
+      const res = await applicationsApi.bulkUpdateApplications({ ids, change })
       changed('application')
       onClear()
       const options = undo ? { duration: UNDO_DURATION_MS, action: { label: 'Rückgängig', onClick: undo } } : undefined
@@ -52,7 +53,7 @@ export default function BulkActionBar({ selected, statusOptions, tagOptions = []
       () => `${plural(ids.length, 'Bewerbung', 'Bewerbungen')} ${target ? 'archiviert' : 'dearchiviert'}`,
       async () => {
         try {
-          await window.api.bulkUpdateApplications({ ids, change: { archived: !target } })
+          await applicationsApi.bulkUpdateApplications({ ids, change: { archived: !target } })
           changed('application')
           showToast(`${plural(ids.length, 'Bewerbung', 'Bewerbungen')} ${target ? 'wiederhergestellt' : 'erneut archiviert'}`)
         } catch (e) {
