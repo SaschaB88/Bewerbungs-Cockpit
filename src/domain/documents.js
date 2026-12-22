@@ -5,9 +5,8 @@
 const { DOCUMENT_KINDS, DOCUMENT_KIND_VALUES } = require("../storage/rows");
 const { nextId } = require("../storage/integrity");
 const { persist, ensureJsonDb } = require("../storage/database");
-const { toPositiveNumber } = require("./common");
-
-const MAX_DOCUMENT_NAME_LENGTH = 255;
+const { hasOwn, toPositiveNumber } = require("../shared/input");
+const { parseDocumentKind, parseNewDocument } = require("./input/documents");
 
 // Ansicht für den Renderer: ohne gespeicherten Dateinamen.
 function documentView(row) {
@@ -34,14 +33,6 @@ function documentsForApplication(state, appId) {
     .map(documentView);
 }
 
-function parseDocumentKind(value) {
-  if (value === undefined || value === null || value === "") return "other";
-  if (typeof value !== "string" || !DOCUMENT_KIND_VALUES.includes(value)) {
-    throw new Error(`Invalid document kind. Allowed: ${DOCUMENT_KIND_VALUES.join(", ")}`);
-  }
-  return value;
-}
-
 function listDocuments(db, applicationId) {
   ensureJsonDb(db);
   const appId = toPositiveNumber(applicationId);
@@ -65,12 +56,7 @@ function getDocument(db, id) {
 function addDocument(db, input = {}, storeFile) {
   ensureJsonDb(db);
   if (typeof storeFile !== "function") throw new Error("storeFile fehlt");
-  const appId = toPositiveNumber(input.applicationId ?? input.application_id);
-  if (!appId || !db.state.applications.some(row => row.id === appId)) throw new Error("Application not found");
-  const kind = parseDocumentKind(input.kind);
-  const originalName = typeof input.originalName === "string" ? input.originalName.trim() : "";
-  if (!originalName) throw new Error("'originalName' is required");
-  if (originalName.length > MAX_DOCUMENT_NAME_LENGTH) throw new Error("'originalName' is too long");
+  const { appId, kind, originalName } = parseNewDocument(db.state, input);
   // Nur lesbare Datenbank: verständliche Meldung, bevor etwas kopiert wird.
   if (db.readOnly) persist(db);
   const id = nextId(db.state, "Document");
@@ -101,7 +87,7 @@ function updateDocument(db, id, patch = {}) {
   if (!docId) throw new Error("Invalid id");
   const row = db.state.documents.find(doc => doc.id === docId);
   if (!row) return { changes: 0 };
-  if (!patch || !Object.prototype.hasOwnProperty.call(patch, "kind")) return { changes: 0 };
+  if (!patch || !hasOwn(patch, "kind")) return { changes: 0 };
   const kind = parseDocumentKind(patch.kind);
   if (kind === row.kind) return { changes: 0 };
   row.kind = kind;

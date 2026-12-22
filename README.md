@@ -254,6 +254,8 @@ Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Tem
   - `appContext.js`: app-weite Kontexte für Toasts und „Neue Bewerbung“
   - `style.css`
 - `src/domain/`: Fachfunktionen je Bereich (`applications.js`, `companies.js`, `contacts.js`, `activities.js`, `documents.js`, `tags.js`, `trash.js`, `settings.js`, `proofs.js`); ohne Electron und Dateisystem. `index.js` ist die Schnittstelle für den Rest der App
+  - `input/`: Eingabeprüfung, eine Stelle je Bereich; prüft und normalisiert, ändert nichts (Ausnahme: eine neu genannte Firma wird angelegt)
+- `src/shared/input.js`: Bausteine der Eingabeprüfung ohne Fachwissen
 - `src/storage/`: der JSON-Speicher selbst: Dateiformat und Prüfung (`schema.js`, `rows.js`, `settings.js`, `integrity.js`), Umstellung alter Stände (`migrations.js`), atomares Schreiben (`atomicFile.js`), Backups `.bak1` bis `.bak5` sowie tägliche und wöchentliche (`backupRotation.js`), Wiederherstellung bei beschädigter Datei (`recovery.js`), Speichern und Transaktionen (`database.js`)
 - `src/statusWorkflow.js`: Status und erlaubte Übergänge; die Statusliste selbst steht in `src/statusOptions.json` (auch Ersatzliste im Renderer)
 - `src/httpUrl.mjs`: eine Prüfung für http(s)-Links in Renderer und Main-Prozess

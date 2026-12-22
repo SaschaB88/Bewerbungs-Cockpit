@@ -2,11 +2,9 @@
 
 // Kleine Helfer, die mehrere Fachbereiche brauchen.
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const { toPositiveNumber } = require("../shared/input");
 
-function hasOwn(obj, key) {
-  return Object.prototype.hasOwnProperty.call(obj, key);
-}
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 function currentDate(db) {
   return typeof db.now === "function" ? db.now() : new Date();
@@ -20,14 +18,8 @@ function findById(rows, id, label) {
   return row;
 }
 
-function toPositiveNumber(value) {
-  const num = Number(value);
-  if (!Number.isFinite(num) || num <= 0) return 0;
-  return Math.trunc(num);
-}
-
 function compareByName(a, b) {
   return String(a || "").localeCompare(String(b || ""), "de-DE", { sensitivity: "base" });
 }
 
-module.exports = { DAY_MS, hasOwn, currentDate, findById, toPositiveNumber, compareByName };
+module.exports = { DAY_MS, currentDate, findById, toPositiveNumber, compareByName };
