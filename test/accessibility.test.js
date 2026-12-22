@@ -52,7 +52,9 @@ test("Tabellenzeilen: Details auch per Tastatur über einen Button", () => {
 test("alle Dialoge laufen über Modal mit Fokusfalle, Drawer hält den Fokus", () => {
   const src = rendererSource();
   assert.strictEqual((src.match(/className="modal-backdrop"/g) || []).length, 1, "nur Modal selbst rendert den Hintergrund");
-  assert.strictEqual((src.match(/<Modal label="[^"]+" role="alertdialog"/g) || []).length, 4);
+  // Die vier Lösch-Rückfragen teilen sich ConfirmDialog, den einzigen alertdialog.
+  assert.strictEqual((src.match(/<ConfirmDialog\s+title="[^"]+"/g) || []).length, 4);
+  assert.match(src, /<Modal label=\{title\} role="alertdialog"/);
   assert.match(src, /onKeyDown=\{e => trapTabKey\(e, drawerRef\.current\)\}/);
   assert.match(src, /aria-modal="true"/);
 });

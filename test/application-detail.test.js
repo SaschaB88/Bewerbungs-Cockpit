@@ -8,7 +8,7 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { rendererSource } = require("./rendererSource");
+const { rendererFiles, rendererSource } = require("./rendererSource");
 const { openDatabase, createApplication, updateApplication, createActivity, getApplicationFull } = require("../src/domain");
 
 const load = () => import("../src/applicationTimeline.mjs");
@@ -208,7 +208,9 @@ test("Detailseite: kein separates Detailfenster und kein ungeprüftes HTML im Re
   assert.match(main, /setWindowOpenHandler/);
   assert.match(main, /will-navigate/);
   // Die Detailseite verlinkt nur geprüfte Werte.
-  const detail = read("renderer/components/ApplicationDetailPanel.jsx") + read("renderer/components/links.jsx");
+  const detail = [...rendererFiles().filter(rel => /ApplicationDetailPanel|components\/detail\//.test(rel)), "renderer/components/links.jsx"]
+    .map(read)
+    .join("\n");
   const hrefs = detail.match(/href=\{[^}]+\}/g) || [];
   assert.ok(hrefs.length >= 2);
   for (const h of hrefs) assert.match(h, /^href=\{(href|mail|tel)\}$/, h);

@@ -1,7 +1,9 @@
 import React, { useState } from 'react'
-import { userMessage } from '../../src/userMessage.mjs'
 import { useDataActions, useResource } from '../DataStore.jsx'
 import { contactsApi } from '../api/contacts.js'
+import { useSubmit } from '../hooks/useSubmit.js'
+import FormActions from './fields/FormActions.jsx'
+import ContactSelect from './fields/ContactSelect.jsx'
 
 // Verknüpft einen vorhandenen Kontakt mit einer Bewerbung (Detailpanel).
 // Kontakte derselben Firma stehen oben.
@@ -10,15 +12,10 @@ export default function LinkContactForm({ application, linkedIds, onLinked, onCa
   const contacts = contactsResource.loading ? null : contactsResource.data || []
   const { changed } = useDataActions()
   const [selected, setSelected] = useState('')
-  const [actionError, setError] = useState(null)
+  const { error: actionError, setError, submitting, send } = useSubmit()
   const error = contactsResource.error || actionError
-  const [submitting, setSubmitting] = useState(false)
-  const selectId = React.useId()
 
   const candidates = (contacts || []).filter(c => !linkedIds.includes(c.id))
-  const sameCompany = candidates.filter(c => c.company_id && c.company_id === application.company_id)
-  const others = candidates.filter(c => !(c.company_id && c.company_id === application.company_id))
-  const optionLabel = c => `${c.name}${c.company_name ? ` (${c.company_name})` : ''}`
 
   async function onSubmit(e) {
     e.preventDefault()
@@ -28,16 +25,11 @@ export default function LinkContactForm({ application, linkedIds, onLinked, onCa
       setError('Bitte einen Kontakt auswählen')
       return
     }
-    try {
-      setSubmitting(true)
+    await send(async () => {
       await contactsApi.linkContact(contact.id, application.id)
       changed('contact')
       onLinked && onLinked(contact.name)
-    } catch (err) {
-      setError(userMessage(err))
-    } finally {
-      setSubmitting(false)
-    }
+    })
   }
 
   return (
@@ -50,41 +42,12 @@ export default function LinkContactForm({ application, linkedIds, onLinked, onCa
       {contacts !== null && candidates.length === 0 && <p className="panel-subtitle">Es gibt keine weiteren Kontakte.</p>}
       {candidates.length > 0 && (
         <div className="form-grid">
-          <div className="form-row full">
-            <label htmlFor={selectId}>Kontakt:</label>
-            <select id={selectId} value={selected} onChange={e => setSelected(e.target.value)} autoFocus>
-              <option value="">Bitte auswählen</option>
-              {sameCompany.length > 0 && (
-                <optgroup label={`Bei ${application.company}`}>
-                  {sameCompany.map(c => (
-                    <option key={c.id} value={c.id}>
-                      {optionLabel(c)}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-              {others.length > 0 && (
-                <optgroup label="Weitere Kontakte">
-                  {others.map(c => (
-                    <option key={c.id} value={c.id}>
-                      {optionLabel(c)}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-            </select>
-          </div>
+          <ContactSelect candidates={candidates} application={application} selected={selected} setSelected={setSelected} />
         </div>
       )}
-      <div className="form-actions">
-        {error && <div className="form-error">{error}</div>}
-        <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={submitting}>
-          Abbrechen
-        </button>
-        <button className="btn btn-primary" type="submit" disabled={submitting || candidates.length === 0}>
-          {submitting ? 'Verknüpft…' : 'Verknüpfen'}
-        </button>
-      </div>
+      <FormActions error={error} onCancel={onCancel} submitting={submitting} disabled={candidates.length === 0}>
+        {submitting ? 'Verknüpft…' : 'Verknüpfen'}
+      </FormActions>
     </form>
   )
 }
