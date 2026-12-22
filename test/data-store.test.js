@@ -123,7 +123,11 @@ test("Renderer: kein globales statsChanged-Event mehr, Seiten lesen aus dem Stor
 
 test("Fokus: keine Workarounds pro Button, keine nativen Dialoge im Renderer", () => {
   const app = rendererSource();
-  const main = read("electron/main.js");
+  const main = fs
+    .readdirSync(path.join(__dirname, "..", "electron"), { recursive: true })
+    .filter(file => file.endsWith(".js"))
+    .map(file => fs.readFileSync(path.join(__dirname, "..", "electron", file), "utf8"))
+    .join("\n");
   const preload = read("preload/index.js");
   for (const [name, src] of [
     ["Renderer", app],

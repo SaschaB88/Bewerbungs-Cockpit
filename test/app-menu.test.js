@@ -110,8 +110,12 @@ test("Menü: alle gesendeten Aktionen sind in MENU_ACTIONS bekannt", () => {
   assert.ok(MENU_ACTIONS.length >= 7);
 });
 
-test("main.js nutzt das Menü aus appMenu und kein englisches Standardmenü mehr", () => {
-  const main = fs.readFileSync(path.join(__dirname, "..", "electron", "main.js"), "utf8");
+test("Main-Prozess nutzt das Menü aus appMenu und kein englisches Standardmenü mehr", () => {
+  const main = fs
+    .readdirSync(path.join(__dirname, "..", "electron"), { recursive: true })
+    .filter(file => file.endsWith(".js"))
+    .map(file => fs.readFileSync(path.join(__dirname, "..", "electron", file), "utf8"))
+    .join("\n");
   assert.match(main, /buildMenuTemplate\(/);
   assert.ok(!/role: "(editMenu|viewMenu|windowMenu)"/.test(main));
 });

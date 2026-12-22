@@ -241,7 +241,7 @@ Entwicklungsläufe (`electron .`) verwenden einen eigenen Datenordner mit der En
 Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Temp-Verzeichnis (Umgebungsvariable `BEWERBUNGS_COCKPIT_USER_DATA`, wirkt nur ungepackt) und löscht ihn danach. Echte Daten und das `-dev`-Profil bleiben unberührt. Falls Electron nach `npm install` nicht entpackt ist (z. B. unter neueren Node-Versionen), einmal `node node_modules/electron/install.js` ausführen.
 
 ### Projektaufbau
-- `electron/main.js`: Start, Fenster, Menü, Tray, Datenzugriff, Erinnerungs-Timer; `electron/pdf.js`: PDF-Druck
+- `electron/main.js`: verbindet beim Start die Module in `electron/`: Fenster (`window.js`), Menü, Tray, Autostart, Datenbank, Design, Benachrichtigungen (`notifications.js`), Zeitpläne (`scheduler.js`), Updates, Linkschutz (`navigation.js`), PDF-Druck (`pdf.js`)
 - `electron/ipc/`: Schnittstelle zur Oberfläche, je Bereich eine Datei. Der Wrapper (`handle.js`) lässt nur die eigene, gebaute Oberfläche aufrufen und prüft, ob die Datenbank geöffnet ist
 - `preload/index.js`: sichere Brücke zwischen Oberfläche und Main-Prozess (keine Node-APIs im Renderer)
 - `renderer/`: React-Oberfläche

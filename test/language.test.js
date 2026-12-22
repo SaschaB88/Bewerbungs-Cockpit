@@ -34,10 +34,13 @@ test("ein Produktname: Fenster, HTML-Titel und Ersatzseite", () => {
   const html = read("renderer/index.html");
   assert.match(html, /<html lang="de">/);
   assert.match(html, /<title>Bewerbungs-Cockpit<\/title>/);
-  const main = read("electron/main.js");
-  assert.match(main, /title: PRODUCT_NAME,/);
+  assert.match(read("electron/window.js"), /title: PRODUCT_NAME,/);
+  const electronFiles = fs
+    .readdirSync(path.join(__dirname, "..", "electron"), { recursive: true })
+    .filter(file => file.endsWith(".js"))
+    .map(file => "electron/" + file.replace(/\\/g, "/"));
   for (const old of ["Application Tracker", "Bewerbungsmaster"]) {
-    for (const rel of [...RENDERER_FILES, "electron/main.js"]) {
+    for (const rel of [...RENDERER_FILES, ...electronFiles]) {
       assert.ok(!read(rel).includes(old), `${rel} enthält noch "${old}"`);
     }
   }
