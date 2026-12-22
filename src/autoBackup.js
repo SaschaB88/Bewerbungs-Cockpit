@@ -15,6 +15,10 @@
 // Dateinamen: Bewerbungs-Cockpit-Auto_<YYYY-MM-DD>.json. Aufgeräumt werden
 // ausschließlich Dateien, die genau diesem Muster entsprechen; alles andere im
 // Zielordner (auch manuelle Sicherungen) bleibt unberührt.
+//
+// Fehlen Dokumentdateien, ist der Stand unvollständig: Dann gibt es eine
+// Warnung, es wird nichts aufgeräumt, und ein schon vorhandener Stand desselben
+// Tages wird nicht überschrieben (…_<YYYY-MM-DD>_unvollstaendig.json).
 
 const fs = require("node:fs");
 const path = require("node:path");
@@ -29,6 +33,10 @@ const MIN_KEEP = 1;
 const MAX_KEEP = 99;
 const FILE_PREFIX = "Bewerbungs-Cockpit-Auto_";
 const FILE_PATTERN = /^Bewerbungs-Cockpit-Auto_\d{4}-\d{2}-\d{2}\.json$/;
+const TMP_PATTERN = /^Bewerbungs-Cockpit-Auto_\d{4}-\d{2}-\d{2}(_unvollstaendig)?\.json\.tmp-\d+-\d+$/;
+// Jüngere .tmp-Dateien könnte ein anderer Rechner gerade schreiben.
+const STALE_TMP_MS = 60 * 60 * 1000;
+const MAX_WARNING_NAMES = 5;
 
 function defaultConfig() {
   return {
@@ -40,6 +48,7 @@ function defaultConfig() {
     lastSuccessAt: null, // ISO-Zeitstempel
     lastAttemptAt: null,
     lastError: null,
+    lastWarning: null,
     lastFile: null,
   };
 }
@@ -67,6 +76,7 @@ function normalizeConfig(raw) {
     lastSuccessAt: validTimestamp(raw.lastSuccessAt),
     lastAttemptAt: validTimestamp(raw.lastAttemptAt),
     lastError: typeof raw.lastError === "string" && raw.lastError ? raw.lastError : null,
+    lastWarning: typeof raw.lastWarning === "string" && raw.lastWarning ? raw.lastWarning : null,
     lastFile: typeof raw.lastFile === "string" && raw.lastFile ? raw.lastFile : null,
   };
 }
@@ -177,6 +187,30 @@ function pruneAutoBackups(folder, keep) {
   return removed;
 }
 
+// Entfernt .tmp-Dateien abgebrochener Läufe (App beendet, Stick gezogen).
+function removeStaleTmpFiles(folder) {
+  let names;
+  try {
+    names = fs.readdirSync(folder).filter(name => TMP_PATTERN.test(name));
+  } catch {
+    return;
+  }
+  for (const name of names) {
+    const full = path.join(folder, name);
+    try {
+      if (Date.now() - fs.statSync(full).mtimeMs > STALE_TMP_MS) fs.rmSync(full, { force: true });
+    } catch { /* bleibt liegen */ }
+  }
+}
+
+function missingWarning(names) {
+  if (!names.length) return null;
+  const count = names.length === 1 ? "fehlt 1 Dokument" : `fehlen ${names.length} Dokumente`;
+  const rest = names.length - MAX_WARNING_NAMES;
+  const list = names.slice(0, MAX_WARNING_NAMES).join(", ") + (rest > 0 ? ` und ${rest} weitere` : "");
+  return `In der letzten Sicherung ${count}: ${list}. Ältere Stände wurden nicht gelöscht.`;
+}
+
 // Anzahl der Kalendertage zwischen zwei Zeitpunkten (lokale Tage).
 function dayDiff(from, to) {
   const a = new Date(from.getFullYear(), from.getMonth(), from.getDate());
@@ -199,17 +233,22 @@ function isDue(config, now = new Date()) {
 
 // Führt eine Sicherung aus, ohne zu prüfen, ob sie fällig ist. Fehler werfen
 // nicht, sondern landen in lastError (die Konfiguration wird gespeichert).
-// Liefert { ok, config, file?, removed?, error? }.
+// warning ist gesetzt, wenn Dokumentdateien fehlen.
+// Liefert { ok, config, file?, removed?, warning?, error? }.
 function performAutoBackup({ db, documentsDir, userDataDir, config, now = new Date() }) {
   const attempt = { ...config, lastAttemptAt: now.toISOString() };
   try {
     checkFolder(config.folder);
-    const target = path.join(config.folder, autoBackupFileName(now));
-    writeBackupFile(target, createBackup(db, documentsDir, now));
-    const removed = pruneAutoBackups(config.folder, config.keep);
-    const done = { ...attempt, lastSuccessAt: now.toISOString(), lastError: null, lastFile: target };
+    removeStaleTmpFiles(config.folder);
+    const backup = createBackup(db, documentsDir, now);
+    const warning = missingWarning(backup.missingDocuments);
+    let target = path.join(config.folder, autoBackupFileName(now));
+    if (warning && fs.existsSync(target)) target = target.replace(/\.json$/, "_unvollstaendig.json");
+    writeBackupFile(target, backup);
+    const removed = warning ? [] : pruneAutoBackups(config.folder, config.keep);
+    const done = { ...attempt, lastSuccessAt: now.toISOString(), lastError: null, lastWarning: warning, lastFile: target };
     saveConfig(userDataDir, done);
-    return { ok: true, config: done, file: target, removed };
+    return { ok: true, config: done, file: target, removed, warning };
   } catch (err) {
     const message = err && err.message ? err.message : String(err);
     const failed = { ...attempt, lastError: message };
@@ -234,6 +273,7 @@ function describeAutoBackup(config) {
     lastSuccessAt: config.lastSuccessAt,
     lastAttemptAt: config.lastAttemptAt,
     lastError: config.lastError,
+    lastWarning: config.lastWarning,
     lastFile: config.lastFile,
     existing: config.folder ? listAutoBackups(config.folder).length : 0,
   };

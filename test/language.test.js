@@ -55,7 +55,7 @@ test("keine Umschreibungen ohne Umlaute in der Oberfläche", () => {
 
 test("Navigation und Seite heißen beide Aktivitäten", () => {
   const app = rendererSource();
-  assert.match(app, /setPage\('actions'\)}>Aktivitäten<\/button>/);
+  assert.match(app, /\{ page: 'actions', label: 'Aktivitäten' \}/);
   assert.match(app, /<h1>Aktivitäten<\/h1>/);
 });
 

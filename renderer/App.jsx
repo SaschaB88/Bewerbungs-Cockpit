@@ -5,8 +5,7 @@ import { DataProvider } from './DataStore.jsx'
 import { DetailContext, DuplicateApplicationContext, NewApplicationContext, ToastContext } from './appContext.js'
 import { duplicateApplicationFormValues } from './forms/applicationFormState.js'
 import ToastRegion from './components/ToastRegion.jsx'
-import logoUrl from './assets/logo.png'
-import ThemeSwitcher from './components/ThemeSwitcher.jsx'
+import Sidebar from './components/Sidebar.jsx'
 import { useThemePreference, syncThemeWithSettings } from './hooks/useThemePreference.js'
 import { THEME_OPTIONS } from '../src/theme.mjs'
 import NewApplicationModal from './components/NewApplicationModal.jsx'
@@ -123,33 +122,15 @@ function AppShell() {
     <NewApplicationContext.Provider value={openNewApplication}>
     <DuplicateApplicationContext.Provider value={duplicateApplication}>
     <DetailContext.Provider value={detailContext}>
-    <div className="container">
+    <div className="app">
       <div className="layout">
-        <aside className="sidebar">
-          <div className="brand">
-            <img className="brand-logo" src={logoUrl} alt="" width="40" height="40" />
-            <span className="brand-name">Bewerbungs-Cockpit</span>
-          </div>
-          <div className="nav-title">Navigation</div>
-          <nav className="nav" aria-label="Hauptnavigation">
-            <button className={`nav-item ${page==='dashboard'?'active':''}`} aria-current={page==='dashboard' ? 'page' : undefined} onClick={()=>setPage('dashboard')}>Dashboard</button>
-            <button className={`nav-item ${page==='applications'?'active':''}`} aria-current={page==='applications' ? 'page' : undefined} onClick={()=>setPage('applications')}>Deine Bewerbungen</button>
-            <button className={`nav-item ${page==='companies'?'active':''}`} aria-current={page==='companies' ? 'page' : undefined} onClick={()=>setPage('companies')}>Firmen</button>
-            <button className={`nav-item ${page==='contacts'?'active':''}`} aria-current={page==='contacts' ? 'page' : undefined} onClick={()=>setPage('contacts')}>Kontakte</button>
-            <button className={`nav-item ${page==='actions'?'active':''}`} aria-current={page==='actions' ? 'page' : undefined} onClick={()=>setPage('actions')}>Aktivitäten</button>
-            <button className={`nav-item ${page==='proof'?'active':''}`} aria-current={page==='proof' ? 'page' : undefined} onClick={()=>setPage('proof')}>Nachweis</button>
-            <button className={`nav-item ${page==='trash'?'active':''}`} aria-current={page==='trash' ? 'page' : undefined} onClick={()=>setPage('trash')}>Papierkorb</button>
-            <button className={`nav-item ${page==='data'?'active':''}`} aria-current={page==='data' ? 'page' : undefined} onClick={()=>setPage('data')}>Datensicherung</button>
-            <button className={`nav-item ${page==='settings'?'active':''}`} aria-current={page==='settings' ? 'page' : undefined} onClick={()=>setPage('settings')}>Einstellungen</button>
-          </nav>
-          <ThemeSwitcher />
-        </aside>
+        <Sidebar page={page} onNavigate={setPage} />
         <main className="content" tabIndex={-1}>
           {page === 'dashboard' && (
             <DashboardPage onOpenProof={() => setPage('proof')} />
           )}
           {page === 'applications' && (
-            <ApplicationsPage onBack={() => setPage('dashboard')} searchRequest={searchRequest} />
+            <ApplicationsPage searchRequest={searchRequest} />
           )}
           {page === 'companies' && (
             <CompaniesPage />

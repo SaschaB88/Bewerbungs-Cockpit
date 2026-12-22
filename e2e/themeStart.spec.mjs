@@ -26,7 +26,7 @@ test('Helles Design überlebt den Neustart, Fenster startet nicht dunkel', async
     try {
       await expect(second.page.locator('html')).toHaveAttribute('data-theme', 'light')
       const bg = await second.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBackgroundColor())
-      expect(bg.toLowerCase()).toBe('#f4f6fb')
+      expect(bg.toLowerCase()).toBe('#ffffff')
     } finally {
       await second.close({ keep: true })
     }

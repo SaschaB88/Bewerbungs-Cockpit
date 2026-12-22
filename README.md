@@ -84,7 +84,7 @@ Deine Startseite mit
 - **Offen nach Status** und **Verlauf aller Bewerbungen** als Übersicht.
 - **Auswertung nach Fundstelle und Art:** wo du dich am häufigsten beworben hast und welche Bewerbungsarten vorkommen.
 
-### Deine Bewerbungen
+### Bewerbungen
 Die Liste aller Bewerbungen.
 - Oben suchen (`Strg+F`) und filtern: nach Status, Zeitraum („Beworben von/bis“), Fundstelle und Tags. „Archivierte ausblenden“ blendet erledigte Bewerbungen aus. **Filter zurücksetzen** zeigt wieder alles.
 - Spaltenüberschrift anklicken, um zu sortieren.
@@ -111,9 +111,9 @@ Hier erstellst du die Liste für das Amt, siehe nächster Abschnitt.
 
 ### Datensicherung
 - **Sicherung erstellen:** schreibt alle Daten und angehängten Dokumente (auch die des Papierkorbs) in eine einzige Datei (`Bewerbungs-Cockpit-Sicherung_<Datum>.json`).
-- **Automatische Sicherung:** legt regelmäßig dieselbe vollständige Sicherung (mit Dokumenten) in einem Ordner deiner Wahl ab, zum Beispiel OneDrive, USB-Stick oder Netzlaufwerk. Du stellst Zielordner, Intervall (täglich oder wöchentlich) und die Zahl der aufzubewahrenden Stände ein. Die App prüft beim Start und danach stündlich, ob eine Sicherung fällig ist. Unter den Einstellungen siehst du die letzte erfolgreiche Sicherung; ist der Ordner nicht erreichbar (z. B. Stick abgezogen), erscheint eine Fehlermeldung und die App versucht es stündlich erneut. Mit **Jetzt sichern** startest du sie von Hand. Ältere Stände löscht die App nur, wenn sie wie `Bewerbungs-Cockpit-Auto_<Datum>.json` heißen; andere Dateien im Ordner bleiben unberührt.
+- **Automatische Sicherung:** legt regelmäßig dieselbe vollständige Sicherung (mit Dokumenten) in einem Ordner deiner Wahl ab, zum Beispiel OneDrive, USB-Stick oder Netzlaufwerk. Du stellst Zielordner, Intervall (täglich oder wöchentlich) und die Zahl der aufzubewahrenden Stände ein. Die App prüft beim Start und danach stündlich, ob eine Sicherung fällig ist. Unter den Einstellungen siehst du die letzte erfolgreiche Sicherung; ist der Ordner nicht erreichbar (z. B. Stick abgezogen), erscheint eine Fehlermeldung und die App versucht es stündlich erneut. Mit **Jetzt sichern** startest du sie von Hand. Ältere Stände löscht die App nur, wenn sie wie `Bewerbungs-Cockpit-Auto_<Datum>.json` heißen; andere Dateien im Ordner bleiben unberührt. Fehlen Dokumentdateien, warnt die App, löscht keine älteren Stände und überschreibt keinen Stand desselben Tages (die unvollständige Datei bekommt dann den Zusatz `_unvollstaendig`).
 - **Autostart und Tray:** Unter den Einstellungen gibt es zwei Schalter, beide standardmäßig aus. **Mit Windows starten (minimiert)** trägt die App im Autostart ein (nur in der installierten App) und startet sie dann im Hintergrund, erreichbar über das Tray-Symbol. **Schließen minimiert in den Tray** versteckt das Fenster beim Schließen, statt die App zu beenden. Das Tray-Symbol öffnet die App per Klick; mit dem Tray-Menü **Beenden** oder **Strg+Q** wird sie immer wirklich beendet. Die Schalter gelten nur für diesen Rechner. Beim allerersten Start erscheint einmal ein Willkommens-Dialog, in dem du beides gleich einstellen kannst. Wählst du **Später entscheiden**, zeigt ein kurzer Hinweis, dass du die Schalter unter **Einstellungen → Start und Schließen** findest. Dass der Dialog schon gezeigt wurde, steht in `device-settings.json`.
-- **Sicherung wiederherstellen:** ersetzt alle aktuellen Daten durch den Stand einer Sicherung. Vorher zeigt die App, was in der Datei steckt, und hebt den bisherigen Stand auf (`apptracker.json.before-restore` und Ordner `documents.before-restore`).
+- **Sicherung wiederherstellen:** ersetzt alle aktuellen Daten und Dokumente durch den Stand einer Sicherung. Vorher zeigt die App, was in der Datei steckt, und hebt den bisherigen Stand auf (`apptracker.json.before-restore-<Zeitstempel>` und Ordner `documents.before-restore-<Zeitstempel>`, jeweils die letzten drei; eine Datenbankkopie bleibt zusätzlich liegen, solange es den passenden Dokumentordner gibt). Du kannst auch eine reine Datenbankdatei wählen (`.bak1` bis `.bak5`, Tages- und Wochenkopien über „Alle Dateien“): dann werden nur die Daten ersetzt, die Dokumente bleiben erhalten. Bringt die Datei eine inzwischen zurückgeholte Bewerbung wieder in den Papierkorb, beginnen dort die 30 Tage neu. Um die Dokumente von vor einer vollständigen Wiederherstellung zurückzuholen, benenne bei beendeter App den passenden Ordner `documents.before-restore-…` wieder in `documents` um (den aktuellen vorher umbenennen) und stelle die Datenbankkopie mit demselben Zeitstempel wieder her.
 - **Bewerbungen aus CSV importieren:** für eine Liste, die du bisher in Excel geführt hast. In Excel „Speichern unter“ → „CSV (Trennzeichen-getrennt)“ wählen. Die erste Zeile braucht Überschriften wie „Firma“, „Stelle“, „Datum“, „Status“, „Art der Bewerbung“, „Fundstelle“, „Link“ oder „Notizen“. Auch „CSV UTF-8“ funktioniert. Spalten, die die App nicht kennt, landen in den Notizen. Vor dem Import siehst du eine Vorschau mit allen Zeilen; fehlerhafte Zeilen und Bewerbungen, die es schon gibt, werden übersprungen.
 
 Unten in der Seitenleiste stellst du unter **Darstellung** das Design ein: „Wie System“, „Dunkel“ oder „Hell“.
@@ -167,7 +167,7 @@ Darin findest du:
 - Ordner `documents`: Kopien deiner angehängten Dateien.
 - `auto-backup.json`: Einstellung der automatischen Sicherung (Zielordner, Intervall); gilt nur für diesen Rechner und steht nicht in Sicherungen.
 
-**Sicherung:** Am einfachsten über **Datensicherung → Sicherung erstellen**, das erfasst auch alle Dokumente. Alternativ den ganzen Ordner kopieren, zum Beispiel auf einen USB-Stick. Die automatischen `.bak`-Dateien sichern nur die Daten, nicht die angehängten Dokumente.
+**Sicherung:** Am einfachsten über **Datensicherung → Sicherung erstellen**, das erfasst auch alle Dokumente. Alternativ den ganzen Ordner kopieren, zum Beispiel auf einen USB-Stick. Die automatischen `.bak`-Dateien sichern nur die Daten, nicht die angehängten Dokumente; beim Wiederherstellen einer solchen Datei bleiben die vorhandenen Dokumente liegen.
 
 **Umzug auf einen neuen Rechner:** App dort installieren, die Sicherungsdatei mitnehmen und unter **Datensicherung → Sicherung wiederherstellen** einspielen.
 
@@ -181,8 +181,8 @@ Nein. Die App arbeitet komplett offline. Internet brauchst du nur, um Links zu S
 **Werden meine Daten irgendwohin geschickt?**
 Nein. Alles bleibt auf deinem Rechner.
 
-**Die App meldet beim Start, dass die Datei beschädigt war. Was nun?**
-Die App hat die beschädigte Datei beiseitegelegt (`apptracker.json.corrupt-…`) und automatisch die letzte funktionierende Sicherung geladen. Prüfe kurz, ob deine letzten Einträge da sind.
+**Die App meldet beim Start, dass die Datei beschädigt war oder fehlt. Was nun?**
+Die App hat eine beschädigte Datei beiseitegelegt (`apptracker.json.corrupt-…`) und automatisch die letzte funktionierende Sicherung geladen. Das gilt auch, wenn `apptracker.json` fehlt oder etwas anderes darin steht. Einzelne unlesbare Einträge werden nicht geladen; die App nennt ihre Zahl und hebt die ursprüngliche Datei auf. Prüfe kurz, ob deine letzten Einträge da sind.
 
 **Bei einem Dokument steht „Datei fehlt“.**
 Die Datei liegt nicht mehr im Ordner `documents`, zum Beispiel nach dem Wiederherstellen einer alten Sicherung. Hänge sie in der Detailansicht neu an.
@@ -289,6 +289,6 @@ Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Tem
 
 ### Daten im Detail
 - Pfad unter Electron: `app.getPath('userData')/apptracker.json`, außerhalb von Electron `./data/apptracker.json`.
-- Vor dem ersten Speichern jeder Sitzung wird der letzte gültige Stand als `apptracker.json.bak1` gesichert, ältere rücken bis `.bak5` nach.
+- Vor dem ersten Speichern jeder Sitzung wird der letzte gültige Stand als `apptracker.json.bak1` gesichert, ältere rücken bis `.bak5` nach. Scheitert das (z. B. gesperrte Datei), wird trotzdem gespeichert und die App meldet es. Ist `apptracker.json` beschädigt, lädt sie das neueste gültige Backup.
 - Ist `apptracker.json` beim Start unlesbar, wird sie als `apptracker.json.corrupt-<Zeitstempel>` gesichert und das jüngste gültige Backup geladen.
 - Das Design (hell/dunkel) liegt im `localStorage` des Renderers, nicht in der JSON-Datei.

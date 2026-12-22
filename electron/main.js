@@ -23,6 +23,7 @@ const { annotateNoResponseSuggestions } = require("../src/statusWorkflow");
 const { collectReminders, groupReminders, dueForNotification, notificationContent, buildIcs, icsFileName } = require("../src/reminders");
 const { applyReminderAction } = require("../src/reminderActions");
 const { createBackup, backupFileName, writeBackupFile, readBackupFile, restoreBackup } = require("../src/backup");
+const { recoveryMessage } = require("../src/recoveryMessage");
 const autoBackup = require("../src/autoBackup");
 const deviceSettings = require("../src/deviceSettings");
 const { buildTrayIconPng } = require("../src/trayIcon");
@@ -45,6 +46,7 @@ const notifiedReminderKeys = new Set();
 // fällig ist (deckt auch den Tageswechsel bei laufender App ab).
 const AUTO_BACKUP_CHECK_MS = 60 * 60 * 1000;
 let autoBackupErrorNotified = false;
+let autoBackupWarningNotified = false;
 
 // Autostart und Tray (F10): gerätebezogene Einstellungen in userData.
 // isQuitting ist true, sobald die App wirklich beendet wird (Tray-Menü, Strg+Q,
@@ -133,12 +135,9 @@ function runAutoBackupIfDue(win) {
     const userData = app.getPath("userData");
     const res = autoBackup.runIfDue({ db: dbHandle, documentsDir, userDataDir: userData, config: autoBackup.loadConfig(userData) });
     if (!res) return;
-    if (res.ok) {
-      autoBackupErrorNotified = false;
-    } else if (!autoBackupErrorNotified && Notification.isSupported()) {
-      // Pro Sitzung nur einmal melden; die Datensicherung-Seite zeigt den Fehler dauerhaft.
-      autoBackupErrorNotified = true;
-      const n = new Notification({ title: `${PRODUCT_NAME}: Automatische Sicherung fehlgeschlagen`, body: res.error });
+    // Pro Sitzung nur einmal melden; die Einstellungen zeigen Fehler und Warnung dauerhaft.
+    const notify = (title, body) => {
+      const n = new Notification({ title: `${PRODUCT_NAME}: ${title}`, body });
       n.on("click", () => {
         if (win && !win.isDestroyed()) {
           if (win.isMinimized()) win.restore();
@@ -147,6 +146,18 @@ function runAutoBackupIfDue(win) {
         }
       });
       n.show();
+    };
+    if (res.ok) {
+      autoBackupErrorNotified = false;
+      if (!res.warning) {
+        autoBackupWarningNotified = false;
+      } else if (!autoBackupWarningNotified && Notification.isSupported()) {
+        autoBackupWarningNotified = true;
+        notify("Automatische Sicherung unvollständig", res.warning);
+      }
+    } else if (!autoBackupErrorNotified && Notification.isSupported()) {
+      autoBackupErrorNotified = true;
+      notify("Automatische Sicherung fehlgeschlagen", res.error);
     }
   } catch (err) {
     console.error("Automatische Sicherung:", err && err.message ? err.message : err);
@@ -343,30 +354,11 @@ function createWindow({ hidden = false } = {}) {
 function notifyDatabaseRecovery(win) {
   const recovery = dbHandle && dbHandle.recovery;
   if (!recovery) return;
-  const lines = recovery.newerSchema
-    ? [
-        `${recovery.error}.`,
-        "",
-        "Die Daten werden angezeigt, Änderungen können aber nicht gespeichert werden, damit nichts verloren geht. Bitte die App aktualisieren.",
-      ]
-    : [`Die Datei apptracker.json konnte nicht gelesen werden (${recovery.error}).`];
-  if (recovery.corruptCopyPath) {
-    lines.push("", "Die beschädigte Datei wurde gesichert unter:", recovery.corruptCopyPath);
-  }
-  if (recovery.newerSchema) {
-    // Hinweis steht bereits oben.
-  } else if (recovery.restoredFrom) {
-    lines.push("", "Die Daten wurden aus dem letzten gültigen Backup wiederhergestellt:", recovery.restoredFrom);
-  } else if (recovery.readOnly) {
-    lines.push("", "Die Datei konnte nicht gesichert werden. Speichern ist deaktiviert, damit nichts überschrieben wird.");
-  } else {
-    lines.push("", "Es wurde kein gültiges Backup gefunden. Die App startet mit einer leeren Datenbank.");
-  }
   const options = {
     type: "warning",
     title: PRODUCT_NAME,
     message: "Probleme beim Laden der Bewerbungsdaten",
-    detail: lines.join("\n"),
+    detail: recoveryMessage(recovery),
     buttons: ["OK"],
   };
   const show = () => dialog.showMessageBox(win, options).catch(() => {});
@@ -397,6 +389,16 @@ app.whenReady().then(() => {
   try {
     const userDbPath = path.join(app.getPath("userData"), "apptracker.json");
     dbHandle = openDatabase({ path: userDbPath });
+    // Gespeichert wird trotzdem; der Nutzer soll aber wissen, dass ein Backup fehlt.
+    dbHandle.onBackupError = (message) => {
+      dialog.showMessageBox({
+        type: "warning",
+        title: PRODUCT_NAME,
+        message: "Die automatische Sicherungskopie konnte nicht angelegt werden",
+        detail: `Deine Änderungen werden trotzdem gespeichert.\n\n${message}`,
+        buttons: ["OK"],
+      }).catch(() => {});
+    };
     documentsDir = documentsRoot(app.getPath("userData"));
     // Beispieldaten nur in der Entwicklung; die ausgelieferte App startet leer.
     if (isDev) seedSampleData(dbHandle);
@@ -820,7 +822,11 @@ app.whenReady().then(() => {
       title: "Sicherung wiederherstellen",
       defaultPath: app.getPath("documents"),
       properties: ["openFile"],
-      filters: [{ name: "Sicherung (JSON)", extensions: ["json"] }],
+      // .daily-/.weekly-Dateien haben keine feste Endung: über "Alle Dateien".
+      filters: [
+        { name: "Sicherung oder Datenbankkopie", extensions: ["json", "bak1", "bak2", "bak3", "bak4", "bak5"] },
+        { name: "Alle Dateien", extensions: ["*"] },
+      ],
     });
     if (canceled || !filePaths || !filePaths.length) return { ok: false, reason: "canceled" };
     const parsed = readBackupFile(filePaths[0]);
@@ -861,7 +867,7 @@ app.whenReady().then(() => {
     if (canceled || !filePaths || !filePaths.length) return { ok: false, reason: "canceled" };
     autoBackup.checkFolder(filePaths[0]);
     autoBackupErrorNotified = false;
-    autoBackup.saveConfig(userData, { ...current, folder: path.resolve(filePaths[0]), lastError: null });
+    autoBackup.saveConfig(userData, { ...current, folder: path.resolve(filePaths[0]), lastError: null, lastWarning: null });
     return { ok: true, ...autoBackup.describeAutoBackup(autoBackup.loadConfig(userData)) };
   });
 

@@ -2,6 +2,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const { documentsRoot, idsOnDisk } = require("./documentStore");
 const {
   APPLICATION_FIELDS,
   APPLICATION_FIELD_NAMES,
@@ -225,25 +226,57 @@ function resolveDbPath(preferredPath) {
 }
 
 const BACKUP_COUNT = 5;
+const CORRUPT_COPY_COUNT = 5;
 // Zeitbasierte Backups (zusätzlich zur Rotation pro Sitzung): je eine Kopie pro
 // Kalendertag für die letzten 7 Tage und eine pro Kalenderwoche für 4 Wochen.
 const DAILY_BACKUP_COUNT = 7;
 const WEEKLY_BACKUP_COUNT = 4;
 
+// Listen der Datenbankdatei. Ältere Formate haben nicht alle davon.
+const COLLECTIONS = Object.freeze([
+  "companies", "applications", "contacts", "activities", "tags", "applicationTags",
+  "contactApplications", "documents", "proofSubmissions", "trash",
+]);
+
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+// Wirft, wenn der Inhalt nicht wie eine Datenbank aussieht (z. B. "{}"). Ohne
+// diese Prüfung würde er still als leerer Bestand geladen. meta und
+// applications gab es in jedem Format, meta.schemaVersion nicht.
+function assertStructure(parsed) {
+  if (!isPlainObject(parsed)) throw new Error("Datei enthält kein gültiges Datenbankobjekt");
+  if (!isPlainObject(parsed.meta)) throw new Error("Der Abschnitt „meta“ fehlt oder ist ungültig");
+  // Neuere Versionen dürfen anders aufgebaut sein; sie werden nur gelesen.
+  if (readSchemaVersion(parsed) > SCHEMA_VERSION) return;
+  if (!Array.isArray(parsed.applications)) throw new Error("Die Liste „applications“ fehlt oder ist ungültig");
+  for (const name of COLLECTIONS) {
+    if (parsed[name] !== undefined && !Array.isArray(parsed[name])) throw new Error(`„${name}“ ist keine Liste`);
+  }
+  if (parsed.settings !== undefined && parsed.settings !== null && !isPlainObject(parsed.settings)) {
+    throw new Error("Der Abschnitt „settings“ ist ungültig");
+  }
+}
+
 // Liest und validiert eine Datenbankdatei. Wirft bei leerer, unlesbarer oder
 // strukturell ungültiger Datei, damit der Aufrufer die Datei sichern kann,
 // statt sie beim nächsten Speichern stillschweigend zu überschreiben.
-function parseStateFile(filePath) {
+// report.droppedRows zählt unlesbare Einträge, die nicht übernommen werden.
+function parseStateFile(filePath, report) {
   const raw = fs.readFileSync(filePath, "utf8");
   if (!raw.trim()) throw new Error("Datei ist leer");
-  const parsed = JSON.parse(raw);
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error("Datei enthält kein gültiges Datenbankobjekt");
-  }
-  return buildState(parsed);
+  return buildState(JSON.parse(raw), report);
 }
 
-function buildState(parsed) {
+function buildState(parsed, report = { droppedRows: 0 }) {
+  assertStructure(parsed);
+  // Normalisiert eine Liste und zählt, was dabei wegfällt.
+  const rows = (list, normalize) => {
+    const out = list.map(row => (isPlainObject(row) ? normalize(row) : null)).filter(Boolean);
+    report.droppedRows += list.length - out.length;
+    return out;
+  };
   const state = deepCloneState();
   const fileVersion = readSchemaVersion(parsed);
   if (parsed.meta && typeof parsed.meta === "object") {
@@ -259,20 +292,30 @@ function buildState(parsed) {
     };
   }
   state.settings = normalizeSettings(parsed.settings);
-  if (Array.isArray(parsed.companies)) state.companies = parsed.companies.map(normalizeCompanyRow).filter(Boolean);
-  if (Array.isArray(parsed.applications)) state.applications = parsed.applications.map(normalizeApplicationRow).filter(Boolean);
-  if (Array.isArray(parsed.contacts)) state.contacts = parsed.contacts.map(normalizeContactRow).filter(Boolean);
-  if (Array.isArray(parsed.activities)) state.activities = parsed.activities.map(normalizeActivityRow).filter(Boolean);
-  if (Array.isArray(parsed.tags)) state.tags = parsed.tags.map(normalizeTagRow).filter(Boolean);
-  if (Array.isArray(parsed.applicationTags)) state.applicationTags = parsed.applicationTags.map(normalizeApplicationTagRow).filter(Boolean);
+  if (Array.isArray(parsed.companies)) state.companies = rows(parsed.companies, normalizeCompanyRow);
+  if (Array.isArray(parsed.applications)) state.applications = rows(parsed.applications, normalizeApplicationRow);
+  if (Array.isArray(parsed.contacts)) state.contacts = rows(parsed.contacts, normalizeContactRow);
+  if (Array.isArray(parsed.activities)) state.activities = rows(parsed.activities, normalizeActivityRow);
+  if (Array.isArray(parsed.tags)) state.tags = rows(parsed.tags, normalizeTagRow);
+  if (Array.isArray(parsed.applicationTags)) state.applicationTags = rows(parsed.applicationTags, normalizeApplicationTagRow);
   if (Array.isArray(parsed.contactApplications)) {
-    state.contactApplications = parsed.contactApplications.map(normalizeContactApplicationRow).filter(Boolean);
+    state.contactApplications = rows(parsed.contactApplications, normalizeContactApplicationRow);
   }
-  if (Array.isArray(parsed.documents)) state.documents = parsed.documents.map(normalizeDocumentRow).filter(Boolean);
+  if (Array.isArray(parsed.documents)) state.documents = rows(parsed.documents, normalizeDocumentRow);
   if (Array.isArray(parsed.proofSubmissions)) {
-    state.proofSubmissions = parsed.proofSubmissions.map(normalizeSubmissionRow).filter(Boolean);
+    state.proofSubmissions = rows(parsed.proofSubmissions, normalizeSubmissionRow);
   }
-  if (Array.isArray(parsed.trash)) state.trash = parsed.trash.map(normalizeTrashRow).filter(Boolean);
+  if (Array.isArray(parsed.trash)) {
+    state.trash = rows(parsed.trash, entry => {
+      const out = normalizeTrashRow(entry);
+      if (!out) return null;
+      for (const name of ["activities", "documents"]) {
+        const raw = Array.isArray(entry[name]) ? entry[name].length : 0;
+        report.droppedRows += raw - out[name].length;
+      }
+      return out;
+    });
+  }
   ensureSequencesCoverExistingRows(state);
   migrateState(state, fileVersion, parsed);
   ensureCompanyIntegrity(state);
@@ -477,72 +520,142 @@ function timestampForFileName(date = new Date()) {
   return date.toISOString().replace(/[:.]/g, "-");
 }
 
-// Sichert eine beschädigte Datei unter einem eindeutigen Namen neben dem Original.
+// Kopien beschädigter Dateien neben base, älteste zuerst.
+function listCorruptCopies(filePath) {
+  const dir = path.dirname(filePath);
+  const prefix = `${path.basename(filePath)}.corrupt-`;
+  return fs.readdirSync(dir).filter(n => n.startsWith(prefix)).sort().map(n => path.join(dir, n));
+}
+
+// Sichert eine beschädigte Datei unter einem eindeutigen Namen neben dem
+// Original. Derselbe Inhalt wird nicht noch einmal kopiert (Neustarts ohne
+// Speichern), und nur die letzten CORRUPT_COPY_COUNT Kopien bleiben.
 function preserveCorruptFile(filePath) {
-  let target = `${filePath}.corrupt-${timestampForFileName()}`;
-  let suffix = 1;
-  while (fs.existsSync(target)) target = `${filePath}.corrupt-${timestampForFileName()}-${suffix++}`;
+  const newest = listCorruptCopies(filePath).pop();
+  if (newest && fs.readFileSync(newest).equals(fs.readFileSync(filePath))) return newest;
+  const stamp = timestampForFileName();
+  let target = `${filePath}.corrupt-${stamp}`;
+  for (let suffix = 1; fs.existsSync(target); suffix++) target = `${filePath}.corrupt-${stamp}-${suffix}`;
   fs.copyFileSync(filePath, target);
+  try {
+    const old = listCorruptCopies(filePath).filter(copy => copy !== target);
+    for (const copy of old.slice(0, Math.max(0, old.length - (CORRUPT_COPY_COUNT - 1)))) fs.rmSync(copy, { force: true });
+  } catch {
+    // Alte Kopien bleiben liegen.
+  }
   return target;
+}
+
+// Neuestes lesbares Backup unter .bak1 bis .bak5 und den zeitbasierten, nach
+// Änderungszeit. Bei Gleichstand zählt diese Reihenfolge (sort ist stabil).
+// candidates zählt die vorhandenen Dateien, auch unlesbare.
+function findNewestBackup(filePath) {
+  const paths = [];
+  for (let i = 1; i <= BACKUP_COUNT; i++) paths.push(backupPath(filePath, i));
+  paths.push(...listTimedBackups(filePath));
+  const candidates = [];
+  for (const candidate of paths) {
+    try {
+      candidates.push({ path: candidate, time: fs.statSync(candidate).mtimeMs });
+    } catch {
+      // nicht vorhanden
+    }
+  }
+  candidates.sort((a, b) => b.time - a.time);
+  for (const candidate of candidates) {
+    try {
+      const report = { droppedRows: 0 };
+      const state = parseStateFile(candidate.path, report);
+      return { state, restoredFrom: candidate.path, droppedRows: report.droppedRows, candidates: candidates.length };
+    } catch {
+      // nächstes Backup versuchen
+    }
+  }
+  return { state: deepCloneState(), restoredFrom: null, droppedRows: 0, candidates: candidates.length };
+}
+
+// Ein automatisch geladener Stand kann älter sein. Damit die Papierkorb-Leerung
+// nicht sofort Dokumente löscht, die inzwischen wieder gebraucht wurden,
+// beginnt die Frist für alle Einträge neu.
+function restartTrashPeriod(state) {
+  const now = new Date().toISOString();
+  state.trash = state.trash.map(entry => ({ ...entry, deleted_at: now }));
+  return state;
+}
+
+// Aus demselben Grund dürfen die ID-Zähler nicht hinter vorhandene
+// Dokumentordner und -dateien zurückfallen.
+function skipIdsOnDisk(state, filePath) {
+  const used = idsOnDisk(documentsRoot(path.dirname(filePath)));
+  state.meta.nextApplicationId = Math.max(state.meta.nextApplicationId, used.application + 1);
+  state.meta.nextDocumentId = Math.max(state.meta.nextDocumentId, used.document + 1);
+  return state;
 }
 
 // Lädt den Zustand. Rückgabe: { state, recovery }.
 // recovery ist null im Normalfall, sonst ein Objekt mit Details für die UI:
-//   { error, corruptCopyPath, restoredFrom, readOnly }
+//   { error, missing, droppedRows, corruptCopyPath, restoredFrom, readOnly }
 function loadState(filePath) {
-  if (!filePath || !fs.existsSync(filePath)) {
-    return { state: deepCloneState(), recovery: null };
-  }
-  try {
-    const state = parseStateFile(filePath);
-    if (state.meta.schemaVersion > SCHEMA_VERSION) {
-      return {
-        state,
-        recovery: {
-          error: `Die Datei stammt aus einer neueren Version der App (Format ${state.meta.schemaVersion}, unterstützt: ${SCHEMA_VERSION})`,
-          corruptCopyPath: null,
-          restoredFrom: null,
-          readOnly: true,
-          newerSchema: true,
-        },
-      };
-    }
-    return { state, recovery: null };
-  } catch (err) {
-    const recovery = {
-      error: err && err.message ? err.message : String(err),
-      corruptCopyPath: null,
-      restoredFrom: null,
-      readOnly: false,
-    };
+  if (!filePath) return { state: deepCloneState(), recovery: null };
+  const recovery = {
+    error: null,
+    missing: false,
+    droppedRows: 0,
+    corruptCopyPath: null,
+    restoredFrom: null,
+    readOnly: false,
+  };
+  const preserve = () => {
     try {
       recovery.corruptCopyPath = preserveCorruptFile(filePath);
     } catch {
       // Ohne Sicherungskopie darf die Originaldatei nicht überschrieben werden.
       recovery.readOnly = true;
     }
-    for (let i = 1; i <= BACKUP_COUNT; i++) {
-      const candidate = backupPath(filePath, i);
-      if (!fs.existsSync(candidate)) continue;
-      try {
-        const state = parseStateFile(candidate);
-        recovery.restoredFrom = candidate;
-        return { state, recovery };
-      } catch {
-        // nächstes Backup versuchen
-      }
+  };
+  const fromBackup = () => {
+    const { state, restoredFrom, droppedRows } = findNewestBackup(filePath);
+    recovery.restoredFrom = restoredFrom;
+    recovery.droppedRows = droppedRows;
+    // Auch ein Backup aus einer neueren Version darf nur gelesen werden, sonst
+    // gehen dessen unbekannte Felder beim Speichern verloren.
+    if (state.meta.schemaVersion > SCHEMA_VERSION) {
+      recovery.error = `${recovery.error}. Das geladene Backup stammt aus einer neueren Version der App (Format ${state.meta.schemaVersion}, unterstützt: ${SCHEMA_VERSION})`;
+      recovery.newerSchema = true;
+      recovery.readOnly = true;
     }
-    // Danach die zeitbasierten Backups, jüngste zuerst.
-    for (const candidate of listTimedBackups(filePath)) {
-      try {
-        const state = parseStateFile(candidate);
-        recovery.restoredFrom = candidate;
-        return { state, recovery };
-      } catch {
-        // nächstes Backup versuchen
-      }
+    return { state: skipIdsOnDisk(restartTrashPeriod(state), filePath), recovery };
+  };
+
+  if (!fs.existsSync(filePath)) {
+    // Ohne Backups ist es der erste Start.
+    if (!findNewestBackup(filePath).candidates) return { state: deepCloneState(), recovery: null };
+    recovery.missing = true;
+    recovery.error = "Die Datei fehlt";
+    return fromBackup();
+  }
+  try {
+    const report = { droppedRows: 0 };
+    const state = parseStateFile(filePath, report);
+    if (state.meta.schemaVersion > SCHEMA_VERSION) {
+      return {
+        state,
+        recovery: {
+          ...recovery,
+          error: `Die Datei stammt aus einer neueren Version der App (Format ${state.meta.schemaVersion}, unterstützt: ${SCHEMA_VERSION})`,
+          readOnly: true,
+          newerSchema: true,
+        },
+      };
     }
-    return { state: deepCloneState(), recovery };
+    if (!report.droppedRows) return { state, recovery: null };
+    recovery.droppedRows = report.droppedRows;
+    preserve();
+    return { state, recovery };
+  } catch (err) {
+    recovery.error = err && err.message ? err.message : String(err);
+    preserve();
+    return fromBackup();
   }
 }
 
@@ -769,7 +882,8 @@ function ensureSequencesCoverExistingRows(state) {
 
 // Rotiert die Backups: .bak1 ist das jüngste, .bak{BACKUP_COUNT} das älteste.
 // Nur eine gültige Hauptdatei wird übernommen, damit kaputte Stände nie ein
-// gutes Backup verdrängen.
+// gutes Backup verdrängen. Scheitert ein Schritt (z. B. gesperrte Datei),
+// werden die vorherigen zurückgenommen, damit die Reihe nicht ausdünnt.
 function rotateBackups(filePath) {
   if (!fs.existsSync(filePath)) return;
   try {
@@ -778,12 +892,32 @@ function rotateBackups(filePath) {
     return;
   }
   const oldest = backupPath(filePath, BACKUP_COUNT);
-  if (fs.existsSync(oldest)) fs.rmSync(oldest, { force: true });
-  for (let i = BACKUP_COUNT - 1; i >= 1; i--) {
-    const from = backupPath(filePath, i);
-    if (fs.existsSync(from)) fs.renameSync(from, backupPath(filePath, i + 1));
+  const parked = `${oldest}.rotating`;
+  const done = [];
+  const move = (from, to) => {
+    if (!fs.existsSync(from)) return;
+    renameWithRetry(from, to);
+    done.push([from, to]);
+  };
+  try {
+    move(oldest, parked);
+    for (let i = BACKUP_COUNT - 1; i >= 1; i--) move(backupPath(filePath, i), backupPath(filePath, i + 1));
+    fs.copyFileSync(filePath, backupPath(filePath, 1));
+  } catch (err) {
+    for (const [from, to] of done.reverse()) {
+      try { renameWithRetry(to, from); } catch { /* bleibt unter dem neuen Namen */ }
+    }
+    throw err;
   }
-  fs.copyFileSync(filePath, backupPath(filePath, 1));
+  try { fs.rmSync(parked, { force: true }); } catch { /* ignore */ }
+}
+
+// Ein Backup-Fehler darf das Speichern nicht verhindern, soll aber auffallen:
+// einmal je Sitzung an db.onBackupError.
+function reportBackupError(db, err) {
+  const first = !db.backupError;
+  db.backupError = err && err.message ? err.message : String(err);
+  if (first && typeof db.onBackupError === "function") db.onBackupError(db.backupError);
 }
 
 function pad2(n) {
@@ -909,8 +1043,13 @@ function persist(db) {
   // Einmal pro Sitzung (vor dem ersten Schreiben) ein Backup des letzten
   // gültigen Stands anlegen.
   if (!db.backupRotated) {
-    rotateBackups(db.path);
+    // Nur ein Versuch je Sitzung, auch wenn er scheitert.
     db.backupRotated = true;
+    try {
+      rotateBackups(db.path);
+    } catch (err) {
+      reportBackupError(db, err);
+    }
   }
   // Zeitbasierte Backups: nur einmal pro Kalendertag prüfen (billig bei
   // vielen Schreibvorgängen). Fehler dabei dürfen das Speichern nicht stoppen.
@@ -920,8 +1059,9 @@ function persist(db) {
     try {
       ensureTimedBackups(db.path, now);
       db.timedBackupDay = today;
-    } catch {
+    } catch (err) {
       // beim nächsten Speichern erneut versuchen
+      reportBackupError(db, err);
     }
   }
   const payload = JSON.stringify(db.state, null, 2);
@@ -977,11 +1117,8 @@ function runInTransaction(db, fn) {
 // Prüft und normalisiert einen kompletten Datenbestand (z. B. aus einer
 // Sicherung) wie beim Laden der Datei. Wirft bei ungültigem Inhalt und bei
 // Daten aus einer neueren App-Version.
-function stateFromObject(parsed) {
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error("Datei enthält kein gültiges Datenbankobjekt");
-  }
-  const state = buildState(parsed);
+function stateFromObject(parsed, report) {
+  const state = buildState(parsed, report);
   if (state.meta.schemaVersion > SCHEMA_VERSION) {
     throw new Error(`Die Daten stammen aus einer neueren Version der App (Format ${state.meta.schemaVersion}, unterstützt: ${SCHEMA_VERSION}). Bitte die App aktualisieren.`);
   }
@@ -1031,6 +1168,8 @@ function openDatabase(options = {}) {
     recovery,
     readOnly: Boolean(recovery && recovery.readOnly),
     backupRotated: false,
+    backupError: null,
+    onBackupError: null,
     timedBackupDay: null,
     now: null,
     batchDepth: 0,

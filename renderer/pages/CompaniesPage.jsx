@@ -4,6 +4,7 @@ import { formatDay, formatRelative } from '../../src/dateFormat.mjs'
 import { useDataActions, useResource } from '../DataStore.jsx'
 import { useToast } from '../appContext.js'
 import { formatAddress } from '../lib/format.js'
+import Icon from '../components/Icon.jsx'
 import Modal from '../components/Modal.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import { ExternalLink } from '../components/links.jsx'
@@ -78,13 +79,14 @@ export default function CompaniesPage() {
                       <td>{c.contact_count}</td>
                       <td>
                         <div className="actions">
-                          <button className="btn" onClick={() => { setShowForm(false); setEditItem(c) }}>Bearbeiten</button>
+                          <button className="icon-btn" aria-label="Bearbeiten" title="Bearbeiten" onClick={() => { setShowForm(false); setEditItem(c) }}><Icon name="edit" /></button>
                           <button
-                            className="btn btn-danger"
+                            className="icon-btn icon-btn-danger"
+                            aria-label="Löschen"
                             disabled={c.application_count > 0}
-                            title={c.application_count > 0 ? 'Firmen mit Bewerbungen können nicht gelöscht werden' : undefined}
+                            title={c.application_count > 0 ? 'Firmen mit Bewerbungen können nicht gelöscht werden' : 'Löschen'}
                             onClick={() => { setDeleteError(null); setConfirmItem(c) }}
-                          >Löschen</button>
+                          ><Icon name="trash" /></button>
                         </div>
                       </td>
                     </tr>

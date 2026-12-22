@@ -9,7 +9,8 @@ const os = require("node:os");
 const path = require("node:path");
 const { openDatabase, createApplication } = require("../src/db");
 const { documentsRoot } = require("../src/documentStore");
-const { parseBackup } = require("../src/backup");
+const { attachDocuments, documentFilePath } = require("../src/documentService");
+const { parseBackup, writeBackupFile, createBackup } = require("../src/backup");
 const auto = require("../src/autoBackup");
 
 function setup(t) {
@@ -167,4 +168,80 @@ test("checkFolder lehnt Dateien, relative Pfade und fehlende Ordner ab", (t) => 
   assert.throws(() => auto.checkFolder(path.join(env.dir, "gibt-es-nicht")), /nicht erreichbar/);
   assert.doesNotThrow(() => auto.checkFolder(env.target));
   assert.deepStrictEqual(fs.readdirSync(env.target), [], "Schreibtest räumt auf");
+});
+
+// Hängt ein Dokument an die vorhandene Bewerbung und liefert seinen Pfad.
+function attach(env) {
+  const source = path.join(env.dir, "cv.pdf");
+  fs.writeFileSync(source, "PDF");
+  const doc = attachDocuments(env.db, env.root, { applicationId: 1, kind: "cv" }, [source]).added[0];
+  return documentFilePath(env.db, env.root, doc.id);
+}
+
+const run = (env, config, day, hour = "10") => auto.performAutoBackup({
+  db: env.db, documentsDir: env.root, userDataDir: env.userData, config, now: at(`2026-03-${day}T${hour}:00:00`),
+});
+
+test("Fehlende Dokumente: Warnung, ältere vollständige Stände bleiben", (t) => {
+  const env = setup(t);
+  const file = attach(env);
+  const config = { ...env.config, keep: 1 };
+  const complete = run(env, config, "01");
+  assert.strictEqual(complete.warning, null);
+
+  fs.rmSync(file);
+  const second = run(env, complete.config, "02");
+  assert.strictEqual(second.ok, true);
+  assert.match(second.warning, /cv\.pdf/);
+  assert.deepStrictEqual(second.removed, []);
+  assert.strictEqual(auto.listAutoBackups(env.target).length, 2);
+  assert.strictEqual(auto.describeAutoBackup(auto.loadConfig(env.userData)).lastWarning, second.warning);
+
+  // Sobald alles wieder da ist: keine Warnung, es wird wieder aufgeräumt.
+  fs.writeFileSync(file, "PDF");
+  const third = run(env, second.config, "03");
+  assert.strictEqual(third.warning, null);
+  assert.strictEqual(auto.loadConfig(env.userData).lastWarning, null);
+  assert.strictEqual(auto.listAutoBackups(env.target).length, 1);
+});
+
+test("Unvollständiger Lauf am selben Tag überschreibt den vollständigen Stand nicht", (t) => {
+  const env = setup(t);
+  const file = attach(env);
+  const complete = run(env, env.config, "01");
+  fs.rmSync(file);
+  const second = run(env, complete.config, "01", "12");
+  assert.strictEqual(path.basename(second.file), "Bewerbungs-Cockpit-Auto_2026-03-01_unvollstaendig.json");
+  assert.strictEqual(parseBackup(fs.readFileSync(complete.file, "utf8")).files.length, 1);
+});
+
+test("Liegen gebliebene .tmp-Dateien werden aufgeräumt, fremde und frische bleiben", (t) => {
+  const env = setup(t);
+  const old = "Bewerbungs-Cockpit-Auto_2026-02-01.json.tmp-123-456";
+  const fresh = "Bewerbungs-Cockpit-Auto_2026-02-02.json.tmp-123-456";
+  const foreign = "notizen.json.tmp-1-2";
+  for (const name of [old, fresh, foreign]) fs.writeFileSync(path.join(env.target, name), "x");
+  const longAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
+  for (const name of [old, foreign]) fs.utimesSync(path.join(env.target, name), longAgo, longAgo);
+  assert.strictEqual(run(env, env.config, "01").ok, true);
+  assert.ok(!fs.existsSync(path.join(env.target, old)));
+  assert.ok(fs.existsSync(path.join(env.target, fresh)), "könnte gerade geschrieben werden");
+  assert.ok(fs.existsSync(path.join(env.target, foreign)));
+});
+
+test("writeBackupFile synchronisiert und prüft durch Rücklesen", (t) => {
+  const env = setup(t);
+  const target = path.join(env.target, "sicherung.json");
+  fs.writeFileSync(target, "vorher");
+  const sync = t.mock.method(fs, "fsyncSync");
+  writeBackupFile(target, createBackup(env.db, env.root));
+  assert.strictEqual(sync.mock.callCount(), 1);
+
+  fs.writeFileSync(target, "vorher");
+  const write = fs.writeFileSync;
+  // Simuliert ein Laufwerk, das nur die Hälfte speichert.
+  t.mock.method(fs, "writeFileSync", (file, data, ...rest) => write.call(fs, file, data.subarray(0, data.length / 2), ...rest));
+  assert.throws(() => writeBackupFile(target, createBackup(env.db, env.root)), /nicht vollständig/);
+  assert.strictEqual(fs.readFileSync(target, "utf8"), "vorher");
+  assert.deepStrictEqual(fs.readdirSync(env.target), ["sicherung.json"]);
 });

@@ -192,7 +192,25 @@ function removeApplicationDir(root, applicationId) {
   return true;
 }
 
+// Höchste schon belegte Bewerbungs- und Dokument-ID im Dokumentordner.
+function idsOnDisk(root) {
+  let application = 0;
+  let document = 0;
+  const entries = dir => {
+    try { return fs.readdirSync(dir, { withFileTypes: true }); } catch { return []; }
+  };
+  for (const folder of entries(root)) {
+    if (!folder.isDirectory() || !/^\d+$/.test(folder.name)) continue;
+    application = Math.max(application, Number(folder.name));
+    for (const file of entries(path.join(root, folder.name))) {
+      document = Math.max(document, Number(/^(\d+)-/.exec(file.name)?.[1] || 0));
+    }
+  }
+  return { application, document };
+}
+
 module.exports = {
+  idsOnDisk,
   DOCUMENTS_DIR_NAME,
   ALLOWED_EXTENSIONS,
   MAX_DOCUMENT_BYTES,

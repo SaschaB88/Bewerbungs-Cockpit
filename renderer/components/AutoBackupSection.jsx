@@ -32,7 +32,7 @@ export default function AutoBackupSection({ toast = () => {} }) {
       if (res && res.ok !== false && res.reason !== 'canceled') {
         setInfo(prev => ({ ...prev, ...res }))
         setKeepDraft(String(res.keep))
-        if (okMessage) toast(okMessage)
+        if (okMessage) toast(res.lastWarning ? `${okMessage}, aber unvollständig` : okMessage)
       } else if (res && res.ok === false && res.error) {
         setInfo(prev => ({ ...prev, ...res }))
       }
@@ -113,6 +113,9 @@ export default function AutoBackupSection({ toast = () => {} }) {
           ? <>Letzte erfolgreiche Sicherung: {formatDateTime(info.lastSuccessAt)}. Im Ordner liegen {plural(info.existing, 'Stand', 'Stände')}.</>
           : 'Noch keine automatische Sicherung erstellt.'}
       </p>
+      {info.lastWarning && !info.lastError && (
+        <p className="form-error" role="alert">{info.lastWarning}</p>
+      )}
       {info.lastError && (
         <p className="form-error" role="alert">
           Die letzte Sicherung ist fehlgeschlagen{info.lastAttemptAt ? ` (${formatDateTime(info.lastAttemptAt)})` : ''}: {userMessage(info.lastError)}

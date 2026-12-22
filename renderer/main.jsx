@@ -2,6 +2,7 @@ import React from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 import { loadThemePreference, resolveTheme } from '../src/theme.mjs'
+import '@fontsource-variable/inter/wght.css'
 import './style.css'
 
 // Design vor dem ersten Rendern setzen, damit nichts aufblitzt.

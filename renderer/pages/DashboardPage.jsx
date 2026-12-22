@@ -59,7 +59,7 @@ function OverviewPanel({ stats, onNew }) {
   if (!stats) return null
   if (stats.total === 0) {
     return (
-      <section className="panel overview-panel" style={{ marginTop: 16 }}>
+      <section className="panel overview-panel">
         <EmptyState title="Noch keine Bewerbungen" text="Trage deine erste Bewerbung ein. Danach siehst du hier Status, Quoten und den Verlauf.">
           <button type="button" className="btn btn-primary" onClick={onNew}>Erste Bewerbung eintragen</button>
         </EmptyState>
@@ -67,7 +67,7 @@ function OverviewPanel({ stats, onNew }) {
     )
   }
   return (
-    <section className="panel overview-panel" style={{ marginTop: 16 }}>
+    <section className="panel overview-panel">
       <div className="overview-grid">
         <div>
           <h2 className="panel-title">Offen nach Status</h2>
@@ -99,17 +99,23 @@ export default function DashboardPage({ onOpenProof }) {
   return (
     <>
       <header>
-        <h1>Dein Dashboard</h1>
-        <p>Deine Leistungskennzahlen:</p>
+        <h1>Dashboard</h1>
+        <p>{new Date().toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })}</p>
         <div className="actions">
           <button className="btn btn-primary" onClick={openNewApplication} title="Strg+N">Bewerbung eintragen</button>
         </div>
       </header>
       <KpiCards stats={stats} />
-      <MonthlyGoalPanel />
-      <NextUpPanel />
-      <ProofStatusPanel onOpenProof={onOpenProof} />
-      <OverviewPanel stats={stats} onNew={openNewApplication} />
+      <div className="dash-columns">
+        <div className="dash-column">
+          <NextUpPanel />
+          <MonthlyGoalPanel />
+          <ProofStatusPanel onOpenProof={onOpenProof} />
+        </div>
+        <div className="dash-column">
+          <OverviewPanel stats={stats} onNew={openNewApplication} />
+        </div>
+      </div>
       <SourceStatsPanel sources={stats?.sources} />
     </>
   )

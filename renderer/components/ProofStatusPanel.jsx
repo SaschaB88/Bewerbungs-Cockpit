@@ -7,7 +7,7 @@ export default function ProofStatusPanel({ onOpenProof }) {
   const months = useResource('proofStatus').data
   if (!months || months.length === 0) return null
   return (
-    <section className="panel proof-status-panel" style={{ marginTop: 16 }} aria-label="Nachweis">
+    <section className="panel proof-status-panel" aria-label="Nachweis">
       <div className="goal-header">
         <div>
           <h2 className="panel-title">Nachweis</h2>

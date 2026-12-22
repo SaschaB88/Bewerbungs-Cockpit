@@ -1,0 +1,27 @@
+import React from 'react'
+
+// Strich-Icons für Navigation und Zeilenaktionen. Rein dekorativ: Der Name
+// kommt immer vom Button (Text oder aria-label).
+const PATHS = {
+  dashboard: 'M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z',
+  applications: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6',
+  companies: 'M4 21V5l8-2v18M12 8h8v13M7 8h2M7 12h2M7 16h2M15 12h2M15 16h2M3 21h18',
+  contacts: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6',
+  actions: 'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4',
+  proof: 'M9 12l2 2 4-4M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14',
+  data: 'M12 8c4.4 0 8-1.1 8-2.5S16.4 3 12 3 4 4.1 4 5.5 7.6 8 12 8zM4 5.5v13C4 19.9 7.6 21 12 21s8-1.1 8-2.5v-13M4 12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5',
+  settings: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
+  copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  prep: 'M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1',
+  calendar: 'M4 6h16v15H4zM4 10h16M8 3v4M16 3v4M12 13v5M9.5 15.5h5',
+}
+
+export default function Icon({ name, size = 16 }) {
+  return (
+    <svg className="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d={PATHS[name]} />
+    </svg>
+  )
+}
