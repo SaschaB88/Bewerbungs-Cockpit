@@ -7,12 +7,13 @@
 // .bak-Kopien neben apptracker.json enthalten nur die Daten, nicht die
 // Dokumente; diese Datei ist die vollständige Sicherung zum Mitnehmen.
 //
-// Wiederherstellen ersetzt alles: Daten und Dokumentordner. Vorher werden
-// der aktuelle Stand (apptracker.json.before-restore) und der bisherige
-// Dokumentordner (documents.before-restore) aufgehoben.
+// Wiederherstellen ersetzt Daten und Dokumentordner. Vorher werden der
+// aktuelle Stand (apptracker.json.before-restore-<Zeitstempel>) und der
+// bisherige Dokumentordner (documents.before-restore-<Zeitstempel>) aufgehoben.
 //
 // Eingelesen werden auch einfache apptracker.json-Dateien (z. B. eine
-// .bak-Kopie), dann ohne Dokumente.
+// .bak-Kopie). Sie enthalten keine Dokumente, der Dokumentordner bleibt dann
+// unverändert.
 
 const fs = require("node:fs");
 const path = require("node:path");
@@ -26,6 +27,7 @@ const BACKUP_FORMAT_VERSION = 1;
 // Schutz vor versehentlich gewählten Riesendateien beim Einlesen.
 const MAX_BACKUP_BYTES = 1024 * 1024 * 1024;
 const BEFORE_RESTORE_SUFFIX = ".before-restore";
+const BEFORE_RESTORE_COUNT = 3;
 
 function sha256(buffer) {
   return crypto.createHash("sha256").update(buffer).digest("hex");
@@ -193,77 +195,165 @@ function uniqueSibling(base) {
   return candidate;
 }
 
+// Vorher-Stände heißen <Name>.before-restore-<Zeitstempel>. Die ohne
+// Zeitstempel aus früheren App-Versionen werden nie verändert oder gelöscht.
+const STAMP_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z$/;
+
+function beforeRestorePath(base, stamp) {
+  return `${base}${BEFORE_RESTORE_SUFFIX}-${stamp}`;
+}
+
+// Zeitstempel, unter dem noch kein Vorher-Stand liegt.
+function freeStamp(bases, now) {
+  for (let time = now.getTime(); ; time++) {
+    const stamp = new Date(time).toISOString().replace(/[:.]/g, "-");
+    if (!bases.some(base => fs.existsSync(beforeRestorePath(base, stamp)))) return stamp;
+  }
+}
+
+// Zeitstempel der vorhandenen Vorher-Stände zu base, älteste zuerst.
+function beforeRestoreStamps(base) {
+  const prefix = `${path.basename(base)}${BEFORE_RESTORE_SUFFIX}-`;
+  return fs.readdirSync(path.dirname(base))
+    .filter(name => name.startsWith(prefix))
+    .map(name => name.slice(prefix.length))
+    .filter(stamp => STAMP_PATTERN.test(stamp))
+    .sort();
+}
+
+// Behält je die letzten BEFORE_RESTORE_COUNT Vorher-Stände. Datenbankkopien,
+// zu denen noch ein Dokumentordner aufgehoben ist, bleiben zusätzlich liegen.
+function pruneBeforeRestore(dbPath, documentsDir) {
+  const prune = (base, keep) => {
+    for (const stamp of beforeRestoreStamps(base)) {
+      if (!keep.has(stamp)) fs.rmSync(beforeRestorePath(base, stamp), { recursive: true, force: true });
+    }
+  };
+  const newest = base => beforeRestoreStamps(base).slice(-BEFORE_RESTORE_COUNT);
+  const docStamps = newest(documentsDir);
+  prune(documentsDir, new Set(docStamps));
+  if (dbPath) prune(dbPath, new Set([...newest(dbPath), ...docStamps]));
+}
+
+// Höchste schon belegte Bewerbungs- und Dokument-ID im Dokumentordner.
+function idsOnDisk(root) {
+  let application = 0;
+  let document = 0;
+  const entries = dir => {
+    try { return fs.readdirSync(dir, { withFileTypes: true }); } catch { return []; }
+  };
+  for (const folder of entries(root)) {
+    if (!folder.isDirectory() || !/^\d+$/.test(folder.name)) continue;
+    application = Math.max(application, Number(folder.name));
+    for (const file of entries(path.join(root, folder.name))) {
+      document = Math.max(document, Number(/^(\d+)-/.exec(file.name)?.[1] || 0));
+    }
+  }
+  return { application, document };
+}
+
+// Beim Wiederherstellen einer reinen Datenbankdatei bleiben die Dokumente
+// liegen. Deshalb dürfen die ID-Zähler nicht zurückfallen, sonst landen neue
+// Einträge in Ordnern und Dateien neuerer Bewerbungen.
+function keepIdCounters(state, current, root) {
+  const meta = { ...state.meta };
+  for (const key of Object.keys(current.meta).filter(name => /^next\w+Id$/.test(name))) {
+    meta[key] = Math.max(Number(meta[key]) || 1, Number(current.meta[key]) || 1);
+  }
+  const used = idsOnDisk(root);
+  meta.nextApplicationId = Math.max(meta.nextApplicationId, used.application + 1);
+  meta.nextDocumentId = Math.max(meta.nextDocumentId, used.document + 1);
+  return { ...state, meta };
+}
+
+// Eine alte Datenbankdatei kann Bewerbungen wieder in den Papierkorb legen, die
+// inzwischen zurückgeholt wurden. Mit dem alten Löschdatum würde die
+// automatische Leerung bald ihre Dokumente löschen, also läuft die Frist neu.
+function keepTrashDates(state, current, now) {
+  const active = new Set(current.applications.map(row => row.id));
+  const deletedNow = new Map(current.trash.map(entry => [entry.application.id, entry.deleted_at]));
+  const trash = state.trash.map(entry => {
+    const id = entry.application.id;
+    const later = active.has(id) ? now.toISOString() : deletedNow.get(id);
+    return later > entry.deleted_at ? { ...entry, deleted_at: later } : entry;
+  });
+  return { ...state, trash };
+}
+
 // Spielt eine mit parseBackup geprüfte Sicherung ein.
-// Reihenfolge, damit bei einem Fehler nichts halb ersetzt ist:
+// Eine reine Datenbankdatei (z. B. eine .bak-Kopie) enthält keine Dokumente:
+// dann werden nur die Daten ersetzt, der Dokumentordner bleibt, wie er ist.
+// Bei einer vollständigen Sicherung ist die Reihenfolge so, dass bei einem
+// Fehler nichts halb ersetzt ist:
 //  1. Dokumente in einen neuen Ordner neben dem Dokumentordner schreiben
-//  2. aktuelle Datenbankdatei als *.before-restore kopieren
-//  3. bisherigen Dokumentordner zu documents.before-restore umbenennen,
-//     neuen Ordner an seine Stelle
+//  2. aktuelle Datenbankdatei als Vorher-Stand kopieren
+//  3. bisherigen Dokumentordner zum Vorher-Stand umbenennen, neuen Ordner an
+//     seine Stelle
 //  4. Daten ersetzen und speichern; schlägt das fehl, Ordner zurücktauschen
 function restoreBackup(db, documentsDir, parsedBackup) {
   if (!parsedBackup || !parsedBackup.state) throw new Error("Keine geprüfte Sicherung");
+  const databaseOnly = parsedBackup.summary?.kind === "database";
   const root = path.resolve(documentsDir);
   const parent = path.dirname(root);
   fs.mkdirSync(parent, { recursive: true });
-  const stamp = `${Date.now()}`;
-  const staging = uniqueSibling(`${root}.restore-${stamp}`);
-  fs.mkdirSync(staging);
+  const now = typeof db.now === "function" ? db.now() : new Date();
+  const stamp = freeStamp([root, ...(db.path ? [db.path] : [])], now);
+  let staging = null;
+  let previousDocs = null;
+  let previousDbCopy = null;
   let swapped = false;
-  const previousDocs = `${root}${BEFORE_RESTORE_SUFFIX}`;
-  let parkedOld = null;
   try {
-    for (const file of parsedBackup.files) {
-      const target = resolveDocumentPath(staging, file.application_id, file.stored_name);
-      fs.mkdirSync(path.dirname(target), { recursive: true });
-      fs.writeFileSync(target, file.buffer, { flag: "wx" });
+    if (!databaseOnly) {
+      staging = uniqueSibling(`${root}.restore-${stamp}`);
+      fs.mkdirSync(staging);
+      for (const file of parsedBackup.files) {
+        const target = resolveDocumentPath(staging, file.application_id, file.stored_name);
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(target, file.buffer, { flag: "wx" });
+      }
     }
 
-    let previousDbCopy = null;
     if (db.path && fs.existsSync(db.path)) {
-      previousDbCopy = `${db.path}${BEFORE_RESTORE_SUFFIX}`;
+      previousDbCopy = beforeRestorePath(db.path, stamp);
       fs.copyFileSync(db.path, previousDbCopy);
     }
 
-    // Nur die jeweils letzte Vorher-Kopie der Dokumente wird aufgehoben.
-    if (fs.existsSync(root)) {
-      parkedOld = uniqueSibling(`${root}.old-${stamp}`);
-      fs.renameSync(root, parkedOld);
-    }
-    fs.renameSync(staging, root);
-    swapped = true;
-
-    replaceState(db, parsedBackup.state);
-
-    // Ab hier ist die Wiederherstellung erfolgreich; Fehler beim Aufräumen
-    // lassen die alten Dokumente nur unter ihrem Zwischennamen liegen.
-    let previousDocsDir = parkedOld;
-    if (parkedOld) {
-      try {
-        fs.rmSync(previousDocs, { recursive: true, force: true });
-        fs.renameSync(parkedOld, previousDocs);
-        previousDocsDir = previousDocs;
-      } catch { /* bleibt unter parkedOld */ }
-    }
-    return {
-      counts: countsOf(db.state),
-      files: parsedBackup.files.length,
-      previousDatabase: previousDbCopy,
-      previousDocuments: previousDocsDir,
-    };
-  } catch (err) {
-    if (swapped) {
-      try {
-        fs.rmSync(root, { recursive: true, force: true });
-        if (parkedOld) fs.renameSync(parkedOld, root);
-      } catch { /* Ordner bleibt unter parkedOld erhalten */ }
-    } else {
-      try { fs.rmSync(staging, { recursive: true, force: true }); } catch { /* ignore */ }
-      if (parkedOld && !fs.existsSync(root)) {
-        try { fs.renameSync(parkedOld, root); } catch { /* ignore */ }
+    if (!databaseOnly) {
+      if (fs.existsSync(root)) {
+        const parked = beforeRestorePath(root, stamp);
+        fs.renameSync(root, parked);
+        previousDocs = parked;
       }
+      fs.renameSync(staging, root);
+      swapped = true;
+    }
+
+    const state = databaseOnly
+      ? keepTrashDates(keepIdCounters(parsedBackup.state, db.state, root), db.state, now)
+      : parsedBackup.state;
+    replaceState(db, state);
+  } catch (err) {
+    try {
+      if (swapped) fs.rmSync(root, { recursive: true, force: true });
+      else if (staging) fs.rmSync(staging, { recursive: true, force: true });
+      if (previousDocs && !fs.existsSync(root)) fs.renameSync(previousDocs, root);
+    } catch { /* der bisherige Ordner bleibt als Vorher-Stand erhalten */ }
+    // Die Datenbank ist unverändert, die Kopie davon also überflüssig.
+    if (previousDbCopy) {
+      try { fs.rmSync(previousDbCopy, { force: true }); } catch { /* ignore */ }
     }
     throw err;
   }
+
+  // Ab hier ist die Wiederherstellung erfolgreich.
+  try { pruneBeforeRestore(db.path, root); } catch { /* alte Stände bleiben liegen */ }
+  return {
+    counts: countsOf(db.state),
+    files: parsedBackup.files.length,
+    previousDatabase: previousDbCopy,
+    previousDocuments: previousDocs,
+    documentsKept: databaseOnly,
+  };
 }
 
 module.exports = {

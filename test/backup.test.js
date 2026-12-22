@@ -12,6 +12,8 @@ const {
   createApplication,
   createContact,
   createActivity,
+  deleteApplication,
+  restoreApplication,
   listApplications,
   getSettings,
   updateSettings,
@@ -19,7 +21,7 @@ const {
   SCHEMA_VERSION,
 } = require("../src/db");
 const { documentsRoot } = require("../src/documentStore");
-const { attachDocuments, documentFilePath } = require("../src/documentService");
+const { attachDocuments, documentFilePath, purgeTrash } = require("../src/documentService");
 const {
   BACKUP_FORMAT,
   createBackup,
@@ -154,6 +156,129 @@ test("parseBackup weist ungültige und manipulierte Dateien ab", t => {
     /Dateityp nicht erlaubt/
   );
   assert.throws(() => parseBackup(variant(b => { b.files.push(b.files[0]); })), /doppelt/);
+});
+
+test("Zweimal .bak wiederherstellen behält alle Dokumente", t => {
+  const env = setup(t);
+  const { doc } = fillSample(env);
+  const bak = path.join(env.userData, "apptracker.json.bak1");
+  fs.copyFileSync(env.dbPath, bak);
+
+  const first = restoreBackup(env.db, env.root, readBackupFile(bak));
+  restoreBackup(env.db, env.root, readBackupFile(bak));
+
+  assert.strictEqual(fs.readFileSync(documentFilePath(env.db, env.root, doc.id), "utf8"), "PDF-INHALT");
+  assert.strictEqual(first.previousDocuments, null, "Dokumentordner bleibt unberührt");
+  assert.deepStrictEqual(fs.readdirSync(env.userData).filter(n => n.startsWith("documents.")), []);
+});
+
+test("Datenbankdatei wiederherstellen setzt die ID-Zähler nicht zurück", t => {
+  const env = setup(t);
+  const { app, doc } = fillSample(env);
+  const bak = path.join(env.userData, "apptracker.json.bak1");
+  fs.copyFileSync(env.dbPath, bak);
+  const newer = createApplication(env.db, { company: "Neuer AG" });
+  const newerDoc = attachDocuments(env.db, env.root, { applicationId: newer.id, kind: "cv" }, [env.source("Neu.pdf", "NEU")]).added[0];
+
+  restoreBackup(env.db, env.root, readBackupFile(bak));
+  assert.deepStrictEqual(listApplications(env.db).map(a => a.id), [app.id]);
+
+  const next = createApplication(env.db, { company: "Danach GmbH" });
+  assert.ok(next.id > newer.id, "keine ID einer neueren Bewerbung");
+  const nextDoc = attachDocuments(env.db, env.root, { applicationId: next.id, kind: "cv" }, [env.source("Danach.pdf", "DANACH")]).added[0];
+  assert.ok(nextDoc.id > newerDoc.id && newerDoc.id > doc.id, "keine ID eines neueren Dokuments");
+});
+
+test("Datenbankdatei wiederherstellen: Zähler berücksichtigen auch vorhandene Ordner und Dateien", t => {
+  const env = setup(t);
+  fillSample(env);
+  const parsed = readBackupFile(env.dbPath);
+  fs.mkdirSync(path.join(env.root, "40"), { recursive: true });
+  fs.writeFileSync(path.join(env.root, "40", "70-waise.pdf"), "WAISE");
+
+  restoreBackup(env.db, env.root, parsed);
+  assert.strictEqual(env.db.state.meta.nextApplicationId, 41);
+  assert.strictEqual(env.db.state.meta.nextDocumentId, 71);
+});
+
+test("Alte .bak lässt den Papierkorb keine noch genutzten Dokumente löschen", t => {
+  const env = setup(t);
+  const { app, doc } = fillSample(env);
+  env.db.now = () => new Date("2026-01-01T10:00:00Z");
+  deleteApplication(env.db, app.id);
+  const bak = path.join(env.userData, "apptracker.json.bak1");
+  fs.copyFileSync(env.dbPath, bak);
+  restoreApplication(env.db, app.id);
+
+  env.db.now = () => new Date("2026-03-01T10:00:00Z");
+  restoreBackup(env.db, env.root, readBackupFile(bak));
+  assert.strictEqual(purgeTrash(env.db, env.root).removed, 0);
+  restoreApplication(env.db, app.id);
+  assert.strictEqual(fs.readFileSync(documentFilePath(env.db, env.root, doc.id), "utf8"), "PDF-INHALT");
+});
+
+test("Vorher-Stände bekommen Zeitstempel, die letzten drei bleiben erhalten", t => {
+  const source = setup(t, "quelle");
+  fillSample(source);
+  const full = parseBackup(serializeBackup(createBackup(source.db, source.root)));
+
+  const env = setup(t, "ziel");
+  createApplication(env.db, { company: "Start AG" });
+  fs.mkdirSync(path.join(env.root, "99"), { recursive: true });
+  fs.writeFileSync(path.join(env.root, "99", "1-start.pdf"), "START");
+  // Vorher-Stände früherer App-Versionen (ohne Zeitstempel) werden nie angefasst.
+  fs.mkdirSync(`${env.root}.before-restore`);
+  fs.writeFileSync(`${env.dbPath}.before-restore`, "alt");
+
+  let minute = 0;
+  env.db.now = () => new Date(Date.UTC(2026, 11, 1, 10, minute++));
+  const results = [];
+  for (let i = 0; i < 4; i++) results.push(restoreBackup(env.db, env.root, full));
+
+  assert.ok(!fs.existsSync(results[0].previousDatabase));
+  assert.ok(!fs.existsSync(results[0].previousDocuments));
+  for (const res of results.slice(1)) {
+    assert.ok(fs.existsSync(res.previousDatabase));
+    assert.ok(fs.existsSync(res.previousDocuments));
+  }
+  assert.ok(fs.existsSync(`${env.root}.before-restore`));
+  assert.strictEqual(fs.readFileSync(`${env.dbPath}.before-restore`, "utf8"), "alt");
+
+  // Reine Datenbank-Wiederherstellungen verdrängen keine Datenbankkopie, zu der
+  // noch ein Dokumentordner aufgehoben ist.
+  const bak = path.join(env.userData, "apptracker.json.bak1");
+  fs.copyFileSync(env.dbPath, bak);
+  const onlyDb = readBackupFile(bak);
+  for (let i = 0; i < 4; i++) restoreBackup(env.db, env.root, onlyDb);
+  for (const res of results.slice(1)) {
+    assert.ok(fs.existsSync(res.previousDatabase));
+    assert.ok(fs.existsSync(res.previousDocuments));
+  }
+  const copies = fs.readdirSync(env.userData).filter(n => n.startsWith("apptracker.json.before-restore-"));
+  assert.strictEqual(copies.length, 6, "drei gepaarte und die letzten drei Datenbankkopien");
+});
+
+test("Vorher-Stände aus derselben Millisekunde überschreiben sich nicht", t => {
+  const env = setup(t);
+  fillSample(env);
+  const parsed = readBackupFile(env.dbPath);
+  env.db.now = () => new Date(Date.UTC(2026, 11, 1));
+  const a = restoreBackup(env.db, env.root, parsed);
+  const b = restoreBackup(env.db, env.root, parsed);
+  assert.notStrictEqual(a.previousDatabase, b.previousDatabase);
+  assert.ok(fs.existsSync(a.previousDatabase) && fs.existsSync(b.previousDatabase));
+});
+
+test("Datenbankdatei: Speicherfehler lässt Daten und Dokumente unverändert", t => {
+  const env = setup(t);
+  const { doc } = fillSample(env);
+  const parsed = readBackupFile(env.dbPath);
+  createApplication(env.db, { company: "Bleibt AG" });
+  env.db.readOnly = true;
+  assert.throws(() => restoreBackup(env.db, env.root, parsed), /Speichern ist deaktiviert/);
+  assert.strictEqual(env.db.state.applications.length, 2);
+  assert.strictEqual(fs.readFileSync(documentFilePath(env.db, env.root, doc.id), "utf8"), "PDF-INHALT");
+  assert.deepStrictEqual(fs.readdirSync(env.userData).filter(n => n.includes("before-restore")), []);
 });
 
 test("restoreBackup lässt bei einem Speicherfehler alles beim Alten", t => {
