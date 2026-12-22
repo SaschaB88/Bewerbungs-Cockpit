@@ -45,27 +45,56 @@ function makeTempDir(t) {
 // Datei im Format von Schema 6: Kontakte hängen über application_id an genau
 // einer Bewerbung, Firmen gibt es nur als Namen.
 function writeSchema6File(file) {
-  fs.writeFileSync(file, JSON.stringify({
-    meta: { schemaVersion: 6, nextApplicationId: 5, nextContactId: 5, nextActivityId: 2, nextTagId: 1 },
-    settings: {},
-    applications: [
-      { id: 1, company: "Acme GmbH", role: "Dev", status: "applied", applied_at: "2026-09-01", created_at: "2026-09-01T10:00:00.000Z",
-        employer_street: "Altweg 1", employer_zip: "10115", employer_city: "Berlin" },
-      { id: 2, company: "  acme   gmbh ", role: "Lead", status: "applied", applied_at: "2026-11-01", created_at: "2026-11-01T10:00:00.000Z" },
-      { id: 3, company: "Beta AG", role: "QA", status: "planned", created_at: "2026-10-01T10:00:00.000Z",
-        employer_street: "Betastr. 5", employer_zip: "20095", employer_city: "Hamburg" },
-      { id: 4, company: "Acme GmbH", role: "Ops", status: "applied", applied_at: "2026-10-01", created_at: "2026-10-01T10:00:00.000Z",
-        employer_street: "Neuweg 9", employer_zip: "10117", employer_city: "Berlin" },
-    ],
-    contacts: [
-      { id: 1, application_id: 1, name: "Rita Recruiter", email: "rita@acme.example", created_at: "2026-09-02T10:00:00.000Z" },
-      { id: 2, application_id: 3, name: "Bernd Beta", phone: "+49 40 123", created_at: "2026-10-02T10:00:00.000Z" },
-      { id: 3, application_id: 99, name: "Verwaist", created_at: "2026-10-03T10:00:00.000Z" },
-    ],
-    activities: [{ id: 1, application_id: 1, type: "Telefonat", date: "2026-09-05T10:00:00.000Z", created_at: "2026-09-05T10:00:00.000Z" }],
-    tags: [],
-    applicationTags: [],
-  }));
+  fs.writeFileSync(
+    file,
+    JSON.stringify({
+      meta: { schemaVersion: 6, nextApplicationId: 5, nextContactId: 5, nextActivityId: 2, nextTagId: 1 },
+      settings: {},
+      applications: [
+        {
+          id: 1,
+          company: "Acme GmbH",
+          role: "Dev",
+          status: "applied",
+          applied_at: "2026-09-01",
+          created_at: "2026-09-01T10:00:00.000Z",
+          employer_street: "Altweg 1",
+          employer_zip: "10115",
+          employer_city: "Berlin",
+        },
+        { id: 2, company: "  acme   gmbh ", role: "Lead", status: "applied", applied_at: "2026-11-01", created_at: "2026-11-01T10:00:00.000Z" },
+        {
+          id: 3,
+          company: "Beta AG",
+          role: "QA",
+          status: "planned",
+          created_at: "2026-10-01T10:00:00.000Z",
+          employer_street: "Betastr. 5",
+          employer_zip: "20095",
+          employer_city: "Hamburg",
+        },
+        {
+          id: 4,
+          company: "Acme GmbH",
+          role: "Ops",
+          status: "applied",
+          applied_at: "2026-10-01",
+          created_at: "2026-10-01T10:00:00.000Z",
+          employer_street: "Neuweg 9",
+          employer_zip: "10117",
+          employer_city: "Berlin",
+        },
+      ],
+      contacts: [
+        { id: 1, application_id: 1, name: "Rita Recruiter", email: "rita@acme.example", created_at: "2026-09-02T10:00:00.000Z" },
+        { id: 2, application_id: 3, name: "Bernd Beta", phone: "+49 40 123", created_at: "2026-10-02T10:00:00.000Z" },
+        { id: 3, application_id: 99, name: "Verwaist", created_at: "2026-10-03T10:00:00.000Z" },
+      ],
+      activities: [{ id: 1, application_id: 1, type: "Telefonat", date: "2026-09-05T10:00:00.000Z", created_at: "2026-09-05T10:00:00.000Z" }],
+      tags: [],
+      applicationTags: [],
+    }),
+  );
 }
 
 test("Schema 7: Migration bildet Firmen und Verknüpfungen ohne Datenverlust", t => {
@@ -78,10 +107,13 @@ test("Schema 7: Migration bildet Firmen und Verknüpfungen ohne Datenverlust", t
 
   // Gleiche Namen (Groß-/Kleinschreibung, Leerraum) ergeben eine Firma.
   const companies = listCompanies(db);
-  assert.deepStrictEqual(companies.map(c => [c.name, c.application_count, c.contact_count]), [
-    ["Acme GmbH", 3, 1],
-    ["Beta AG", 1, 1],
-  ]);
+  assert.deepStrictEqual(
+    companies.map(c => [c.name, c.application_count, c.contact_count]),
+    [
+      ["Acme GmbH", 3, 1],
+      ["Beta AG", 1, 1],
+    ],
+  );
   // Name in der häufigsten Schreibweise, Anschrift aus der jüngsten Bewerbung mit Anschrift (id 4).
   const acme = companies[0];
   assert.deepStrictEqual([acme.street, acme.zip, acme.city], ["Neuweg 9", "10117", "Berlin"]);
@@ -122,22 +154,27 @@ test("Schema 7: Migration bildet Firmen und Verknüpfungen ohne Datenverlust", t
 
 test("Integrität: fehlende Firmen und kaputte Verknüpfungen werden beim Laden repariert", t => {
   const file = path.join(makeTempDir(t), "apptracker.json");
-  fs.writeFileSync(file, JSON.stringify({
-    meta: { schemaVersion: 7, nextApplicationId: 3, nextContactId: 2, nextActivityId: 1, nextTagId: 1, nextCompanyId: 2 },
-    companies: [{ id: 1, name: "Acme" }],
-    applications: [
-      { id: 1, company: "Alter Name", company_id: 1, status: "applied", created_at: "2026-11-01T10:00:00.000Z" },
-      { id: 2, company: "Ohne Firma", company_id: 77, status: "applied", created_at: "2026-11-02T10:00:00.000Z" },
-    ],
-    contacts: [{ id: 1, name: "Max", company_id: 55, created_at: "2026-11-01T10:00:00.000Z" }],
-    contactApplications: [
-      { contact_id: 1, application_id: 1 },
-      { contact_id: 1, application_id: 1 },
-      { contact_id: 1, application_id: 9 },
-      { contact_id: 8, application_id: 2 },
-    ],
-    activities: [], tags: [], applicationTags: [],
-  }));
+  fs.writeFileSync(
+    file,
+    JSON.stringify({
+      meta: { schemaVersion: 7, nextApplicationId: 3, nextContactId: 2, nextActivityId: 1, nextTagId: 1, nextCompanyId: 2 },
+      companies: [{ id: 1, name: "Acme" }],
+      applications: [
+        { id: 1, company: "Alter Name", company_id: 1, status: "applied", created_at: "2026-11-01T10:00:00.000Z" },
+        { id: 2, company: "Ohne Firma", company_id: 77, status: "applied", created_at: "2026-11-02T10:00:00.000Z" },
+      ],
+      contacts: [{ id: 1, name: "Max", company_id: 55, created_at: "2026-11-01T10:00:00.000Z" }],
+      contactApplications: [
+        { contact_id: 1, application_id: 1 },
+        { contact_id: 1, application_id: 1 },
+        { contact_id: 1, application_id: 9 },
+        { contact_id: 8, application_id: 2 },
+      ],
+      activities: [],
+      tags: [],
+      applicationTags: [],
+    }),
+  );
   const db = openDatabase({ path: file });
   const apps = listApplications(db);
   assert.strictEqual(apps.find(a => a.id === 1).company, "Acme");
@@ -169,7 +206,13 @@ test("Bewerbungen verwenden vorhandene Firmen über den Namen oder company_id", 
   const moved = listApplications(db).find(x => x.id === a.id);
   assert.strictEqual(moved.company, "Beta AG");
   assert.notStrictEqual(moved.company_id, companyId);
-  assert.deepStrictEqual(listCompanies(db).map(x => [x.name, x.application_count]), [["Acme GmbH", 2], ["Beta AG", 1]]);
+  assert.deepStrictEqual(
+    listCompanies(db).map(x => [x.name, x.application_count]),
+    [
+      ["Acme GmbH", 2],
+      ["Beta AG", 1],
+    ],
+  );
   assert.throws(() => updateApplication(db, a.id, { company: "  " }), /cannot be empty/);
 });
 
@@ -261,9 +304,18 @@ test("getApplicationFull liefert Firma, weitere Bewerbungen und Kontakte der Fir
 
   const full = getApplicationFull(db, current.id);
   assert.strictEqual(full.company.name, "Acme");
-  assert.deepStrictEqual(full.contacts.map(c => c.id), [max.id]);
-  assert.deepStrictEqual(full.company_contacts.map(c => c.id), [rita.id]);
-  assert.deepStrictEqual(full.other_applications.map(a => a.role), ["CTO", "Dev"]);
+  assert.deepStrictEqual(
+    full.contacts.map(c => c.id),
+    [max.id],
+  );
+  assert.deepStrictEqual(
+    full.company_contacts.map(c => c.id),
+    [rita.id],
+  );
+  assert.deepStrictEqual(
+    full.other_applications.map(a => a.role),
+    ["CTO", "Dev"],
+  );
   assert.strictEqual(full.other_applications[1].result, "rejected");
   assert.strictEqual(full.activities.length, 1);
   assert.ok(!full.other_applications.some(a => a.id === current.id));

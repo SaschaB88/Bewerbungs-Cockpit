@@ -18,7 +18,10 @@ function setup(settings, extra = {}) {
 }
 
 describe('Design aus den Einstellungen', () => {
-  beforeEach(() => { window.localStorage.clear(); delete document.documentElement.dataset.theme })
+  beforeEach(() => {
+    window.localStorage.clear()
+    delete document.documentElement.dataset.theme
+  })
 
   it('übernimmt das gespeicherte Design der Datenbank', async () => {
     window.localStorage.setItem(THEME_STORAGE_KEY, 'dark')
@@ -42,7 +45,15 @@ describe('Design aus den Einstellungen', () => {
 
   it('Menüwahl speichert das Design in den Einstellungen', async () => {
     let listener = null
-    const api = setup({ theme: null }, { onMenuAction: vi.fn((cb) => { listener = cb; return () => {} }) })
+    const api = setup(
+      { theme: null },
+      {
+        onMenuAction: vi.fn(cb => {
+          listener = cb
+          return () => {}
+        }),
+      },
+    )
     await waitFor(() => expect(listener).toBeTruthy())
     listener('theme:dark')
     await waitFor(() => expect(api.updateSettings).toHaveBeenCalledWith({ theme: 'dark' }))

@@ -31,79 +31,122 @@ export default function CompaniesPage() {
         <div className="actions">
           <button
             className="btn btn-primary"
-            onClick={() => { setEditItem(null); setShowForm(true) }}
-          >Firma hinzufügen</button>
+            onClick={() => {
+              setEditItem(null)
+              setShowForm(true)
+            }}
+          >
+            Firma hinzufügen
+          </button>
         </div>
       </header>
       {showForm && (
         <Modal label="Neue Firma" onClose={() => setShowForm(false)}>
           <CompanyForm
             onCancel={() => setShowForm(false)}
-            onSaved={() => { setShowForm(false); flash('Firma gespeichert') }}
+            onSaved={() => {
+              setShowForm(false)
+              flash('Firma gespeichert')
+            }}
           />
         </Modal>
       )}
       {loading && <p>Lädt…</p>}
       {error && <p style={{ color: 'crimson' }}>{error}</p>}
-      {!loading && !error && (
-        companies.length === 0 ? (
-          <EmptyState title="Noch keine Firmen" text="Firmen entstehen automatisch, wenn du eine Bewerbung einträgst. Du kannst sie auch direkt anlegen, z. B. mit Anschrift für den Nachweis.">
-            <button type="button" className="btn btn-primary" onClick={() => { setEditItem(null); setShowForm(true) }}>Firma hinzufügen</button>
+      {!loading &&
+        !error &&
+        (companies.length === 0 ? (
+          <EmptyState
+            title="Noch keine Firmen"
+            text="Firmen entstehen automatisch, wenn du eine Bewerbung einträgst. Du kannst sie auch direkt anlegen, z. B. mit Anschrift für den Nachweis."
+          >
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                setEditItem(null)
+                setShowForm(true)
+              }}
+            >
+              Firma hinzufügen
+            </button>
           </EmptyState>
         ) : (
           <div className="panel">
             <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Firma</th>
-                  <th>Anschrift</th>
-                  <th>Website</th>
-                  <th>Bewerbungen</th>
-                  <th>Kontakte</th>
-                  <th>Aktionen</th>
-                </tr>
-              </thead>
-              <tbody>
-                {companies.map(c => {
-                  const address = formatAddress(c)
-                  return (
-                    <tr key={c.id}>
-                      <td>{c.name}</td>
-                      <td>{address.length ? address.map((line, i) => <div key={i}>{line}</div>) : '–'}</td>
-                      <td>{c.website ? <ExternalLink value={c.website} label="Website" /> : '–'}</td>
-                      <td>
-                        {c.application_count}
-                        {c.last_applied_at ? <span className="panel-subtitle"> · zuletzt {formatDay(c.last_applied_at)} ({formatRelative(c.last_applied_at)})</span> : null}
-                      </td>
-                      <td>{c.contact_count}</td>
-                      <td>
-                        <div className="actions">
-                          <button className="icon-btn" aria-label="Bearbeiten" title="Bearbeiten" onClick={() => { setShowForm(false); setEditItem(c) }}><Icon name="edit" /></button>
-                          <button
-                            className="icon-btn icon-btn-danger"
-                            aria-label="Löschen"
-                            disabled={c.application_count > 0}
-                            title={c.application_count > 0 ? 'Firmen mit Bewerbungen können nicht gelöscht werden' : 'Löschen'}
-                            onClick={() => { setDeleteError(null); setConfirmItem(c) }}
-                          ><Icon name="trash" /></button>
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Firma</th>
+                    <th>Anschrift</th>
+                    <th>Website</th>
+                    <th>Bewerbungen</th>
+                    <th>Kontakte</th>
+                    <th>Aktionen</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {companies.map(c => {
+                    const address = formatAddress(c)
+                    return (
+                      <tr key={c.id}>
+                        <td>{c.name}</td>
+                        <td>{address.length ? address.map((line, i) => <div key={i}>{line}</div>) : '–'}</td>
+                        <td>{c.website ? <ExternalLink value={c.website} label="Website" /> : '–'}</td>
+                        <td>
+                          {c.application_count}
+                          {c.last_applied_at ? (
+                            <span className="panel-subtitle">
+                              {' '}
+                              · zuletzt {formatDay(c.last_applied_at)} ({formatRelative(c.last_applied_at)})
+                            </span>
+                          ) : null}
+                        </td>
+                        <td>{c.contact_count}</td>
+                        <td>
+                          <div className="actions">
+                            <button
+                              className="icon-btn"
+                              aria-label="Bearbeiten"
+                              title="Bearbeiten"
+                              onClick={() => {
+                                setShowForm(false)
+                                setEditItem(c)
+                              }}
+                            >
+                              <Icon name="edit" />
+                            </button>
+                            <button
+                              className="icon-btn icon-btn-danger"
+                              aria-label="Löschen"
+                              disabled={c.application_count > 0}
+                              title={c.application_count > 0 ? 'Firmen mit Bewerbungen können nicht gelöscht werden' : 'Löschen'}
+                              onClick={() => {
+                                setDeleteError(null)
+                                setConfirmItem(c)
+                              }}
+                            >
+                              <Icon name="trash" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
             </div>
           </div>
-        )
-      )}
+        ))}
       {editItem && (
         <Modal label="Firma bearbeiten" onClose={() => setEditItem(null)}>
           <CompanyForm
             item={editItem}
             onCancel={() => setEditItem(null)}
-            onSaved={() => { setEditItem(null); flash('Firma aktualisiert') }}
+            onSaved={() => {
+              setEditItem(null)
+              flash('Firma aktualisiert')
+            }}
           />
         </Modal>
       )}
@@ -118,7 +161,9 @@ export default function CompaniesPage() {
           </p>
           {deleteError && <p className="form-error">{deleteError}</p>}
           <div className="modal-actions">
-            <button className="btn btn-ghost" onClick={() => setConfirmItem(null)}>Abbrechen</button>
+            <button className="btn btn-ghost" onClick={() => setConfirmItem(null)}>
+              Abbrechen
+            </button>
             <button
               className="btn btn-danger"
               onClick={async () => {
@@ -132,7 +177,9 @@ export default function CompaniesPage() {
                   setDeleteError(userMessage(e))
                 }
               }}
-            >Löschen</button>
+            >
+              Löschen
+            </button>
           </div>
         </Modal>
       )}

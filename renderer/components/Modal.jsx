@@ -29,7 +29,9 @@ export default function Modal({ label, onClose, children, wide = false, role = '
   const [dirty, setDirty] = useState(initiallyDirty)
   const [askDiscard, setAskDiscard] = useState(false)
   const keepRef = React.useRef(null)
-  useEffect(() => { if (askDiscard) keepRef.current?.focus() }, [askDiscard])
+  useEffect(() => {
+    if (askDiscard) keepRef.current?.focus()
+  }, [askDiscard])
   useEffect(() => {
     if (ref.current && !ref.current.contains(document.activeElement)) focusFirst(ref.current)
     return () => restoreFocus(returnTo)
@@ -38,7 +40,7 @@ export default function Modal({ label, onClose, children, wide = false, role = '
     setAskDiscard(false)
     if (ref.current) focusFirst(ref.current)
   }
-  const onKeyDown = (e) => {
+  const onKeyDown = e => {
     if (e.key === 'Escape') {
       e.preventDefault()
       e.stopPropagation()
@@ -52,7 +54,12 @@ export default function Modal({ label, onClose, children, wide = false, role = '
   // Per Portal an document.body: sonst liegt der Dialog im Stapelkontext von
   // .content (z-index 1) und verschwindet hinter der Seitenleiste.
   return createPortal(
-    <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget && role === 'alertdialog') onClose() }}>
+    <div
+      className="modal-backdrop"
+      onMouseDown={e => {
+        if (e.target === e.currentTarget && role === 'alertdialog') onClose()
+      }}
+    >
       <div
         ref={ref}
         className={`modal${wide ? ' modal-wide' : ''}`}
@@ -61,7 +68,9 @@ export default function Modal({ label, onClose, children, wide = false, role = '
         aria-label={label}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        onInput={() => { if (role !== 'alertdialog') setDirty(true) }}
+        onInput={() => {
+          if (role !== 'alertdialog') setDirty(true)
+        }}
       >
         {children}
         {askDiscard && (
@@ -69,13 +78,17 @@ export default function Modal({ label, onClose, children, wide = false, role = '
             <strong>Änderungen verwerfen?</strong>
             <span className="muted"> Ihre Eingaben wurden noch nicht gespeichert.</span>
             <div className="modal-actions">
-              <button type="button" className="btn btn-ghost" ref={keepRef} onClick={keepEditing}>Weiter bearbeiten</button>
-              <button type="button" className="btn btn-danger" onClick={() => onCloseRef.current()}>Verwerfen</button>
+              <button type="button" className="btn btn-ghost" ref={keepRef} onClick={keepEditing}>
+                Weiter bearbeiten
+              </button>
+              <button type="button" className="btn btn-danger" onClick={() => onCloseRef.current()}>
+                Verwerfen
+              </button>
             </div>
           </div>
         )}
       </div>
     </div>,
-    document.body
+    document.body,
   )
 }

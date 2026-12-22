@@ -7,7 +7,7 @@
 // ES-Modul ohne DOM-Abhängigkeit, damit es auch die Node-Tests laden können.
 
 const DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/
-const pad = (n) => String(n).padStart(2, '0')
+const pad = n => String(n).padStart(2, '0')
 
 // Date aus "JJJJ-MM-TT" (lokal) oder einem ISO-Zeitstempel; sonst null.
 export function parseDateValue(value) {

@@ -19,7 +19,7 @@ describe('Einstellungen: Start und Schließen (F10)', () => {
     const toast = vi.fn()
     const api = mockApi({
       getDeviceSettings: vi.fn(async () => info()),
-      updateDeviceSettings: vi.fn(async (patch) => info(patch)),
+      updateDeviceSettings: vi.fn(async patch => info(patch)),
     })
     const { user } = renderForm(<DeviceSettingsSection toast={toast} />)
     await user.click(await screen.findByLabelText(/Mit Windows starten/))
@@ -46,7 +46,9 @@ describe('Einstellungen: Start und Schließen (F10)', () => {
   it('zeigt einen Fehler und lässt den Schalter unverändert', async () => {
     mockApi({
       getDeviceSettings: vi.fn(async () => info()),
-      updateDeviceSettings: vi.fn(async () => { throw new Error('Autostart nicht möglich') }),
+      updateDeviceSettings: vi.fn(async () => {
+        throw new Error('Autostart nicht möglich')
+      }),
     })
     const { user } = renderForm(<DeviceSettingsSection />)
     await user.click(await screen.findByLabelText(/Mit Windows starten/))

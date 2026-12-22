@@ -143,8 +143,7 @@ function collectReminders(applications, activities = [], now = new Date(), optio
 
     // Hinweis nur, wenn kein eigenes Nachfass-Datum gesetzt ist; sonst
     // erinnert follow_up_at zum gewählten Tag.
-    if (app.status === "applied" && !app.follow_up_at
-        && suggestsNoResponse(app, byApp.get(app.id) || [], now, followUpDays)) {
+    if (app.status === "applied" && !app.follow_up_at && suggestsNoResponse(app, byApp.get(app.id) || [], now, followUpDays)) {
       items.push({
         key: `follow_up_hint:${app.id}`,
         kind: "follow_up_hint",
@@ -288,7 +287,10 @@ function foldIcsLine(line) {
 }
 
 function icsUtc(date) {
-  return date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  return date
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}/, "");
 }
 
 // Kalenderdatei für einen Termin (Aktivität mit Datum).
@@ -305,11 +307,11 @@ function buildIcs(activity, application, now = new Date(), durationMinutes = DEF
     app.url ? `Anzeige: ${app.url}` : "",
     activity.participants ? `Teilnehmer: ${activity.participants}` : "",
     activity.notes || "",
-  ].filter(Boolean).join("\n");
-  // Ort: Ort/Link der Aktivität, sonst Anschrift des Arbeitgebers, sonst der Arbeitsort.
-  const address = [app.employer_street, [app.employer_zip, app.employer_city].filter(Boolean).join(" ")]
+  ]
     .filter(Boolean)
-    .join(", ");
+    .join("\n");
+  // Ort: Ort/Link der Aktivität, sonst Anschrift des Arbeitgebers, sonst der Arbeitsort.
+  const address = [app.employer_street, [app.employer_zip, app.employer_city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
   const location = activity.location || address || app.location || "";
   const lines = [
     "BEGIN:VCALENDAR",
@@ -326,25 +328,18 @@ function buildIcs(activity, application, now = new Date(), durationMinutes = DEF
   ];
   if (description) lines.push(`DESCRIPTION:${escapeIcsText(description)}`);
   if (location) lines.push(`LOCATION:${escapeIcsText(location)}`);
-  lines.push(
-    "BEGIN:VALARM",
-    "ACTION:DISPLAY",
-    `DESCRIPTION:${escapeIcsText(summary)}`,
-    "TRIGGER:-PT1H",
-    "END:VALARM",
-    "END:VEVENT",
-    "END:VCALENDAR",
-  );
+  lines.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${escapeIcsText(summary)}`, "TRIGGER:-PT1H", "END:VALARM", "END:VEVENT", "END:VCALENDAR");
   return lines.map(foldIcsLine).join("\r\n") + "\r\n";
 }
 
 // Dateiname ohne Zeichen, die Windows nicht erlaubt.
 function icsFileName(activity, application) {
   const day = activity && activity.date ? localDayString(new Date(activity.date)) : "termin";
-  const company = String((application && application.company) || "Termin")
-    .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "")
-    .replace(/\s+/g, "_")
-    .slice(0, 60) || "Termin";
+  const company =
+    String((application && application.company) || "Termin")
+      .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "")
+      .replace(/\s+/g, "_")
+      .slice(0, 60) || "Termin";
   return `Termin_${company}_${day}.ics`;
 }
 

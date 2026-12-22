@@ -11,9 +11,7 @@ const sources = {
     { key: 'linkedin', label: 'LinkedIn', sent: 3, response: 2, interview: 1, responseRate: 67, interviewRate: 33 },
     { key: '', label: 'Keine Angabe', sent: 2, response: 0, interview: 0, responseRate: 0, interviewRate: 0 },
   ],
-  byChannel: [
-    { key: 'E-Mail', label: 'E-Mail', sent: 5, response: 2, interview: 1, responseRate: 40, interviewRate: 20 },
-  ],
+  byChannel: [{ key: 'E-Mail', label: 'E-Mail', sent: 5, response: 2, interview: 1, responseRate: 40, interviewRate: 20 }],
   weekly: [
     { key: '2026-11-09', label: 'ab 09.11.', count: 1 },
     { key: '2026-11-16', label: 'ab 16.11.', count: 4 },

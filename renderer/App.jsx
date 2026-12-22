@@ -45,20 +45,26 @@ function AppShell() {
     dispatchToast({ type: 'add', toast })
     setTimeout(() => dispatchToast({ type: 'remove', id: toast.id }), toast.duration)
   }, [])
-  const dismissToast = React.useCallback((id) => dispatchToast({ type: 'remove', id }), [])
+  const dismissToast = React.useCallback(id => dispatchToast({ type: 'remove', id }), [])
   const [page, setPage] = useState('dashboard') // 'dashboard' | 'applications' | 'companies' | 'contacts' | 'actions' (Aktivitäten) | 'proof' | 'trash' (Papierkorb) | 'data' (Datensicherung) | 'settings'
   // Bewerbung, deren Detailseite gerade offen ist (Review Punkt 12).
   const [detailId, setDetailId] = useState(null)
   const closeDetail = React.useCallback(() => setDetailId(null), [])
-  const detailContext = React.useMemo(() => ({
-    openDetail: (id) => {
-      const n = Number(id)
-      if (Number.isInteger(n) && n > 0) setDetailId(n)
-    },
-  }), [])
+  const detailContext = React.useMemo(
+    () => ({
+      openDetail: id => {
+        const n = Number(id)
+        if (Number.isInteger(n) && n > 0) setDetailId(n)
+      },
+    }),
+    [],
+  )
   // Vorbelegung beim Duplizieren (F7); null bei normaler Neuanlage.
   const [newAppInitial, setNewAppInitial] = useState(null)
-  const openNewApplication = React.useCallback(() => { setNewAppInitial(null); setNewAppOpen(true) }, [])
+  const openNewApplication = React.useCallback(() => {
+    setNewAppInitial(null)
+    setNewAppOpen(true)
+  }, [])
   const duplicateApplication = React.useCallback((app, tagNames = null) => {
     if (!app) return
     setNewAppInitial(duplicateApplicationFormValues(app, tagNames))
@@ -68,7 +74,7 @@ function AppShell() {
 
   // Strg+N und Strg+F gelten überall, solange kein Dialog offen ist.
   useEffect(() => {
-    const onKey = (e) => {
+    const onKey = e => {
       const action = shortcutFor(e)
       if (!action) return
       if (document.querySelector('.modal-backdrop')) return
@@ -89,9 +95,11 @@ function AppShell() {
   // Aktionen aus dem Anwendungsmenü des Main-Prozesses (B2-4). Strg+N und
   // Strg+F laufen weiter über die Tastatur-Behandlung oben.
   const [, setThemePref] = useThemePreference()
-  useEffect(() => { syncThemeWithSettings() }, [])
   useEffect(() => {
-    const off = window.api?.onMenuAction?.((action) => {
+    syncThemeWithSettings()
+  }, [])
+  useEffect(() => {
+    const off = window.api?.onMenuAction?.(action => {
       if (typeof action !== 'string') return
       if (action.startsWith('theme:')) {
         const value = action.slice('theme:'.length)
@@ -114,67 +122,55 @@ function AppShell() {
         setPage('settings')
       }
     })
-    return () => { if (typeof off === 'function') off() }
+    return () => {
+      if (typeof off === 'function') off()
+    }
   }, [setThemePref])
 
   return (
     <ToastContext.Provider value={showToast}>
-    <NewApplicationContext.Provider value={openNewApplication}>
-    <DuplicateApplicationContext.Provider value={duplicateApplication}>
-    <DetailContext.Provider value={detailContext}>
-    <div className="app">
-      <div className="layout">
-        <Sidebar page={page} onNavigate={setPage} />
-        <main className="content" tabIndex={-1}>
-          {page === 'dashboard' && (
-            <DashboardPage onOpenProof={() => setPage('proof')} />
-          )}
-          {page === 'applications' && (
-            <ApplicationsPage searchRequest={searchRequest} />
-          )}
-          {page === 'companies' && (
-            <CompaniesPage />
-          )}
-          {page === 'contacts' && (
-            <ContactsPage />
-          )}
-          {page === 'actions' && (
-            <ActivitiesPage />
-          )}
-          {page === 'proof' && (
-            <ProofPage onOpenSettings={() => setPage('settings')} />
-          )}
-          {page === 'trash' && (
-            <TrashPage toast={showToast} />
-          )}
-          {page === 'data' && (
-            <DataPage toast={showToast} onOpenSettings={() => setPage('settings')} />
-          )}
-          {page === 'settings' && (
-            <SettingsPage toast={showToast} />
-          )}
-        </main>
-      </div>
-      {detailId !== null && (
-        <ApplicationDetailPanel key={detailId} applicationId={detailId} onClose={closeDetail} />
-      )}
-      {newAppOpen && (
-        <NewApplicationModal
-          initialValues={newAppInitial}
-          onClose={() => setNewAppOpen(false)}
-          onCreated={() => {
-            setNewAppOpen(false)
-            showToast('Bewerbung erstellt')
-          }}
-        />
-      )}
-      <FirstRunSetup toast={showToast} onOpenSettings={() => { setDetailId(null); setPage('settings') }} />
-      <UpdateNotice toast={showToast} />
-      <ToastRegion toasts={toasts} onDismiss={dismissToast} />
-    </div>
-    </DetailContext.Provider>
-    </DuplicateApplicationContext.Provider>
-    </NewApplicationContext.Provider>
+      <NewApplicationContext.Provider value={openNewApplication}>
+        <DuplicateApplicationContext.Provider value={duplicateApplication}>
+          <DetailContext.Provider value={detailContext}>
+            <div className="app">
+              <div className="layout">
+                <Sidebar page={page} onNavigate={setPage} />
+                <main className="content" tabIndex={-1}>
+                  {page === 'dashboard' && <DashboardPage onOpenProof={() => setPage('proof')} />}
+                  {page === 'applications' && <ApplicationsPage searchRequest={searchRequest} />}
+                  {page === 'companies' && <CompaniesPage />}
+                  {page === 'contacts' && <ContactsPage />}
+                  {page === 'actions' && <ActivitiesPage />}
+                  {page === 'proof' && <ProofPage onOpenSettings={() => setPage('settings')} />}
+                  {page === 'trash' && <TrashPage toast={showToast} />}
+                  {page === 'data' && <DataPage toast={showToast} onOpenSettings={() => setPage('settings')} />}
+                  {page === 'settings' && <SettingsPage toast={showToast} />}
+                </main>
+              </div>
+              {detailId !== null && <ApplicationDetailPanel key={detailId} applicationId={detailId} onClose={closeDetail} />}
+              {newAppOpen && (
+                <NewApplicationModal
+                  initialValues={newAppInitial}
+                  onClose={() => setNewAppOpen(false)}
+                  onCreated={() => {
+                    setNewAppOpen(false)
+                    showToast('Bewerbung erstellt')
+                  }}
+                />
+              )}
+              <FirstRunSetup
+                toast={showToast}
+                onOpenSettings={() => {
+                  setDetailId(null)
+                  setPage('settings')
+                }}
+              />
+              <UpdateNotice toast={showToast} />
+              <ToastRegion toasts={toasts} onDismiss={dismissToast} />
+            </div>
+          </DetailContext.Provider>
+        </DuplicateApplicationContext.Provider>
+      </NewApplicationContext.Provider>
     </ToastContext.Provider>
   )
 }

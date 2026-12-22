@@ -6,7 +6,7 @@ import { parseTagInput, formatTagInput } from '../../src/applicationFilter.mjs'
 export default function TagField({ value, onChange, options = [], id }) {
   const current = parseTagInput(value).map(t => t.toLowerCase())
   const suggestions = options.filter(t => !current.includes(t.name.toLowerCase())).slice(0, 12)
-  const add = (name) => {
+  const add = name => {
     const list = parseTagInput(value)
     list.push(name)
     onChange({ target: { name: 'tags', type: 'text', value: formatTagInput(list) } })
@@ -18,7 +18,9 @@ export default function TagField({ value, onChange, options = [], id }) {
       {suggestions.length > 0 && (
         <div className="tag-list">
           {suggestions.map(t => (
-            <button key={t.id} type="button" className="tag tag-suggestion" onClick={() => add(t.name)} title="Tag hinzufügen">+ {t.name}</button>
+            <button key={t.id} type="button" className="tag tag-suggestion" onClick={() => add(t.name)} title="Tag hinzufügen">
+              + {t.name}
+            </button>
           ))}
         </div>
       )}

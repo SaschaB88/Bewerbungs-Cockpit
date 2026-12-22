@@ -7,14 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 
 const { openDatabase, createApplication, updateApplication, listApplications } = require("../src/db");
-const {
-  weekPeriod,
-  daysToResponse,
-  computeDashboardStats,
-  avgDaysText,
-  weekTrendText,
-  dashboardStatsView,
-} = require("../src/dashboardStats");
+const { weekPeriod, daysToResponse, computeDashboardStats, avgDaysText, weekTrendText, dashboardStatsView } = require("../src/dashboardStats");
 
 // Mittwoch, 18.11.2026
 const NOW = new Date(2026, 10, 18, 9, 30);
@@ -57,9 +50,14 @@ test("Tage bis Antwort zählen ab Bewerbungsdatum bis zum ersten echten Wechsel"
 
   // Ohne Bewerbungsdatum oder ohne Antwort: null
   assert.strictEqual(daysToResponse(app(3, "applied", { applied_at: "2026-11-02" })), null);
-  assert.strictEqual(daysToResponse(app(4, "interview", {
-    status_history: [{ from: "applied", to: "interview", at: at("2026-11-10") }],
-  })), null);
+  assert.strictEqual(
+    daysToResponse(
+      app(4, "interview", {
+        status_history: [{ from: "applied", to: "interview", at: at("2026-11-10") }],
+      }),
+    ),
+    null,
+  );
 });
 
 test("Kennzahlen aus gemischten Bewerbungen", () => {
@@ -100,11 +98,14 @@ test("Kennzahlen aus gemischten Bewerbungen", () => {
   assert.strictEqual(s.sent, 5);
   assert.strictEqual(s.planned, 1);
   assert.strictEqual(s.open, 2);
-  assert.deepStrictEqual(s.openByStatus.map(x => [x.status, x.count]), [
-    ["planned", 1],
-    ["applied", 1],
-    ["acknowledged", 1],
-  ]);
+  assert.deepStrictEqual(
+    s.openByStatus.map(x => [x.status, x.count]),
+    [
+      ["planned", 1],
+      ["applied", 1],
+      ["acknowledged", 1],
+    ],
+  );
   assert.strictEqual(s.openByStatus[2].label, "Eingangsbestätigung");
   assert.strictEqual(s.thisWeek, 2);
   assert.strictEqual(s.lastWeek, 2);
@@ -114,19 +115,25 @@ test("Kennzahlen aus gemischten Bewerbungen", () => {
   // Antwortzeiten: 0 (Nr. 3), 4 (Nr. 4), 2 (Nr. 5) → 2
   assert.strictEqual(s.avgDaysToResponse, 2);
   assert.strictEqual(s.responseSamples, 3);
-  assert.deepStrictEqual(s.funnel.map(f => [f.key, f.count, f.percent]), [
-    ["sent", 5, 100],
-    ["response", 3, 60],
-    ["interview", 2, 40],
-    ["offer", 1, 20],
-    ["hired", 1, 20],
-  ]);
+  assert.deepStrictEqual(
+    s.funnel.map(f => [f.key, f.count, f.percent]),
+    [
+      ["sent", 5, 100],
+      ["response", 3, 60],
+      ["interview", 2, 40],
+      ["offer", 1, 20],
+      ["hired", 1, 20],
+    ],
+  );
 });
 
 test("Ergebnis Zusage zählt als Antwort, Angebot und Einstellung", () => {
   const s = computeDashboardStats([app(1, "applied", { applied_at: "2026-11-02", result: "offer_accepted" })], NOW);
   assert.strictEqual(s.open, 0);
-  assert.deepStrictEqual(s.funnel.map(f => f.count), [1, 1, 0, 1, 1]);
+  assert.deepStrictEqual(
+    s.funnel.map(f => f.count),
+    [1, 1, 0, 1, 1],
+  );
 });
 
 test("ohne Bewerbungen gibt es keine Quoten", () => {
@@ -156,7 +163,7 @@ test("Anzeigetexte", () => {
   assert.strictEqual(v.texts.responseRate, "0 %");
 });
 
-test("Kennzahlen aus der Datenbank: Statuswechsel landen in Quote und Antwortzeit", (t) => {
+test("Kennzahlen aus der Datenbank: Statuswechsel landen in Quote und Antwortzeit", t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "apptracker-dash-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const db = openDatabase({ path: path.join(dir, "db.json") });
@@ -177,7 +184,7 @@ test("Kennzahlen aus der Datenbank: Statuswechsel landen in Quote und Antwortzei
   assert.strictEqual(s.open, 2);
 });
 
-test("Zurückgezogen nach Eingestellt: zählt nicht mehr als eingestellt, Angebot bleibt", (t) => {
+test("Zurückgezogen nach Eingestellt: zählt nicht mehr als eingestellt, Angebot bleibt", t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "apptracker-dash-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const dbPath = path.join(dir, "db.json");
@@ -186,20 +193,26 @@ test("Zurückgezogen nach Eingestellt: zählt nicht mehr als eingestellt, Angebo
   for (const status of ["interview", "offer", "hired"]) updateApplication(db, id, { status });
 
   const before = computeDashboardStats(listApplications(db), NOW);
-  assert.deepStrictEqual(before.funnel.map(f => f.count), [1, 1, 1, 1, 1]);
+  assert.deepStrictEqual(
+    before.funnel.map(f => f.count),
+    [1, 1, 1, 1, 1],
+  );
 
   updateApplication(db, id, { status: "withdrawn" });
   const reopened = openDatabase({ path: dbPath });
   const [saved] = listApplications(reopened);
   assert.strictEqual(saved.status, "withdrawn");
   const after = computeDashboardStats([saved], NOW);
-  assert.deepStrictEqual(after.funnel.map(f => [f.key, f.count]), [
-    ["sent", 1],
-    ["response", 1],
-    ["interview", 1],
-    ["offer", 1],
-    ["hired", 0],
-  ]);
+  assert.deepStrictEqual(
+    after.funnel.map(f => [f.key, f.count]),
+    [
+      ["sent", 1],
+      ["response", 1],
+      ["interview", 1],
+      ["offer", 1],
+      ["hired", 0],
+    ],
+  );
   assert.strictEqual(after.open, 0);
 
   // Zurück auf Eingestellt zählt wieder

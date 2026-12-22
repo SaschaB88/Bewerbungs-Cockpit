@@ -11,10 +11,7 @@
 // damit die Node-Tests sie prüfen können.
 
 // Listen und Kennzahlen, die der Store verwaltet.
-export const RESOURCES = [
-  'applications', 'tags', 'companies', 'contacts', 'activities',
-  'stats', 'goal', 'reminders', 'proofs', 'proofStatus',
-]
+export const RESOURCES = ['applications', 'tags', 'companies', 'contacts', 'activities', 'stats', 'goal', 'reminders', 'proofs', 'proofStatus']
 
 // Welche Daten eine Änderung betrifft. 'detail' steht für die offene
 // Detailseite einer Bewerbung.
@@ -111,6 +108,6 @@ export function needsLoad(resource) {
 
 // Kalendertag in lokaler Zeit ("2026-12-04") zum Erkennen des Tageswechsels.
 export function dayKey(date = new Date()) {
-  const p = (n) => String(n).padStart(2, '0')
+  const p = n => String(n).padStart(2, '0')
   return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`
 }

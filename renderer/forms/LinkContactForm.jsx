@@ -6,7 +6,7 @@ import { useDataActions, useResource } from '../DataStore.jsx'
 // Kontakte derselben Firma stehen oben.
 export default function LinkContactForm({ application, linkedIds, onLinked, onCancel }) {
   const contactsResource = useResource('contacts')
-  const contacts = contactsResource.loading ? null : (contactsResource.data || [])
+  const contacts = contactsResource.loading ? null : contactsResource.data || []
   const { changed } = useDataActions()
   const [selected, setSelected] = useState('')
   const [actionError, setError] = useState(null)
@@ -17,7 +17,7 @@ export default function LinkContactForm({ application, linkedIds, onLinked, onCa
   const candidates = (contacts || []).filter(c => !linkedIds.includes(c.id))
   const sameCompany = candidates.filter(c => c.company_id && c.company_id === application.company_id)
   const others = candidates.filter(c => !(c.company_id && c.company_id === application.company_id))
-  const optionLabel = (c) => `${c.name}${c.company_name ? ` (${c.company_name})` : ''}`
+  const optionLabel = c => `${c.name}${c.company_name ? ` (${c.company_name})` : ''}`
 
   async function onSubmit(e) {
     e.preventDefault()
@@ -55,12 +55,20 @@ export default function LinkContactForm({ application, linkedIds, onLinked, onCa
               <option value="">Bitte auswählen</option>
               {sameCompany.length > 0 && (
                 <optgroup label={`Bei ${application.company}`}>
-                  {sameCompany.map(c => <option key={c.id} value={c.id}>{optionLabel(c)}</option>)}
+                  {sameCompany.map(c => (
+                    <option key={c.id} value={c.id}>
+                      {optionLabel(c)}
+                    </option>
+                  ))}
                 </optgroup>
               )}
               {others.length > 0 && (
                 <optgroup label="Weitere Kontakte">
-                  {others.map(c => <option key={c.id} value={c.id}>{optionLabel(c)}</option>)}
+                  {others.map(c => (
+                    <option key={c.id} value={c.id}>
+                      {optionLabel(c)}
+                    </option>
+                  ))}
                 </optgroup>
               )}
             </select>
@@ -69,7 +77,9 @@ export default function LinkContactForm({ application, linkedIds, onLinked, onCa
       )}
       <div className="form-actions">
         {error && <div className="form-error">{error}</div>}
-        <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={submitting}>Abbrechen</button>
+        <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={submitting}>
+          Abbrechen
+        </button>
         <button className="btn btn-primary" type="submit" disabled={submitting || candidates.length === 0}>
           {submitting ? 'Verknüpft…' : 'Verknüpfen'}
         </button>

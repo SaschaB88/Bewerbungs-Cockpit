@@ -18,7 +18,7 @@ export function isRequiredApplicationField(name) {
 
 // Liefert die erste Fehlermeldung oder null, wenn das Formular gültig ist.
 export function validateApplicationForm(form, statusOptions = []) {
-  const value = (name) => (typeof form?.[name] === 'string' ? form[name].trim() : '')
+  const value = name => (typeof form?.[name] === 'string' ? form[name].trim() : '')
   if (!value('company')) return 'Unternehmen ist erforderlich'
   if (!statusOptions.some(o => o.value === form?.status)) return 'Ungültiger Status ausgewählt'
   if (value('url') && !safeHttpUrl(value('url'))) return 'Bitte eine gültige URL angeben (http/https)'

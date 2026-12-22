@@ -20,10 +20,17 @@ export default function DeviceSettingsSection({ toast = () => {} }) {
 
   useEffect(() => {
     let alive = true
-    window.api?.getDeviceSettings?.()
-      .then(res => { if (alive && res) setInfo(res) })
-      .catch(err => { if (alive) setError(userMessage(err)) })
-    return () => { alive = false }
+    window.api
+      ?.getDeviceSettings?.()
+      .then(res => {
+        if (alive && res) setInfo(res)
+      })
+      .catch(err => {
+        if (alive) setError(userMessage(err))
+      })
+    return () => {
+      alive = false
+    }
   }, [])
 
   async function change(patch, okMessage, input) {
@@ -42,22 +49,30 @@ export default function DeviceSettingsSection({ toast = () => {} }) {
   }
 
   if (!info) {
-    return error ? <section className="panel" style={{ marginBottom: 16 }}><p className="form-error" role="alert">{error}</p></section> : null
+    return error ? (
+      <section className="panel" style={{ marginBottom: 16 }}>
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      </section>
+    ) : null
   }
 
   return (
     <section className="panel" aria-labelledby="device-settings-title" style={{ marginBottom: 16 }}>
       <div className="panel-header">
-        <h2 id="device-settings-title" className="panel-title">Start und Schließen</h2>
-        <p className="panel-subtitle">
-          Gilt nur für diesen Rechner und wird nicht in Sicherungen gespeichert. Standardmäßig ist beides aus.
-        </p>
+        <h2 id="device-settings-title" className="panel-title">
+          Start und Schließen
+        </h2>
+        <p className="panel-subtitle">Gilt nur für diesen Rechner und wird nicht in Sicherungen gespeichert. Standardmäßig ist beides aus.</p>
       </div>
       <div className="form-grid">
         <div className="form-row full checkbox">
           <label htmlFor="device-autostart">
             <input
-              id="device-autostart" type="checkbox" checked={info.autostart}
+              id="device-autostart"
+              type="checkbox"
+              checked={info.autostart}
               disabled={busy || !info.autostartSupported}
               onChange={e => change({ autostart: e.target.checked }, e.target.checked ? 'Autostart eingeschaltet' : 'Autostart ausgeschaltet', e.target)}
             />
@@ -72,18 +87,31 @@ export default function DeviceSettingsSection({ toast = () => {} }) {
         <div className="form-row full checkbox">
           <label htmlFor="device-close-to-tray">
             <input
-              id="device-close-to-tray" type="checkbox" checked={info.closeToTray} disabled={busy}
-              onChange={e => change({ closeToTray: e.target.checked }, e.target.checked ? 'Schließen minimiert jetzt in den Tray' : 'Schließen beendet jetzt die App', e.target)}
+              id="device-close-to-tray"
+              type="checkbox"
+              checked={info.closeToTray}
+              disabled={busy}
+              onChange={e =>
+                change(
+                  { closeToTray: e.target.checked },
+                  e.target.checked ? 'Schließen minimiert jetzt in den Tray' : 'Schließen beendet jetzt die App',
+                  e.target,
+                )
+              }
             />
             Schließen minimiert in den Tray (App läuft weiter)
           </label>
           <p className="muted" style={{ margin: '4px 0 0' }}>
-            Ausgeschaltet beendet das Schließen des Fensters die App komplett. Eingeschaltet bleibt sie im Tray und erinnert weiter an Termine.
-            Beenden: Rechtsklick auf das Tray-Symbol → Beenden, oder Strg+Q.
+            Ausgeschaltet beendet das Schließen des Fensters die App komplett. Eingeschaltet bleibt sie im Tray und erinnert weiter an Termine. Beenden:
+            Rechtsklick auf das Tray-Symbol → Beenden, oder Strg+Q.
           </p>
         </div>
       </div>
-      {error && <p className="form-error" role="alert">{error}</p>}
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
     </section>
   )
 }

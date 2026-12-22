@@ -12,12 +12,30 @@ function today() {
 }
 
 const original = {
-  id: 7, company: 'Muster GmbH', role: 'Entwickler', status: 'rejected', applied_at: '2026-01-05',
-  url: 'https://example.com/job', notes: 'Gespräch war gut', channel: 'email', source: 'LinkedIn',
-  employer_street: 'Hauptstr. 1', employer_zip: '12345', employer_city: 'Berlin',
-  location: 'Berlin', work_mode: 'hybrid', employment_type: 'full_time', salary_range: '60-70k',
-  reference_number: 'K-42', placement_proposal: true, vv_number: '99', result: 'rejected',
-  closed_at: '2026-02-01', deadline: '2026-01-31', follow_up_at: '2026-01-20', archived: true,
+  id: 7,
+  company: 'Muster GmbH',
+  role: 'Entwickler',
+  status: 'rejected',
+  applied_at: '2026-01-05',
+  url: 'https://example.com/job',
+  notes: 'Gespräch war gut',
+  channel: 'email',
+  source: 'LinkedIn',
+  employer_street: 'Hauptstr. 1',
+  employer_zip: '12345',
+  employer_city: 'Berlin',
+  location: 'Berlin',
+  work_mode: 'hybrid',
+  employment_type: 'full_time',
+  salary_range: '60-70k',
+  reference_number: 'K-42',
+  placement_proposal: true,
+  vv_number: '99',
+  result: 'rejected',
+  closed_at: '2026-02-01',
+  deadline: '2026-01-31',
+  follow_up_at: '2026-01-20',
+  archived: true,
   tags: ['remote', 'Wunschfirma'],
 }
 
@@ -27,18 +45,36 @@ describe('Bewerbung duplizieren (F7)', () => {
   it('übernimmt Firma, Anschrift, Fundstelle und Tags; Datum heute, Status Geplant', () => {
     const v = duplicateApplicationFormValues(original)
     expect(v).toMatchObject({
-      company: 'Muster GmbH', role: 'Entwickler', channel: 'email', source: 'LinkedIn',
-      employer_street: 'Hauptstr. 1', employer_zip: '12345', employer_city: 'Berlin',
-      location: 'Berlin', work_mode: 'hybrid', employment_type: 'full_time', salary_range: '60-70k',
-      tags: 'remote, Wunschfirma', status: 'planned', applied_at: today(),
+      company: 'Muster GmbH',
+      role: 'Entwickler',
+      channel: 'email',
+      source: 'LinkedIn',
+      employer_street: 'Hauptstr. 1',
+      employer_zip: '12345',
+      employer_city: 'Berlin',
+      location: 'Berlin',
+      work_mode: 'hybrid',
+      employment_type: 'full_time',
+      salary_range: '60-70k',
+      tags: 'remote, Wunschfirma',
+      status: 'planned',
+      applied_at: today(),
     })
   })
 
   it('übernimmt URL, Notizen, Kennziffer, Ergebnis, Fristen und Archiv-Flag nicht', () => {
     const v = duplicateApplicationFormValues(original)
     expect(v).toMatchObject({
-      url: '', notes: '', reference_number: '', result: '', closed_at: '', deadline: '',
-      follow_up_at: '', vv_number: '', placement_proposal: false, archived: false,
+      url: '',
+      notes: '',
+      reference_number: '',
+      result: '',
+      closed_at: '',
+      deadline: '',
+      follow_up_at: '',
+      vv_number: '',
+      placement_proposal: false,
+      archived: false,
     })
   })
 

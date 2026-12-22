@@ -16,22 +16,26 @@ export default function DocumentsSection({ application, documents, onChanged, on
   const [confirmId, setConfirmId] = useState(null)
   const [adText, setAdText] = useState(application.job_ad_text || '')
   const [adOpen, setAdOpen] = useState(!!application.job_ad_text)
-  const kindLabel = (value) => (kinds.find(o => o.value === value) || {}).label || value
+  const kindLabel = value => (kinds.find(o => o.value === value) || {}).label || value
 
   useEffect(() => {
     setAdText(application.job_ad_text || '')
   }, [application.id, application.job_ad_text])
 
-  const fail = (err) => onError(userMessage(err))
+  const fail = err => onError(userMessage(err))
   const { changed } = useDataActions()
   // Dokumente und Anzeigentext betreffen nur die Detailseite.
-  const done = (message) => {
+  const done = message => {
     changed('document')
     onChanged(message)
   }
 
   async function run(action) {
-    try { await action() } catch (err) { fail(err) }
+    try {
+      await action()
+    } catch (err) {
+      fail(err)
+    }
   }
 
   async function attach() {
@@ -81,14 +85,26 @@ export default function DocumentsSection({ application, documents, onChanged, on
       <div className="document-attach">
         <label htmlFor="doc-kind">Art:</label>
         <select id="doc-kind" value={kind} onChange={e => setKind(e.target.value)}>
-          {kinds.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+          {kinds.map(o => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
         </select>
-        <button type="button" className="btn" onClick={attach} disabled={busy}>{busy ? 'Kopiere…' : 'Datei anhängen…'}</button>
+        <button type="button" className="btn" onClick={attach} disabled={busy}>
+          {busy ? 'Kopiere…' : 'Datei anhängen…'}
+        </button>
       </div>
-      <p className="panel-subtitle">PDF, Word, OpenDocument, Text, Bilder oder gespeicherte Webseiten, je Datei höchstens 25 MB. Die App legt eine Kopie in ihrem Datenordner ab.</p>
+      <p className="panel-subtitle">
+        PDF, Word, OpenDocument, Text, Bilder oder gespeicherte Webseiten, je Datei höchstens 25 MB. Die App legt eine Kopie in ihrem Datenordner ab.
+      </p>
       {problems.length > 0 && (
         <ul className="form-error document-problems">
-          {problems.map((p, i) => <li key={i}>{p.name}: {p.message}</li>)}
+          {problems.map((p, i) => (
+            <li key={i}>
+              {p.name}: {p.message}
+            </li>
+          ))}
         </ul>
       )}
       {documents.length === 0 ? (
@@ -103,21 +119,42 @@ export default function DocumentsSection({ application, documents, onChanged, on
                   {doc.missing && <span className="badge badge-warning">Datei fehlt</span>}
                 </div>
                 <select aria-label={`Art von ${doc.original_name}`} value={doc.kind} onChange={e => changeKind(doc, e.target.value)}>
-                  {kinds.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  {kinds.map(o => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
                 </select>
               </div>
-              <div className="panel-subtitle">{kindLabel(doc.kind)} · {formatFileSize(doc.size)} · hinzugefügt {formatTimelineDate(doc.created_at)}</div>
+              <div className="panel-subtitle">
+                {kindLabel(doc.kind)} · {formatFileSize(doc.size)} · hinzugefügt {formatTimelineDate(doc.created_at)}
+              </div>
               <div className="detail-document-actions">
-                <button type="button" className="btn btn-small" disabled={doc.missing} onClick={() => run(() => window.api.openDocument(doc.id))}>Öffnen</button>
-                <button type="button" className="btn btn-ghost btn-small" disabled={doc.missing} onClick={() => run(() => window.api.showDocumentInFolder(doc.id))}>Im Ordner zeigen</button>
+                <button type="button" className="btn btn-small" disabled={doc.missing} onClick={() => run(() => window.api.openDocument(doc.id))}>
+                  Öffnen
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-small"
+                  disabled={doc.missing}
+                  onClick={() => run(() => window.api.showDocumentInFolder(doc.id))}
+                >
+                  Im Ordner zeigen
+                </button>
                 {confirmId === doc.id ? (
                   <>
                     <span className="panel-subtitle">Datei endgültig löschen?</span>
-                    <button type="button" className="btn btn-danger btn-small" onClick={() => remove(doc)}>Ja, löschen</button>
-                    <button type="button" className="btn btn-ghost btn-small" onClick={() => setConfirmId(null)}>Abbrechen</button>
+                    <button type="button" className="btn btn-danger btn-small" onClick={() => remove(doc)}>
+                      Ja, löschen
+                    </button>
+                    <button type="button" className="btn btn-ghost btn-small" onClick={() => setConfirmId(null)}>
+                      Abbrechen
+                    </button>
                   </>
                 ) : (
-                  <button type="button" className="btn btn-ghost btn-small" onClick={() => setConfirmId(doc.id)} aria-label={`${doc.original_name} entfernen`}>Entfernen</button>
+                  <button type="button" className="btn btn-ghost btn-small" onClick={() => setConfirmId(doc.id)} aria-label={`${doc.original_name} entfernen`}>
+                    Entfernen
+                  </button>
                 )}
               </div>
             </li>
@@ -141,8 +178,14 @@ export default function DocumentsSection({ application, documents, onChanged, on
             placeholder="Text der Stellenanzeige hier hineinkopieren, falls die Anzeige offline geht."
           />
           <div className="detail-document-actions">
-            <button type="submit" className="btn btn-primary btn-small" disabled={!adChanged}>Anzeigentext speichern</button>
-            {adChanged && <button type="button" className="btn btn-ghost btn-small" onClick={() => setAdText(application.job_ad_text || '')}>Verwerfen</button>}
+            <button type="submit" className="btn btn-primary btn-small" disabled={!adChanged}>
+              Anzeigentext speichern
+            </button>
+            {adChanged && (
+              <button type="button" className="btn btn-ghost btn-small" onClick={() => setAdText(application.job_ad_text || '')}>
+                Verwerfen
+              </button>
+            )}
           </div>
         </form>
       )}

@@ -11,12 +11,7 @@
 // "Spalte: Wert" in den Notizen. Auch der eigene CSV-Nachweis der App lässt
 // sich so wieder einlesen.
 
-const {
-  CHANNEL_OPTIONS,
-  WORK_MODE_OPTIONS,
-  EMPLOYMENT_TYPE_OPTIONS,
-  RESULT_OPTIONS,
-} = require("./applicationFields");
+const { CHANNEL_OPTIONS, WORK_MODE_OPTIONS, EMPLOYMENT_TYPE_OPTIONS, RESULT_OPTIONS } = require("./applicationFields");
 const { toStatusKey, STATUS_OPTIONS } = require("./statusWorkflow");
 const { isValidHttpUrl } = require("./httpUrl.mjs");
 const { createApplication, runInTransaction, openDatabase, exportState } = require("./db");
@@ -68,7 +63,10 @@ function parseCsv(text, delimiter = detectDelimiter(text)) {
     const ch = text[i];
     if (quoted) {
       if (ch === '"') {
-        if (text[i + 1] === '"') { field += '"'; i++; } else quoted = false;
+        if (text[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else quoted = false;
       } else {
         if (ch === "\n") line++;
         field += ch;
@@ -104,7 +102,10 @@ function parseCsv(text, delimiter = detectDelimiter(text)) {
 function normalizeHeader(value) {
   return String(value || "")
     .toLowerCase()
-    .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
+    .replace(/ä/g, "ae")
+    .replace(/ö/g, "oe")
+    .replace(/ü/g, "ue")
+    .replace(/ß/g, "ss")
     .replace(/[^a-z0-9]/g, "");
 }
 
@@ -223,29 +224,61 @@ function matchOption(options, value, extra = {}) {
 }
 
 const CHANNEL_ALIASES = {
-  online: "online_portal", onlineportal: "online_portal", portal: "online_portal", onlinebewerbung: "online_portal",
-  bewerbungsportal: "online_portal", webformular: "online_portal", formular: "online_portal", internet: "online_portal",
-  mail: "email", email: "email", emailbewerbung: "email",
-  schriftlich: "post", brief: "post", postalisch: "post",
-  persoenlich: "in_person", vorort: "in_person",
-  telefon: "phone", telefonisch: "phone", anruf: "phone",
+  online: "online_portal",
+  onlineportal: "online_portal",
+  portal: "online_portal",
+  onlinebewerbung: "online_portal",
+  bewerbungsportal: "online_portal",
+  webformular: "online_portal",
+  formular: "online_portal",
+  internet: "online_portal",
+  mail: "email",
+  email: "email",
+  emailbewerbung: "email",
+  schriftlich: "post",
+  brief: "post",
+  postalisch: "post",
+  persoenlich: "in_person",
+  vorort: "in_person",
+  telefon: "phone",
+  telefonisch: "phone",
+  anruf: "phone",
 };
 
 const STATUS_ALIASES = {
-  offen: "applied", versendet: "applied", gesendet: "applied", abgeschickt: "applied", beworben: "applied", laeuft: "applied",
-  geplant: "planned", entwurf: "planned",
-  eingangsbestaetigung: "acknowledged", bestaetigt: "acknowledged",
-  einladung: "interview", gespraech: "interview", vorstellungsgespraech: "interview", interview: "interview",
-  angebot: "offer", zusage: "hired", eingestellt: "hired",
-  absage: "rejected", abgelehnt: "rejected", absageerhalten: "rejected",
+  offen: "applied",
+  versendet: "applied",
+  gesendet: "applied",
+  abgeschickt: "applied",
+  beworben: "applied",
+  laeuft: "applied",
+  geplant: "planned",
+  entwurf: "planned",
+  eingangsbestaetigung: "acknowledged",
+  bestaetigt: "acknowledged",
+  einladung: "interview",
+  gespraech: "interview",
+  vorstellungsgespraech: "interview",
+  interview: "interview",
+  angebot: "offer",
+  zusage: "hired",
+  eingestellt: "hired",
+  absage: "rejected",
+  abgelehnt: "rejected",
+  absageerhalten: "rejected",
   zurueckgezogen: "withdrawn",
-  keinerueckmeldung: "no_response", keineantwort: "no_response",
-  zurueckgestellt: "on_hold", pausiert: "on_hold",
+  keinerueckmeldung: "no_response",
+  keineantwort: "no_response",
+  zurueckgestellt: "on_hold",
+  pausiert: "on_hold",
 };
 
 const RESULT_ALIASES = {
-  zusage: "offer_accepted", einstellung: "offer_accepted", zusageeinstellung: "offer_accepted",
-  absage: "rejected", abgelehnt: "rejected",
+  zusage: "offer_accepted",
+  einstellung: "offer_accepted",
+  zusageeinstellung: "offer_accepted",
+  absage: "rejected",
+  abgelehnt: "rejected",
 };
 
 const WORK_MODE_ALIASES = { vorort: "onsite", praesenz: "onsite", homeoffice: "remote", mobil: "remote" };
@@ -294,7 +327,10 @@ function rowToInput(cells, columns) {
   const notes = [];
   // Ein führendes Hochkomma vor = + - @ stammt aus dem Formelschutz beim
   // CSV-Export (auch dem eigenen) und gehört nicht zum Wert.
-  const cell = idx => String(cells[idx] ?? "").trim().replace(/^'(?=[=+\-@])/, "");
+  const cell = idx =>
+    String(cells[idx] ?? "")
+      .trim()
+      .replace(/^'(?=[=+\-@])/, "");
 
   for (const col of columns) {
     const value = cell(col.index);
@@ -319,7 +355,10 @@ function rowToInput(cells, columns) {
         notes.push(value);
         break;
       case "tags":
-        input.tags = value.split(/[,;|]/).map(s => s.trim()).filter(Boolean);
+        input.tags = value
+          .split(/[,;|]/)
+          .map(s => s.trim())
+          .filter(Boolean);
         break;
       case "applied_at":
       case "deadline":
@@ -454,13 +493,15 @@ function buildImportPreview(text, db = null) {
 function importApplications(db, preview) {
   const rows = (preview && Array.isArray(preview.rows) ? preview.rows : []).filter(r => !r.errors.length && !r.duplicate);
   if (!rows.length) return { imported: 0, ids: [] };
-  const ids = runInTransaction(db, () => rows.map(row => {
-    try {
-      return createApplication(db, row.input).id;
-    } catch (err) {
-      throw new Error(`Zeile ${row.line}: ${err && err.message ? err.message : err}`);
-    }
-  }));
+  const ids = runInTransaction(db, () =>
+    rows.map(row => {
+      try {
+        return createApplication(db, row.input).id;
+      } catch (err) {
+        throw new Error(`Zeile ${row.line}: ${err && err.message ? err.message : err}`);
+      }
+    }),
+  );
   return { imported: ids.length, ids };
 }
 

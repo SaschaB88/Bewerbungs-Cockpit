@@ -19,13 +19,7 @@ const {
   getApplicationFull,
   getActivityTypeOptions,
 } = require("../src/db");
-const {
-  ACTIVITY_TYPE_KEYS,
-  toActivityTypeKey,
-  migrateLegacyActivityType,
-  activityTypeLabel,
-  countActivitiesByType,
-} = require("../src/activityTypes");
+const { ACTIVITY_TYPE_KEYS, toActivityTypeKey, migrateLegacyActivityType, activityTypeLabel, countActivitiesByType } = require("../src/activityTypes");
 const { collectReminders, buildIcs } = require("../src/reminders");
 
 function makeDb() {
@@ -39,15 +33,10 @@ function makeTempDir(t) {
 }
 
 test("Auswahlliste enthält die Typen aus dem Review in fester Reihenfolge", () => {
-  assert.deepStrictEqual(getActivityTypeOptions().map(o => o.label), [
-    "Telefoninterview",
-    "Vorstellungsgespräch",
-    "Assessment",
-    "Nachfassen",
-    "Eingangsbestätigung",
-    "Absage erhalten",
-    "Sonstiges",
-  ]);
+  assert.deepStrictEqual(
+    getActivityTypeOptions().map(o => o.label),
+    ["Telefoninterview", "Vorstellungsgespräch", "Assessment", "Nachfassen", "Eingangsbestätigung", "Absage erhalten", "Sonstiges"],
+  );
   // Kopie: Änderungen am Ergebnis wirken nicht auf die Liste zurück.
   getActivityTypeOptions()[0].label = "x";
   assert.strictEqual(getActivityTypeOptions()[0].label, "Telefoninterview");
@@ -82,7 +71,10 @@ test("activityTypeLabel zeigt bei Sonstiges die eigene Bezeichnung", () => {
 test("countActivitiesByType zählt je Typ in Listenreihenfolge", () => {
   const counts = countActivitiesByType([{ type: "interview" }, { type: "interview" }, { type: "other" }, null]);
   assert.strictEqual(counts.length, ACTIVITY_TYPE_KEYS.length);
-  assert.deepStrictEqual(counts.find(c => c.value === "interview"), { value: "interview", label: "Vorstellungsgespräch", count: 2 });
+  assert.deepStrictEqual(
+    counts.find(c => c.value === "interview"),
+    { value: "interview", label: "Vorstellungsgespräch", count: 2 },
+  );
   assert.strictEqual(counts.find(c => c.value === "other").count, 1);
   assert.strictEqual(counts.find(c => c.value === "assessment").count, 0);
 });
@@ -152,26 +144,29 @@ test("updateActivity ändert Typ und neue Felder einzeln", () => {
 
 // Datei im Format von Schema 8: Aktivitätstyp als Freitext.
 function writeSchema8File(file) {
-  fs.writeFileSync(file, JSON.stringify({
-    meta: { schemaVersion: 8, nextApplicationId: 2, nextContactId: 1, nextActivityId: 6, nextTagId: 1, nextCompanyId: 2, nextDocumentId: 1 },
-    settings: {},
-    companies: [{ id: 1, name: "Acme GmbH", created_at: "2026-09-01T10:00:00.000Z" }],
-    applications: [
-      { id: 1, company: "Acme GmbH", company_id: 1, role: "Dev", status: "interview", applied_at: "2026-09-01", created_at: "2026-09-01T10:00:00.000Z" },
-    ],
-    contacts: [],
-    contactApplications: [],
-    activities: [
-      { id: 1, application_id: 1, type: "Phone Screen", date: "2026-09-05T10:00:00.000Z", notes: "Intro", created_at: "2026-09-05T10:00:00.000Z" },
-      { id: 2, application_id: 1, type: "Vorstellungsgespräch", date: "2026-09-10T10:00:00.000Z", created_at: "2026-09-06T10:00:00.000Z" },
-      { id: 3, application_id: 1, type: "Probearbeit", date: null, notes: "einen Tag", created_at: "2026-09-12T10:00:00.000Z" },
-      { id: 4, application_id: 1, type: "nachfassen", date: null, created_at: "2026-09-13T10:00:00.000Z" },
-      { id: 5, application_id: 1, type: "", date: null, created_at: "2026-09-14T10:00:00.000Z" },
-    ],
-    tags: [],
-    applicationTags: [],
-    documents: [],
-  }));
+  fs.writeFileSync(
+    file,
+    JSON.stringify({
+      meta: { schemaVersion: 8, nextApplicationId: 2, nextContactId: 1, nextActivityId: 6, nextTagId: 1, nextCompanyId: 2, nextDocumentId: 1 },
+      settings: {},
+      companies: [{ id: 1, name: "Acme GmbH", created_at: "2026-09-01T10:00:00.000Z" }],
+      applications: [
+        { id: 1, company: "Acme GmbH", company_id: 1, role: "Dev", status: "interview", applied_at: "2026-09-01", created_at: "2026-09-01T10:00:00.000Z" },
+      ],
+      contacts: [],
+      contactApplications: [],
+      activities: [
+        { id: 1, application_id: 1, type: "Phone Screen", date: "2026-09-05T10:00:00.000Z", notes: "Intro", created_at: "2026-09-05T10:00:00.000Z" },
+        { id: 2, application_id: 1, type: "Vorstellungsgespräch", date: "2026-09-10T10:00:00.000Z", created_at: "2026-09-06T10:00:00.000Z" },
+        { id: 3, application_id: 1, type: "Probearbeit", date: null, notes: "einen Tag", created_at: "2026-09-12T10:00:00.000Z" },
+        { id: 4, application_id: 1, type: "nachfassen", date: null, created_at: "2026-09-13T10:00:00.000Z" },
+        { id: 5, application_id: 1, type: "", date: null, created_at: "2026-09-14T10:00:00.000Z" },
+      ],
+      tags: [],
+      applicationTags: [],
+      documents: [],
+    }),
+  );
 }
 
 test("Schema 9: Migration übersetzt Freitext-Typen ohne Datenverlust", t => {

@@ -21,7 +21,9 @@ export default function StatusQuickSelect({ app, options, disabled = false }) {
   const [draft, setDraft] = useState(null)
   const shown = draft ? draft.status : pending || app.status
 
-  useEffect(() => { setPending(null) }, [app.status])
+  useEffect(() => {
+    setPending(null)
+  }, [app.status])
 
   function choose(next) {
     if (!next || next === (pending || app.status)) return
@@ -61,7 +63,11 @@ export default function StatusQuickSelect({ app, options, disabled = false }) {
         disabled={saving || disabled}
         onChange={e => choose(e.target.value)}
       >
-        {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+        {options.map(o => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
       </select>
       {!draft && app.no_response_suggested && (
         <button
@@ -70,7 +76,9 @@ export default function StatusQuickSelect({ app, options, disabled = false }) {
           disabled={saving}
           title="Seit mehreren Wochen keine Antwort und keine Aktivität"
           onClick={() => choose('no_response')}
-        >Keine Rückmeldung?</button>
+        >
+          Keine Rückmeldung?
+        </button>
       )}
       {draft && (
         <form className="status-date-form" onSubmit={applyChange}>
@@ -86,8 +94,12 @@ export default function StatusQuickSelect({ app, options, disabled = false }) {
             />
           </div>
           <span className="status-date-actions">
-            <button type="submit" className="btn btn-primary btn-small">Übernehmen</button>
-            <button type="button" className="btn btn-ghost btn-small" onClick={() => setDraft(null)}>Abbrechen</button>
+            <button type="submit" className="btn btn-primary btn-small">
+              Übernehmen
+            </button>
+            <button type="button" className="btn btn-ghost btn-small" onClick={() => setDraft(null)}>
+              Abbrechen
+            </button>
           </span>
         </form>
       )}

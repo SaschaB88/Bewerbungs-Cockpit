@@ -10,10 +10,17 @@ export default function ToastRegion({ toasts, onDismiss }) {
             <button
               type="button"
               className="toast-action"
-              onClick={() => { onDismiss(t.id); t.action.onClick() }}
-            >{t.action.label}</button>
+              onClick={() => {
+                onDismiss(t.id)
+                t.action.onClick()
+              }}
+            >
+              {t.action.label}
+            </button>
           )}
-          <button type="button" className="toast-close" onClick={() => onDismiss(t.id)} aria-label="Meldung schließen">×</button>
+          <button type="button" className="toast-close" onClick={() => onDismiss(t.id)} aria-label="Meldung schließen">
+            ×
+          </button>
         </div>
       ))}
     </div>

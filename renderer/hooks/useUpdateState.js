@@ -10,13 +10,23 @@ export default function useUpdateState() {
   useEffect(() => {
     let alive = true
     const refresh = () => {
-      window.api?.getUpdateState?.()
-        .then(s => { if (alive && s) setState(s) })
+      window.api
+        ?.getUpdateState?.()
+        .then(s => {
+          if (alive && s) setState(s)
+        })
         .catch(() => {})
     }
     refresh()
-    const offState = window.api?.onUpdateState?.(s => { if (alive && s) setState(s) })
-    const offShown = window.api?.onWindowShown?.(() => { if (alive) { setShown(n => n + 1); refresh() } })
+    const offState = window.api?.onUpdateState?.(s => {
+      if (alive && s) setState(s)
+    })
+    const offShown = window.api?.onWindowShown?.(() => {
+      if (alive) {
+        setShown(n => n + 1)
+        refresh()
+      }
+    })
     return () => {
       alive = false
       if (typeof offState === 'function') offState()

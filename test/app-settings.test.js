@@ -7,13 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 
 const { DEFAULT_SETTINGS, normalizeAppSettings, parseBoundedInt } = require("../src/appSettings");
-const {
-  openDatabase,
-  createApplication,
-  getSettings,
-  updateSettings,
-  SCHEMA_VERSION,
-} = require("../src/db");
+const { openDatabase, createApplication, getSettings, updateSettings, SCHEMA_VERSION } = require("../src/db");
 const { collectReminders, groupReminders, buildIcs } = require("../src/reminders");
 const { annotateNoResponseSuggestions } = require("../src/statusWorkflow");
 
@@ -31,9 +25,17 @@ function openTemp(t) {
 }
 
 test("Standardwerte entsprechen dem bisherigen Verhalten", () => {
-  assert.deepStrictEqual({ ...DEFAULT_SETTINGS }, {
-    follow_up_days: 14, no_response_days: 42, upcoming_days: 7, event_minutes: 60, reminders_enabled: true, theme: null,
-  });
+  assert.deepStrictEqual(
+    { ...DEFAULT_SETTINGS },
+    {
+      follow_up_days: 14,
+      no_response_days: 42,
+      upcoming_days: 7,
+      event_minutes: 60,
+      reminders_enabled: true,
+      theme: null,
+    },
+  );
   assert.strictEqual(SCHEMA_VERSION, 13);
 });
 
@@ -90,7 +92,17 @@ test("Einstellungen überstehen Neustart und alte Dateien ohne die neuen Felder"
 test("Erinnerungen: eigene Schwellen für „Nachfassen?“ und „Als Nächstes“", t => {
   const db = openTemp(t);
   const app = createApplication(db, { company: "Acme", role: "Dev", status: "applied", applied_at: "2026-11-10" });
-  const apps = [{ ...app, id: 1, status: "applied", applied_at: "2026-11-10", created_at: new Date(NOW.valueOf() - 8 * DAY_MS).toISOString(), deadline: null, follow_up_at: null }];
+  const apps = [
+    {
+      ...app,
+      id: 1,
+      status: "applied",
+      applied_at: "2026-11-10",
+      created_at: new Date(NOW.valueOf() - 8 * DAY_MS).toISOString(),
+      deadline: null,
+      follow_up_at: null,
+    },
+  ];
   assert.strictEqual(collectReminders(apps, [], NOW).filter(i => i.bucket === "hint").length, 0);
   const hints = collectReminders(apps, [], NOW, { followUpDays: 7 }).filter(i => i.bucket === "hint");
   assert.strictEqual(hints.length, 1);
@@ -103,7 +115,7 @@ test("Erinnerungen: eigene Schwellen für „Nachfassen?“ und „Als Nächstes
 
 test("„Keine Rückmeldung?“ folgt der eingestellten Schwelle", () => {
   const app = { id: 1, status: "applied", applied_at: "2026-10-20", created_at: "2026-10-20T10:00:00.000Z", status_history: [] };
-  const flag = (days) => annotateNoResponseSuggestions([app], [], NOW, days)[0].no_response_suggested;
+  const flag = days => annotateNoResponseSuggestions([app], [], NOW, days)[0].no_response_suggested;
   assert.strictEqual(flag(42), false);
   assert.strictEqual(flag(20), true);
   assert.strictEqual(annotateNoResponseSuggestions([app], [], NOW)[0].no_response_suggested, false);
@@ -112,16 +124,19 @@ test("„Keine Rückmeldung?“ folgt der eingestellten Schwelle", () => {
 test("Kalenderdatei: Dauer aus den Einstellungen, Standard 60 Minuten", () => {
   const activity = { id: 1, type: "interview", date: new Date(2026, 10, 20, 10, 0).toISOString() };
   const lines = ics => ics.split("\r\n");
-  const span = (ics) => {
-    const get = k => lines(ics).find(l => l.startsWith(k)).split(":")[1];
-    const s = get("DTSTART"), e = get("DTEND");
+  const span = ics => {
+    const get = k =>
+      lines(ics)
+        .find(l => l.startsWith(k))
+        .split(":")[1];
+    const s = get("DTSTART"),
+      e = get("DTEND");
     const toMs = v => Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(9, 11), +v.slice(11, 13));
     return (toMs(e) - toMs(s)) / 60000;
   };
   assert.strictEqual(span(buildIcs(activity, { company: "Acme" }, NOW)), 60);
   assert.strictEqual(span(buildIcs(activity, { company: "Acme" }, NOW, 90)), 90);
 });
-
 
 test("„Nachfassen?“ muss kleiner sein als „Keine Rückmeldung?“", t => {
   const { thresholdOrderError } = require("../src/appSettings");

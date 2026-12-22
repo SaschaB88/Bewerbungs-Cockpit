@@ -3,8 +3,12 @@ import { launchApp } from './app.mjs'
 
 let ctx
 
-test.beforeAll(async () => { ctx = await launchApp() })
-test.afterAll(async () => { await ctx?.close() })
+test.beforeAll(async () => {
+  ctx = await launchApp()
+})
+test.afterAll(async () => {
+  await ctx?.close()
+})
 
 // Klickt einen Menüeintrag im Hauptprozess (wie ein Klick im Menü).
 function clickMenuItem(app, path) {
@@ -12,7 +16,7 @@ function clickMenuItem(app, path) {
     let items = Menu.getApplicationMenu().items
     let item = null
     for (const label of labels) {
-      item = items.find((i) => i.label === label)
+      item = items.find(i => i.label === label)
       if (!item) throw new Error(`Menüeintrag fehlt: ${label}`)
       items = item.submenu ? item.submenu.items : []
     }
@@ -21,10 +25,13 @@ function clickMenuItem(app, path) {
 }
 
 test('Menü ist deutsch', async () => {
-  const labels = await ctx.app.evaluate(({ Menu }) => Menu.getApplicationMenu().items.map((i) => i.label))
+  const labels = await ctx.app.evaluate(({ Menu }) => Menu.getApplicationMenu().items.map(i => i.label))
   expect(labels).toEqual(['Datei', 'Bearbeiten', 'Ansicht', 'Fenster', 'Hilfe'])
   const viewLabels = await ctx.app.evaluate(({ Menu }) =>
-    Menu.getApplicationMenu().items.find((i) => i.label === 'Ansicht').submenu.items.map((i) => i.label))
+    Menu.getApplicationMenu()
+      .items.find(i => i.label === 'Ansicht')
+      .submenu.items.map(i => i.label),
+  )
   expect(viewLabels).toContain('Design')
   expect(viewLabels).toContain('Vergrößern')
 })

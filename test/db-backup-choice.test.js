@@ -16,10 +16,11 @@ function makeFile(t) {
 }
 
 const companies = db => db.state.applications.map(row => row.company);
-const content = (company, schemaVersion = SCHEMA_VERSION) => JSON.stringify({
-  meta: { schemaVersion },
-  applications: [{ id: 1, company, created_at: "2026-10-01T10:00:00.000Z" }],
-});
+const content = (company, schemaVersion = SCHEMA_VERSION) =>
+  JSON.stringify({
+    meta: { schemaVersion },
+    applications: [{ id: 1, company, created_at: "2026-10-01T10:00:00.000Z" }],
+  });
 
 function write(file, text, day) {
   fs.writeFileSync(file, text);
@@ -113,13 +114,20 @@ test("D7: Backup aus neuerer Version wird nur lesend geladen", t => {
 
 test("höchstens fünf .corrupt-Kopien, gleiche Inhalte nur einmal", t => {
   const file = makeFile(t);
-  const copies = () => fs.readdirSync(path.dirname(file)).filter(name => name.includes(".corrupt-")).sort();
+  const copies = () =>
+    fs
+      .readdirSync(path.dirname(file))
+      .filter(name => name.includes(".corrupt-"))
+      .sort();
   const read = name => fs.readFileSync(path.join(path.dirname(file), name), "utf8");
   for (let i = 1; i <= 8; i++) {
     fs.writeFileSync(file, `kaputt ${i}`);
     openDatabase({ path: file });
   }
-  assert.deepStrictEqual(copies().map(read), [4, 5, 6, 7, 8].map(i => `kaputt ${i}`));
+  assert.deepStrictEqual(
+    copies().map(read),
+    [4, 5, 6, 7, 8].map(i => `kaputt ${i}`),
+  );
   const db = openDatabase({ path: file });
   assert.strictEqual(copies().length, 5);
   assert.strictEqual(fs.readFileSync(db.recovery.corruptCopyPath, "utf8"), "kaputt 8");

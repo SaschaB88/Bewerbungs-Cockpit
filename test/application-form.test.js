@@ -10,7 +10,10 @@ const { openDatabase, createApplication, updateApplication, listApplications } =
 
 const load = () => import("../src/applicationForm.mjs");
 
-const STATUS = [{ value: "planned", label: "Geplant" }, { value: "applied", label: "Beworben" }];
+const STATUS = [
+  { value: "planned", label: "Geplant" },
+  { value: "applied", label: "Beworben" },
+];
 
 function form(fields = {}) {
   return { company: "Acme", role: "", status: "planned", url: "", ...fields };

@@ -17,7 +17,7 @@ const HINTS = {
 // reason: "no-ui" (Standard) oder "no-electron", bestimmt den Hinweistext.
 function dashboardData(stats = null, { reason = "no-ui", now = new Date() } = {}) {
   const valid = stats && typeof stats === "object";
-  const count = (name) => {
+  const count = name => {
     const n = valid ? Number(stats[name]) : NaN;
     return Number.isFinite(n) && n >= 0 ? n : null;
   };
@@ -61,7 +61,9 @@ function renderDashboard(model) {
         ${card("Kontakte", stats.contacts)}
         ${card("Aktivitäten", stats.activities)}
       </section>`
-    : reason === "no-electron" ? "" : `<p>Die Datenbank konnte nicht geöffnet werden.</p>`;
+    : reason === "no-electron"
+      ? ""
+      : `<p>Die Datenbank konnte nicht geöffnet werden.</p>`;
   return `<!doctype html>
   <html lang="de">
     <head>
@@ -87,12 +89,7 @@ function card(label, value) {
 }
 
 function escapeHtml(s) {
-  return String(s)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
 }
 
 module.exports = {

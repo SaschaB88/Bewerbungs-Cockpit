@@ -10,9 +10,13 @@ function wheel() {
 }
 
 describe('LockedSelect', () => {
-  const setup = () => render(
-    <LockedSelect aria-label="Wahl" defaultValue="a"><option value="a">A</option><option value="b">B</option></LockedSelect>
-  )
+  const setup = () =>
+    render(
+      <LockedSelect aria-label="Wahl" defaultValue="a">
+        <option value="a">A</option>
+        <option value="b">B</option>
+      </LockedSelect>,
+    )
 
   it('sperrt das Mausrad nur bei offenem Menü', () => {
     setup()
@@ -27,10 +31,16 @@ describe('LockedSelect', () => {
   it('gibt das Mausrad nach Auswahl, Esc und Fokusverlust frei', () => {
     setup()
     const select = screen.getByLabelText('Wahl')
-    fireEvent.mouseDown(select, { button: 0 }); expect(wheel()).toBe(true)
-    fireEvent.change(select, { target: { value: 'b' } }); expect(wheel()).toBe(false)
-    fireEvent.mouseDown(select, { button: 0 }); fireEvent.keyDown(select, { key: 'Escape' }); expect(wheel()).toBe(false)
-    fireEvent.mouseDown(select, { button: 0 }); fireEvent.blur(select); expect(wheel()).toBe(false)
+    fireEvent.mouseDown(select, { button: 0 })
+    expect(wheel()).toBe(true)
+    fireEvent.change(select, { target: { value: 'b' } })
+    expect(wheel()).toBe(false)
+    fireEvent.mouseDown(select, { button: 0 })
+    fireEvent.keyDown(select, { key: 'Escape' })
+    expect(wheel()).toBe(false)
+    fireEvent.mouseDown(select, { button: 0 })
+    fireEvent.blur(select)
+    expect(wheel()).toBe(false)
   })
 
   it('entfernt die Sperre beim Entfernen der Komponente', () => {

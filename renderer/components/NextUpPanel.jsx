@@ -41,9 +41,7 @@ export default function NextUpPanel() {
       await window.api.actOnReminder({ applicationId: item.application_id, action })
       changed('activity')
       changed('application')
-      showToast(action === 'done'
-        ? `Nachfassen bei ${item.company} erledigt`
-        : `Nachfassen bei ${item.company} verschoben`)
+      showToast(action === 'done' ? `Nachfassen bei ${item.company} erledigt` : `Nachfassen bei ${item.company} verschoben`)
     } catch (err) {
       showToast(userMessage(err), 'error')
     } finally {
@@ -59,52 +57,66 @@ export default function NextUpPanel() {
   // Stapelkontext (z-index 2), sonst läge der Dialog hinter späteren Panels.
   return (
     <>
-    <section className="panel next-up-panel">
-      <h2 className="panel-title">Als Nächstes</h2>
-      {data.total === 0 ? (
-        <p className="panel-subtitle">Keine offenen Fristen oder Termine in den nächsten {upcomingDays} {upcomingDays === 1 ? 'Tag' : 'Tagen'}.</p>
-      ) : (
-        NEXT_UP_GROUPS.filter(g => data.groups[g.key]?.length).map(g => (
-          <div key={g.key} className={`next-up-group next-up-${g.key}`}>
-            <h3 className="next-up-title">{groupTitle(g)} <span className="badge">{data.groups[g.key].length}</span></h3>
-            <ul className="next-up-list">
-              {data.groups[g.key].map(item => (
-                <li key={item.key} className="next-up-item">
-                  <span className={`next-up-kind kind-${item.kind}`}>{item.kind === 'appointment' ? item.title : item.label}</span>
-                  <button
-                    type="button"
-                    className="link next-up-company"
-                    onClick={() => openDetail(item.application_id)}
-                  >{item.company}{item.role ? ` (${item.role})` : ''}</button>
-                  <span className="next-up-when">{item.day ? `${formatDay(item.day)}, ` : ''}{item.when}</span>
-                  {canAct(item) && (
-                    <span className="next-up-actions" role="group" aria-label={`Aktionen für ${item.company}`}>
-                      <button type="button" className="btn btn-ghost btn-small" disabled={busyKey === item.key}
-                        onClick={() => act(item, 'done')}>Erledigt</button>
-                      <button type="button" className="btn btn-ghost btn-small" disabled={busyKey === item.key}
-                        onClick={() => act(item, 'snooze3')}>+3 Tage</button>
-                      <button type="button" className="btn btn-ghost btn-small" disabled={busyKey === item.key}
-                        onClick={() => act(item, 'snooze7')}>+1 Woche</button>
-                    </span>
-                  )}
-                  {item.kind === 'appointment' && (
-                    <button type="button" className="btn btn-ghost btn-small" onClick={() => exportIcs(item)}>.ics</button>
-                  )}
-                  {item.prep_available && (
-                    <button type="button" className="btn btn-ghost btn-small"
-                      aria-label={`Gesprächsvorbereitung für ${item.company}`}
-                      onClick={() => setPrepId(item.activity_id)}>
-                      Vorbereitung{prepBadge(item)}
+      <section className="panel next-up-panel">
+        <h2 className="panel-title">Als Nächstes</h2>
+        {data.total === 0 ? (
+          <p className="panel-subtitle">
+            Keine offenen Fristen oder Termine in den nächsten {upcomingDays} {upcomingDays === 1 ? 'Tag' : 'Tagen'}.
+          </p>
+        ) : (
+          NEXT_UP_GROUPS.filter(g => data.groups[g.key]?.length).map(g => (
+            <div key={g.key} className={`next-up-group next-up-${g.key}`}>
+              <h3 className="next-up-title">
+                {groupTitle(g)} <span className="badge">{data.groups[g.key].length}</span>
+              </h3>
+              <ul className="next-up-list">
+                {data.groups[g.key].map(item => (
+                  <li key={item.key} className="next-up-item">
+                    <span className={`next-up-kind kind-${item.kind}`}>{item.kind === 'appointment' ? item.title : item.label}</span>
+                    <button type="button" className="link next-up-company" onClick={() => openDetail(item.application_id)}>
+                      {item.company}
+                      {item.role ? ` (${item.role})` : ''}
                     </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))
-      )}
-    </section>
-    {prepId !== null && <InterviewPrepModal activityId={prepId} onClose={() => setPrepId(null)} />}
+                    <span className="next-up-when">
+                      {item.day ? `${formatDay(item.day)}, ` : ''}
+                      {item.when}
+                    </span>
+                    {canAct(item) && (
+                      <span className="next-up-actions" role="group" aria-label={`Aktionen für ${item.company}`}>
+                        <button type="button" className="btn btn-ghost btn-small" disabled={busyKey === item.key} onClick={() => act(item, 'done')}>
+                          Erledigt
+                        </button>
+                        <button type="button" className="btn btn-ghost btn-small" disabled={busyKey === item.key} onClick={() => act(item, 'snooze3')}>
+                          +3 Tage
+                        </button>
+                        <button type="button" className="btn btn-ghost btn-small" disabled={busyKey === item.key} onClick={() => act(item, 'snooze7')}>
+                          +1 Woche
+                        </button>
+                      </span>
+                    )}
+                    {item.kind === 'appointment' && (
+                      <button type="button" className="btn btn-ghost btn-small" onClick={() => exportIcs(item)}>
+                        .ics
+                      </button>
+                    )}
+                    {item.prep_available && (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-small"
+                        aria-label={`Gesprächsvorbereitung für ${item.company}`}
+                        onClick={() => setPrepId(item.activity_id)}
+                      >
+                        Vorbereitung{prepBadge(item)}
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        )}
+      </section>
+      {prepId !== null && <InterviewPrepModal activityId={prepId} onClose={() => setPrepId(null)} />}
     </>
   )
 }

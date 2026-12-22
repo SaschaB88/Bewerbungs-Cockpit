@@ -54,7 +54,10 @@ test("prep speichern: getrimmt, leere Checklistenzeilen entfallen, Neustart beh�
     questions: "Wie läuft die Einarbeitung?",
     salary: "55.000 €",
     travel: "S-Bahn",
-    checklist: [{ text: "Unterlagen", done: true }, { text: "Anfahrt prüfen", done: false }],
+    checklist: [
+      { text: "Unterlagen", done: true },
+      { text: "Anfahrt prüfen", done: false },
+    ],
   };
   assert.deepStrictEqual(listActivities(db)[0].prep, expected);
   // gleicher Inhalt noch einmal = keine Änderung
@@ -77,9 +80,16 @@ test("prep leeren und nur bei Vorstellungsgesprächen", t => {
 test("ungültige prep-Eingaben werden abgelehnt und lassen den Stand unverändert", t => {
   const { db, app } = setup(t);
   const { id } = createActivity(db, { applicationId: app.id, type: "interview", prep: { salary: "50k" } });
-  for (const bad of ["text", [], { questions: 5 }, { questions: "x".repeat(2001) }, { checklist: "a" },
-    { checklist: [{ text: 1 }] }, { checklist: [{ text: "x".repeat(201) }] },
-    { checklist: Array.from({ length: 31 }, (_, i) => ({ text: `p${i}` })) }]) {
+  for (const bad of [
+    "text",
+    [],
+    { questions: 5 },
+    { questions: "x".repeat(2001) },
+    { checklist: "a" },
+    { checklist: [{ text: 1 }] },
+    { checklist: [{ text: "x".repeat(201) }] },
+    { checklist: Array.from({ length: 31 }, (_, i) => ({ text: `p${i}` })) },
+  ]) {
     assert.throws(() => updateActivity(db, id, { prep: bad }), undefined, JSON.stringify(bad).slice(0, 40));
   }
   assert.strictEqual(listActivities(db)[0].prep.salary, "50k");
@@ -97,10 +107,14 @@ test("Typwechsel behält die Vorbereitung; Wechsel plus neue prep im selben Patc
 test("Rollback: scheitert das Speichern, bleibt prep unverändert", t => {
   const { db, app } = setup(t);
   const { id } = createActivity(db, { applicationId: app.id, type: "interview", prep: { salary: "50k" } });
-  assert.throws(() => runInTransaction(db, d => {
-    updateActivity(d, id, { prep: { salary: "99k" } });
-    throw new Error("später abgebrochen");
-  }), /später abgebrochen/);
+  assert.throws(
+    () =>
+      runInTransaction(db, d => {
+        updateActivity(d, id, { prep: { salary: "99k" } });
+        throw new Error("später abgebrochen");
+      }),
+    /später abgebrochen/,
+  );
   assert.strictEqual(listActivities(db)[0].prep.salary, "50k");
 });
 
@@ -150,8 +164,12 @@ test("Datei aus Schema 12 ohne prep lädt mit prep null; kaputtes prep wird bere
   assert.strictEqual(listActivities(openDatabase({ path: file }))[0].prep, null);
   raw.activities[0].prep = { questions: 5, salary: " ok ", checklist: [{ text: "a", done: 1 }, null, { text: "" }] };
   fs.writeFileSync(file, JSON.stringify(raw));
-  assert.deepStrictEqual(listActivities(openDatabase({ path: file }))[0].prep,
-    { questions: null, salary: "ok", travel: null, checklist: [{ text: "a", done: true }] });
+  assert.deepStrictEqual(listActivities(openDatabase({ path: file }))[0].prep, {
+    questions: null,
+    salary: "ok",
+    travel: null,
+    checklist: [{ text: "a", done: true }],
+  });
 });
 
 test("Erinnerungen: Termin eines Vorstellungsgesprächs meldet Vorbereitung und Fortschritt", t => {

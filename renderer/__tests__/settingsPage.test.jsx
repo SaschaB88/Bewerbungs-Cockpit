@@ -5,14 +5,28 @@ import { mockApi, renderForm } from './helpers.jsx'
 import SettingsPage from '../pages/SettingsPage.jsx'
 
 const settings = (extra = {}) => ({
-  applicant_name: 'Max Muster', customer_number: '123', bg_number: null, monthly_goal: 5,
-  follow_up_days: 14, no_response_days: 42, upcoming_days: 7, event_minutes: 60, reminders_enabled: true,
+  applicant_name: 'Max Muster',
+  customer_number: '123',
+  bg_number: null,
+  monthly_goal: 5,
+  follow_up_days: 14,
+  no_response_days: 42,
+  upcoming_days: 7,
+  event_minutes: 60,
+  reminders_enabled: true,
   ...extra,
 })
 
 const autoBackup = () => ({
-  enabled: false, folder: null, interval: 'daily', keep: 7,
-  lastSuccessAt: null, lastAttemptAt: null, lastError: null, lastFile: null, existing: 0,
+  enabled: false,
+  folder: null,
+  interval: 'daily',
+  keep: 7,
+  lastSuccessAt: null,
+  lastAttemptAt: null,
+  lastError: null,
+  lastFile: null,
+  existing: 0,
 })
 
 function setup(overrides = {}) {
@@ -51,9 +65,13 @@ describe('Einstellungsseite', () => {
     await user.clear(name)
     await user.type(name, 'Erika Beispiel')
     await user.click(screen.getByRole('button', { name: 'Angaben speichern' }))
-    await waitFor(() => expect(api.updateSettings).toHaveBeenCalledWith({
-      applicant_name: 'Erika Beispiel', customer_number: '123', bg_number: '',
-    }))
+    await waitFor(() =>
+      expect(api.updateSettings).toHaveBeenCalledWith({
+        applicant_name: 'Erika Beispiel',
+        customer_number: '123',
+        bg_number: '',
+      }),
+    )
     await waitFor(() => expect(toast).toHaveBeenCalledWith('Angaben gespeichert'))
   })
 
@@ -65,16 +83,24 @@ describe('Einstellungsseite', () => {
     await user.type(days, '10')
     await user.click(screen.getByLabelText(/Desktop-Benachrichtigungen/))
     await user.click(screen.getByRole('button', { name: 'Einstellungen speichern' }))
-    await waitFor(() => expect(api.updateSettings).toHaveBeenCalledWith({
-      monthly_goal: '5', follow_up_days: '10', no_response_days: '42', upcoming_days: '7', event_minutes: '60',
-      reminders_enabled: false,
-    }))
+    await waitFor(() =>
+      expect(api.updateSettings).toHaveBeenCalledWith({
+        monthly_goal: '5',
+        follow_up_days: '10',
+        no_response_days: '42',
+        upcoming_days: '7',
+        event_minutes: '60',
+        reminders_enabled: false,
+      }),
+    )
     await waitFor(() => expect(toast).toHaveBeenCalledWith('Einstellungen gespeichert'))
   })
 
   it('zeigt eine Fehlermeldung des Main-Prozesses', async () => {
     const { user } = setup({
-      updateSettings: vi.fn(async () => { throw new Error('Nachfassen nach (Tage): Bitte eine ganze Zahl zwischen 1 und 365 eingeben.') }),
+      updateSettings: vi.fn(async () => {
+        throw new Error('Nachfassen nach (Tage): Bitte eine ganze Zahl zwischen 1 und 365 eingeben.')
+      }),
     })
     const days = await screen.findByLabelText(/„Nachfassen\?“ nach/)
     await waitFor(() => expect(days.value).toBe('14'))

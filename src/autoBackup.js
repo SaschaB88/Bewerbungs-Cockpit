@@ -101,7 +101,11 @@ function saveConfig(userDataDir, config) {
     fs.writeFileSync(tmp, JSON.stringify(normalizeConfig(config), null, 2), "utf8");
     fs.renameSync(tmp, file);
   } catch (err) {
-    try { fs.rmSync(tmp, { force: true }); } catch { /* ignore */ }
+    try {
+      fs.rmSync(tmp, { force: true });
+    } catch {
+      /* ignore */
+    }
     throw err;
   }
 }
@@ -182,7 +186,9 @@ function pruneAutoBackups(folder, keep) {
     try {
       fs.rmSync(path.join(folder, name), { force: true });
       removed.push(name);
-    } catch { /* bleibt liegen, kein Abbruch */ }
+    } catch {
+      /* bleibt liegen, kein Abbruch */
+    }
   }
   return removed;
 }
@@ -199,7 +205,9 @@ function removeStaleTmpFiles(folder) {
     const full = path.join(folder, name);
     try {
       if (Date.now() - fs.statSync(full).mtimeMs > STALE_TMP_MS) fs.rmSync(full, { force: true });
-    } catch { /* bleibt liegen */ }
+    } catch {
+      /* bleibt liegen */
+    }
   }
 }
 
@@ -252,7 +260,11 @@ function performAutoBackup({ db, documentsDir, userDataDir, config, now = new Da
   } catch (err) {
     const message = err && err.message ? err.message : String(err);
     const failed = { ...attempt, lastError: message };
-    try { saveConfig(userDataDir, failed); } catch { /* Fehler bleibt im Rückgabewert */ }
+    try {
+      saveConfig(userDataDir, failed);
+    } catch {
+      /* Fehler bleibt im Rückgabewert */
+    }
     return { ok: false, config: failed, error: message };
   }
 }

@@ -27,7 +27,9 @@ function Switch({ name, options, value, onChange }) {
           className={`btn btn-small ${value === o.key ? 'btn-primary' : 'btn-ghost'}`}
           aria-pressed={value === o.key}
           onClick={() => onChange(o.key)}
-        >{o.label}</button>
+        >
+          {o.label}
+        </button>
       ))}
     </div>
   )
@@ -39,9 +41,15 @@ function GroupTable({ rows, groupLabel }) {
       <thead>
         <tr>
           <th scope="col">{groupLabel}</th>
-          <th scope="col" className="num">Beworben</th>
-          <th scope="col" className="num">Antwort</th>
-          <th scope="col" className="num">Gespräch</th>
+          <th scope="col" className="num">
+            Beworben
+          </th>
+          <th scope="col" className="num">
+            Antwort
+          </th>
+          <th scope="col" className="num">
+            Gespräch
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -49,8 +57,12 @@ function GroupTable({ rows, groupLabel }) {
           <tr key={r.key || 'none'}>
             <th scope="row">{r.label}</th>
             <td className="num">{r.sent}</td>
-            <td className="num">{r.response} <span className="muted">({rate(r.responseRate)})</span></td>
-            <td className="num">{r.interview} <span className="muted">({rate(r.interviewRate)})</span></td>
+            <td className="num">
+              {r.response} <span className="muted">({rate(r.responseRate)})</span>
+            </td>
+            <td className="num">
+              {r.interview} <span className="muted">({rate(r.interviewRate)})</span>
+            </td>
           </tr>
         ))}
       </tbody>

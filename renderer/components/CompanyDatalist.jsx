@@ -7,7 +7,9 @@ export default function CompanyDatalist({ id }) {
   const companies = useCompanies()
   return (
     <datalist id={id}>
-      {companies.map(c => <option key={c.id} value={c.name} />)}
+      {companies.map(c => (
+        <option key={c.id} value={c.name} />
+      ))}
     </datalist>
   )
 }

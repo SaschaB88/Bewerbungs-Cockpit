@@ -10,7 +10,7 @@ function setup(role = 'dialog') {
   render(
     <Modal label="Test" role={role} onClose={onClose}>
       <input aria-label="Notiz" />
-    </Modal>
+    </Modal>,
   )
   return { onClose, user }
 }
@@ -51,7 +51,9 @@ describe('Modal: ungespeicherte Eingaben (B1-4)', () => {
 describe('Modal: Portal', () => {
   it('wird direkt an document.body gerendert, nicht im Container', () => {
     const { container } = render(
-      <Modal label="Portal" onClose={() => {}}><p>Inhalt</p></Modal>
+      <Modal label="Portal" onClose={() => {}}>
+        <p>Inhalt</p>
+      </Modal>,
     )
     const backdrop = document.querySelector('.modal-backdrop')
     expect(backdrop.parentElement).toBe(document.body)

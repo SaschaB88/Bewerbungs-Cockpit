@@ -11,9 +11,17 @@ import { createToast } from '../../src/toasts.mjs'
 import { mockApi } from './helpers.jsx'
 
 const trashItem = {
-  id: 7, company: 'Muster GmbH', role: 'Entwickler', status: 'applied', applied_at: '2026-01-05',
-  deleted_at: '2026-12-01T10:00:00.000Z', expires_at: '2026-12-31T10:00:00.000Z', days_left: 13,
-  activities: 2, documents: 1, contacts: 1,
+  id: 7,
+  company: 'Muster GmbH',
+  role: 'Entwickler',
+  status: 'applied',
+  applied_at: '2026-01-05',
+  deleted_at: '2026-12-01T10:00:00.000Z',
+  expires_at: '2026-12-31T10:00:00.000Z',
+  days_left: 13,
+  activities: 2,
+  documents: 1,
+  contacts: 1,
 }
 
 function renderTrash(overrides = {}, toast = vi.fn()) {
@@ -25,7 +33,11 @@ function renderTrash(overrides = {}, toast = vi.fn()) {
     ...overrides,
   })
   const user = userEvent.setup()
-  render(<DataProvider><TrashSection toast={toast} /></DataProvider>)
+  render(
+    <DataProvider>
+      <TrashSection toast={toast} />
+    </DataProvider>,
+  )
   return { api, user, toast }
 }
 
@@ -90,7 +102,15 @@ describe('Rückgängig-Toast', () => {
   })
 
   it('Löschen in der Liste zeigt "Rückgängig" und holt die Bewerbung zurück', async () => {
-    const app = { id: 7, company: 'Muster GmbH', role: 'Entwickler', status: 'applied', applied_at: '2026-01-05', tags: [], created_at: '2026-01-05T10:00:00.000Z' }
+    const app = {
+      id: 7,
+      company: 'Muster GmbH',
+      role: 'Entwickler',
+      status: 'applied',
+      applied_at: '2026-01-05',
+      tags: [],
+      created_at: '2026-01-05T10:00:00.000Z',
+    }
     const api = mockApi({
       listApplications: vi.fn(async () => [app]),
       getApplicationDeleteImpact: vi.fn(async () => ({ message: null })),
@@ -102,8 +122,10 @@ describe('Rückgängig-Toast', () => {
     const showToast = vi.fn((message, kind, options) => calls.push({ message, kind, options }))
     render(
       <ToastContext.Provider value={showToast}>
-        <DataProvider><ApplicationsPage onBack={() => {}} /></DataProvider>
-      </ToastContext.Provider>
+        <DataProvider>
+          <ApplicationsPage onBack={() => {}} />
+        </DataProvider>
+      </ToastContext.Provider>,
     )
     await user.click(await screen.findByRole('button', { name: 'Löschen' }))
     const dialog = await screen.findByRole('alertdialog')

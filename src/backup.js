@@ -115,7 +115,11 @@ function writeBackupFile(filePath, backup) {
     }
     fs.renameSync(tmp, filePath);
   } catch (err) {
-    try { fs.rmSync(tmp, { force: true }); } catch { /* ignore */ }
+    try {
+      fs.rmSync(tmp, { force: true });
+    } catch {
+      /* ignore */
+    }
     throw err;
   }
   return { path: filePath, counts: backup.counts, files: backup.files.length, missingDocuments: backup.missingDocuments };
@@ -228,7 +232,8 @@ function freeStamp(bases, now) {
 // Zeitstempel der vorhandenen Vorher-Stände zu base, älteste zuerst.
 function beforeRestoreStamps(base) {
   const prefix = `${path.basename(base)}${BEFORE_RESTORE_SUFFIX}-`;
-  return fs.readdirSync(path.dirname(base))
+  return fs
+    .readdirSync(path.dirname(base))
     .filter(name => name.startsWith(prefix))
     .map(name => name.slice(prefix.length))
     .filter(stamp => STAMP_PATTERN.test(stamp))
@@ -325,25 +330,33 @@ function restoreBackup(db, documentsDir, parsedBackup) {
       swapped = true;
     }
 
-    const state = databaseOnly
-      ? keepTrashDates(keepIdCounters(parsedBackup.state, db.state, root), db.state, now)
-      : parsedBackup.state;
+    const state = databaseOnly ? keepTrashDates(keepIdCounters(parsedBackup.state, db.state, root), db.state, now) : parsedBackup.state;
     replaceState(db, state);
   } catch (err) {
     try {
       if (swapped) fs.rmSync(root, { recursive: true, force: true });
       else if (staging) fs.rmSync(staging, { recursive: true, force: true });
       if (previousDocs && !fs.existsSync(root)) fs.renameSync(previousDocs, root);
-    } catch { /* der bisherige Ordner bleibt als Vorher-Stand erhalten */ }
+    } catch {
+      /* der bisherige Ordner bleibt als Vorher-Stand erhalten */
+    }
     // Die Datenbank ist unverändert, die Kopie davon also überflüssig.
     if (previousDbCopy) {
-      try { fs.rmSync(previousDbCopy, { force: true }); } catch { /* ignore */ }
+      try {
+        fs.rmSync(previousDbCopy, { force: true });
+      } catch {
+        /* ignore */
+      }
     }
     throw err;
   }
 
   // Ab hier ist die Wiederherstellung erfolgreich.
-  try { pruneBeforeRestore(db.path, root); } catch { /* alte Stände bleiben liegen */ }
+  try {
+    pruneBeforeRestore(db.path, root);
+  } catch {
+    /* alte Stände bleiben liegen */
+  }
   return {
     counts: countsOf(db.state),
     files: parsedBackup.files.length,

@@ -42,7 +42,9 @@ describe('Kontaktformular', () => {
     await user.click(screen.getByRole('button', { name: 'Kontakt speichern' }))
     await waitFor(() => expect(onSaved).toHaveBeenCalled())
     expect(api.createContact.mock.calls[0][0]).toMatchObject({
-      name: 'Alex Doe', company_id: 20, application_ids: [2],
+      name: 'Alex Doe',
+      company_id: 20,
+      application_ids: [2],
     })
   })
 
@@ -85,7 +87,13 @@ describe('Firmenformular', () => {
     await user.click(screen.getByRole('button', { name: 'Firma speichern' }))
     await waitFor(() => expect(onSaved).toHaveBeenCalled())
     expect(api.updateCompany.mock.calls[0][0]).toEqual({
-      id: 5, name: 'Muster GmbH', street: '', zip: '', city: 'Hamburg', website: 'https://muster.de', notes: '',
+      id: 5,
+      name: 'Muster GmbH',
+      street: '',
+      zip: '',
+      city: 'Hamburg',
+      website: 'https://muster.de',
+      notes: '',
     })
     expect(api.createCompany).not.toHaveBeenCalled()
   })
@@ -136,7 +144,12 @@ describe('Aktivitätsformular', () => {
     await user.click(screen.getByRole('button', { name: 'Aktivität speichern' }))
     await waitFor(() => expect(api.updateActivity).toHaveBeenCalled())
     expect(api.updateActivity.mock.calls[0][0]).toMatchObject({
-      id: 3, applicationId: 1, type: 'interview', typeDetail: null, notes: 'Notiz', date: null,
+      id: 3,
+      applicationId: 1,
+      type: 'interview',
+      typeDetail: null,
+      notes: 'Notiz',
+      date: null,
     })
   })
 })

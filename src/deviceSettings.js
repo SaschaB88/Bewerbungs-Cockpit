@@ -57,7 +57,11 @@ function saveConfig(userDataDir, config) {
     fs.writeFileSync(tmp, JSON.stringify(normalizeConfig(config), null, 2), "utf8");
     fs.renameSync(tmp, file);
   } catch (err) {
-    try { fs.rmSync(tmp, { force: true }); } catch { /* ignore */ }
+    try {
+      fs.rmSync(tmp, { force: true });
+    } catch {
+      /* ignore */
+    }
     throw err;
   }
 }

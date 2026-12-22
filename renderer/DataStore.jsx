@@ -37,7 +37,7 @@ export function DataProvider({ children }) {
   // einmal geladen.
   const pendingRef = useRef(new Set())
 
-  const load = useCallback(async (name) => {
+  const load = useCallback(async name => {
     if (pendingRef.current.has(name)) return
     pendingRef.current.add(name)
     const request = ++requestRef.current
@@ -59,11 +59,19 @@ export function DataProvider({ children }) {
   useEffect(() => {
     const refresh = () => dispatch({ type: 'changed', kind: 'time' })
     let today = dayKey()
-    const onFocus = () => { today = dayKey(); refresh() }
-    const onVisible = () => { if (document.visibilityState === 'visible') onFocus() }
+    const onFocus = () => {
+      today = dayKey()
+      refresh()
+    }
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') onFocus()
+    }
     const timer = setInterval(() => {
       const now = dayKey()
-      if (now !== today) { today = now; refresh() }
+      if (now !== today) {
+        today = now
+        refresh()
+      }
     }, 60 * 1000)
     window.addEventListener('focus', onFocus)
     document.addEventListener('visibilitychange', onVisible)
@@ -74,17 +82,18 @@ export function DataProvider({ children }) {
     }
   }, [])
 
-  const actions = useMemo(() => ({
-    load,
-    changed: (kind) => dispatch({ type: 'changed', kind }),
-    removeItem: (name, id) => dispatch({ type: 'remove', name, id }),
-  }), [load])
+  const actions = useMemo(
+    () => ({
+      load,
+      changed: kind => dispatch({ type: 'changed', kind }),
+      removeItem: (name, id) => dispatch({ type: 'remove', name, id }),
+    }),
+    [load],
+  )
 
   return (
     <ActionsContext.Provider value={actions}>
-      <StateContext.Provider value={state}>
-        {children}
-      </StateContext.Provider>
+      <StateContext.Provider value={state}>{children}</StateContext.Provider>
     </ActionsContext.Provider>
   )
 }

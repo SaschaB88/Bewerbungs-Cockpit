@@ -5,13 +5,7 @@
 // der Renderer kennt nur Dokument-IDs, nie Pfade.
 
 const path = require("node:path");
-const {
-  copyIntoStore,
-  existingDocumentPath,
-  removeDocumentFile,
-  removeApplicationDir,
-  inspectSourceFile,
-} = require("./documentStore");
+const { copyIntoStore, existingDocumentPath, removeDocumentFile, removeApplicationDir, inspectSourceFile } = require("./documentStore");
 const { addDocument, getDocument, deleteDocument, deleteApplication, removeTrashEntry, emptyTrash, purgeExpiredTrash } = require("./db");
 
 // Kopiert die gewählten Dateien in die Ablage und legt je Datei einen
@@ -24,14 +18,18 @@ function attachDocuments(db, root, { applicationId, kind } = {}, sourcePaths = [
     let copied = null;
     try {
       const { originalName } = inspectSourceFile(sourcePath);
-      const doc = addDocument(db, { applicationId, kind, originalName }, (id) => {
+      const doc = addDocument(db, { applicationId, kind, originalName }, id => {
         copied = copyIntoStore(root, applicationId, id, sourcePath);
         return copied;
       });
       added.push(doc);
     } catch (err) {
       if (copied) {
-        try { removeDocumentFile(root, applicationId, copied.storedName); } catch { /* ignore */ }
+        try {
+          removeDocumentFile(root, applicationId, copied.storedName);
+        } catch {
+          /* ignore */
+        }
       }
       errors.push({ name, message: err && err.message ? err.message : String(err) });
     }
