@@ -21,6 +21,7 @@ const crypto = require("node:crypto");
 const { exportState, stateFromObject, replaceState, SCHEMA_VERSION } = require("./db");
 const { resolveDocumentPath, existingDocumentPath, idsOnDisk, MAX_DOCUMENT_BYTES } = require("./documentStore");
 const { localDayString } = require("./applicationFields");
+const { writeFileAtomic } = require("./storage/atomicFile");
 
 const BACKUP_FORMAT = "bewerbungs-cockpit-backup";
 const BACKUP_FORMAT_VERSION = 1;
@@ -100,28 +101,8 @@ function backupFileName(now = new Date()) {
 // Umbenennen wird sie auf den Datenträger geschrieben und zurückgelesen, damit
 // eine halbe Datei (USB-Stick, Netzlaufwerk) keinen guten Stand ersetzt.
 function writeBackupFile(filePath, backup) {
-  const tmp = `${filePath}.tmp-${process.pid}-${Date.now()}`;
-  try {
-    const payload = Buffer.from(serializeBackup(backup), "utf8");
-    const fd = fs.openSync(tmp, "w");
-    try {
-      fs.writeFileSync(fd, payload);
-      fs.fsyncSync(fd);
-    } finally {
-      fs.closeSync(fd);
-    }
-    if (!fs.readFileSync(tmp).equals(payload)) {
-      throw new Error("Die Sicherung wurde nicht vollständig geschrieben.");
-    }
-    fs.renameSync(tmp, filePath);
-  } catch (err) {
-    try {
-      fs.rmSync(tmp, { force: true });
-    } catch {
-      /* ignore */
-    }
-    throw err;
-  }
+  const payload = Buffer.from(serializeBackup(backup), "utf8");
+  writeFileAtomic(filePath, payload, { sync: true, verify: "Die Sicherung wurde nicht vollständig geschrieben." });
   return { path: filePath, counts: backup.counts, files: backup.files.length, missingDocuments: backup.missingDocuments };
 }
 

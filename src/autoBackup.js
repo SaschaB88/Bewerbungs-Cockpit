@@ -24,6 +24,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { createBackup, writeBackupFile } = require("./backup");
 const { localDayString } = require("./applicationFields");
+const { writeFileAtomic } = require("./storage/atomicFile");
 
 const CONFIG_FILE = "auto-backup.json";
 const INTERVALS = Object.freeze(["daily", "weekly"]);
@@ -94,20 +95,8 @@ function loadConfig(userDataDir) {
 }
 
 function saveConfig(userDataDir, config) {
-  const file = configPath(userDataDir);
-  const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
-  try {
-    fs.mkdirSync(userDataDir, { recursive: true });
-    fs.writeFileSync(tmp, JSON.stringify(normalizeConfig(config), null, 2), "utf8");
-    fs.renameSync(tmp, file);
-  } catch (err) {
-    try {
-      fs.rmSync(tmp, { force: true });
-    } catch {
-      /* ignore */
-    }
-    throw err;
-  }
+  fs.mkdirSync(userDataDir, { recursive: true });
+  writeFileAtomic(configPath(userDataDir), JSON.stringify(normalizeConfig(config), null, 2));
 }
 
 // Übernimmt Änderungen aus der Oberfläche. Der Ordner ist absichtlich nicht
