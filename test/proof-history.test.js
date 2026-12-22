@@ -19,7 +19,7 @@ const {
   recordProofSubmission,
   listProofSubmissions,
   SCHEMA_VERSION,
-} = require("../src/db");
+} = require("../src/domain");
 const { buildProofReport } = require("../src/proofExport");
 const { proofMonthStatus, compareWithLastSubmission, normalizeSubmissionRow, proofBadgeText } = require("../src/proofHistory");
 const { describeApplicationDeleteImpact } = require("../src/deleteImpact");

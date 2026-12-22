@@ -13,7 +13,7 @@ const {
   getApplicationFull,
   MAX_TAG_LENGTH,
   MAX_TAGS_PER_APPLICATION,
-} = require("../src/db");
+} = require("../src/domain");
 
 function makeDb() {
   return openDatabase({ memory: true });

@@ -9,7 +9,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { rendererFiles, rendererSource } = require("./rendererSource");
 
-const { openDatabase, createApplication, createActivity, createContact } = require("../src/db");
+const { openDatabase, createApplication, createActivity, createContact } = require("../src/domain");
 
 const root = path.join(__dirname, "..");
 const read = rel => fs.readFileSync(path.join(root, rel), "utf8");

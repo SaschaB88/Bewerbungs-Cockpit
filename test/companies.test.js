@@ -29,7 +29,7 @@ const {
   updateCompany,
   deleteCompany,
   getStats,
-} = require("../src/db");
+} = require("../src/domain");
 const { buildProofReport } = require("../src/proofExport");
 
 function makeDb() {

@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const { openDatabase, createApplication, updateApplication, listApplications } = require("../src/db");
+const { openDatabase, createApplication, updateApplication, listApplications } = require("../src/domain");
 const { weekPeriod, daysToResponse, computeDashboardStats, avgDaysText, weekTrendText, dashboardStatsView } = require("../src/dashboardStats");
 
 // Mittwoch, 18.11.2026

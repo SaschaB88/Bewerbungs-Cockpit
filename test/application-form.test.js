@@ -6,7 +6,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 
-const { openDatabase, createApplication, updateApplication, listApplications } = require("../src/db");
+const { openDatabase, createApplication, updateApplication, listApplications } = require("../src/domain");
 
 const load = () => import("../src/applicationForm.mjs");
 

@@ -54,7 +54,7 @@ const {
   listTrash,
   restoreApplication,
   TRASH_RETENTION_DAYS,
-} = require("../src/db");
+} = require("../src/domain");
 const { documentsRoot, ALLOWED_EXTENSIONS } = require("../src/documentStore");
 const {
   attachDocuments,

@@ -7,7 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { DEFAULT_SETTINGS } = require("../src/appSettings");
 
-const { openDatabase, createApplication, listApplications, getSettings, updateSettings, SCHEMA_VERSION, MAX_MONTHLY_GOAL } = require("../src/db");
+const { openDatabase, createApplication, listApplications, getSettings, updateSettings, SCHEMA_VERSION, MAX_MONTHLY_GOAL } = require("../src/domain");
 const { daysLeftInMonth, computeMonthlyGoal, monthlyGoalText } = require("../src/monthlyGoal");
 
 const NOV_18 = new Date(2026, 10, 18, 9, 30);

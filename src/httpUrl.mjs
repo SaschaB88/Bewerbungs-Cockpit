@@ -1,7 +1,7 @@
 // Prüfung von http(s)-Links an einer Stelle für Renderer und Main-Prozess.
 //
 // ES-Modul ohne Electron- oder DOM-Abhängigkeit: Vite und die Vitest-Tests
-// importieren es direkt, der Main-Prozess (CommonJS, z. B. src/db.js und
+// importieren es direkt, der Main-Prozess (CommonJS, z. B. src/domain/ und
 // src/htmlSafety.js) lädt es per require().
 //
 // Nur so geprüfte Werte werden als Link ausgegeben oder im Standardbrowser

@@ -14,7 +14,7 @@ const {
   getApplicationFull,
   getApplicationFieldOptions,
   SCHEMA_VERSION,
-} = require("../src/db");
+} = require("../src/domain");
 const { parseDay, localDayString } = require("../src/applicationFields");
 
 function makeDb() {

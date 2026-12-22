@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const { openDatabase, createApplication, createActivity, listApplications, listActivities } = require("../src/db");
+const { openDatabase, createApplication, createActivity, listApplications, listActivities } = require("../src/domain");
 const { collectReminders } = require("../src/reminders");
 const { applyReminderAction } = require("../src/reminderActions");
 

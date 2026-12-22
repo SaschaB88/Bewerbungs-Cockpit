@@ -15,7 +15,7 @@ const {
   getStatusOptions,
   allowedStatuses,
   SCHEMA_VERSION,
-} = require("../src/db");
+} = require("../src/domain");
 const {
   STATUS_KEYS,
   NO_RESPONSE_AFTER_DAYS,
@@ -254,7 +254,7 @@ test("annotateNoResponseSuggestions ordnet Aktivitäten der richtigen Bewerbung 
 // ---- F2: Statuswechsel mit Datum ----
 
 const { parseStatusChangeDate } = require("../src/statusWorkflow");
-const { updateStatusHistoryEntry } = require("../src/db");
+const { updateStatusHistoryEntry } = require("../src/domain");
 const { computeDashboardStats } = require("../src/dashboardStats");
 
 test("parseStatusChangeDate: leer = jetzt, heute = jetzt, früher Tag = 12 Uhr, Zukunft und Unsinn werfen", () => {

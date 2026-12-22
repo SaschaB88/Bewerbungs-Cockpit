@@ -7,7 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 
 const { DEFAULT_SETTINGS, normalizeAppSettings, parseBoundedInt } = require("../src/appSettings");
-const { openDatabase, createApplication, getSettings, updateSettings, SCHEMA_VERSION } = require("../src/db");
+const { openDatabase, createApplication, getSettings, updateSettings, SCHEMA_VERSION } = require("../src/domain");
 const { collectReminders, groupReminders, buildIcs } = require("../src/reminders");
 const { annotateNoResponseSuggestions } = require("../src/statusWorkflow");
 

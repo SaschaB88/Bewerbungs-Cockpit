@@ -19,7 +19,7 @@ const {
   addDocument,
   updateDocument,
   SCHEMA_VERSION,
-} = require("../src/db");
+} = require("../src/domain");
 const {
   documentsRoot,
   sanitizeFileName,

@@ -7,7 +7,7 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { openDatabase, createApplication, SCHEMA_VERSION } = require("../src/db");
+const { openDatabase, createApplication, SCHEMA_VERSION } = require("../src/domain");
 
 function makeFile(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bc-choice-"));

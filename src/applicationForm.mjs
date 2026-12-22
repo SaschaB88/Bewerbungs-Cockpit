@@ -1,6 +1,6 @@
 // Prüfung der Bewerbungsformulare (Anlegen und Bearbeiten) im Renderer.
 //
-// Review P4 "Pflichtfelder angleichen": Formular und Backend (src/db.js)
+// Review P4 "Pflichtfelder angleichen": Formular und Backend (src/domain/)
 // verlangen dieselben Pflichtfelder. Pflicht ist nur das Unternehmen; die
 // Rolle bleibt freiwillig, weil es z. B. bei Initiativbewerbungen keine
 // ausgeschriebene Stelle gibt. Der Status hat immer einen gültigen Wert.
@@ -9,7 +9,7 @@
 
 import { safeHttpUrl } from './applicationTimeline.mjs'
 
-// Pflichtfelder des Formulars; muss zu createApplication in src/db.js passen.
+// Pflichtfelder des Formulars; muss zu createApplication in src/domain/applications.js passen.
 export const REQUIRED_APPLICATION_FIELDS = Object.freeze(['company', 'status'])
 
 export function isRequiredApplicationField(name) {

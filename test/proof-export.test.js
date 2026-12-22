@@ -7,7 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { DEFAULT_SETTINGS } = require("../src/appSettings");
 
-const { openDatabase, createApplication, listApplications, getSettings, updateSettings, SCHEMA_VERSION } = require("../src/db");
+const { openDatabase, createApplication, listApplications, getSettings, updateSettings, SCHEMA_VERSION } = require("../src/domain");
 const {
   parsePeriod,
   monthPeriod,
