@@ -44,7 +44,7 @@ Alle Daten bleiben auf deinem Rechner. Es gibt kein Konto, keine Anmeldung und k
 
 Du musst nichts programmieren und nichts zusätzlich installieren.
 
-1. Öffne die Seite **[Releases](https://github.com/SaschaB88/Bewerbungsnachweise/releases)** (rechts auf der GitHub-Seite des Projekts).
+1. Öffne die Seite **[Releases](https://github.com/SaschaB88/Bewerbungs-Cockpit/releases)** (rechts auf der GitHub-Seite des Projekts).
 2. Lade beim obersten (neuesten) Eintrag die Datei für dein System herunter:
    - Windows: `Bewerbungs-Cockpit-Setup-X.Y.Z.exe` (empfohlen, Installer mit automatischen Updates)
    - Windows ohne Installation: `Bewerbungs-Cockpit-Portable-X.Y.Z.zip` (kein automatisches Update)
