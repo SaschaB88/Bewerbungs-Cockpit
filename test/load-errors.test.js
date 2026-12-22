@@ -59,8 +59,8 @@ test("Main-Prozess: Lese-Handler melden fehlende Datenbank als Fehler", () => {
     .readdirSync(dir)
     .map(file => fs.readFileSync(path.join(dir, file), "utf8"))
     .join("\n");
-  const main = fs.readFileSync(path.join(__dirname, "../electron/main.js"), "utf8");
+  const database = fs.readFileSync(path.join(__dirname, "../electron/database.js"), "utf8");
   assert.ok(!/if \(!(dbHandle|getDb\(\))\) return/.test(handlers), "kein stilles Leer-Ergebnis ohne Datenbank");
   assert.match(handlers, /handle\.db\("get-stats"/);
-  assert.ok(/dialog\.showErrorBox\(/.test(main), "Dialog bei DB-Init-Fehler");
+  assert.ok(/dialog\.showErrorBox\(/.test(database), "Dialog bei DB-Init-Fehler");
 });

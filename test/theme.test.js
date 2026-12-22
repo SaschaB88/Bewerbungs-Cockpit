@@ -92,10 +92,10 @@ test("Fensterhintergrund passt zu den Farben in style.css", async () => {
 });
 
 test("main.js setzt backgroundColor und nativeTheme aus den Einstellungen (B2-5)", () => {
-  const main = fs.readFileSync(path.join(__dirname, "..", "electron", "main.js"), "utf8");
-  assert.ok(!main.includes('backgroundColor: "#0f1115"'));
-  assert.match(main, /backgroundColor: currentWindowBackground\(\)/);
-  assert.match(main, /nativeTheme\.themeSource = /);
+  const read = file => fs.readFileSync(path.join(__dirname, "..", "electron", file), "utf8");
+  assert.ok(!read("window.js").includes('backgroundColor: "#0f1115"'));
+  assert.match(read("main.js"), /backgroundColor: theme\.windowBackground\(\)/);
+  assert.match(read("theme.js"), /nativeTheme\.themeSource = /);
 });
 
 test("Standard ist Dunkel, auch wenn das System hell ist (B2-5)", async () => {

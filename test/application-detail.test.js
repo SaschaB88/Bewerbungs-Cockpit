@@ -197,7 +197,7 @@ test("Renderer-CSP verbietet Inline-Script, eval und fremde Quellen", async () =
 });
 
 test("Detailseite: kein separates Detailfenster und kein ungeprüftes HTML im Renderer", () => {
-  const main = read("electron/main.js");
+  const main = read("electron/main.js") + read("electron/navigation.js") + read("electron/window.js") + read("electron/ipc/applications.js");
   const preload = read("preload/index.js");
   const app = rendererSource();
   assert.ok(!main.includes("open-application-window"), "IPC für das alte Detailfenster entfernt");
