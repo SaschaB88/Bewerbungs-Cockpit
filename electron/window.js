@@ -6,6 +6,7 @@ const { BrowserWindow } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
 const { dashboardData, renderDashboard, PRODUCT_NAME } = require("../src/dashboard");
+const { channelsArgument } = require("./channels");
 
 // Die gebaute Oberfläche (npm run build:renderer).
 const DIST_INDEX = path.resolve(__dirname, "../dist/index.html");
@@ -63,7 +64,9 @@ function createWindow({ hidden = false, backgroundColor, hideOnClose, onHide, on
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
       preload: path.join(__dirname, "../preload/index.js"),
+      additionalArguments: [channelsArgument()],
     },
     title: PRODUCT_NAME,
   });

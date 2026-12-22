@@ -7,6 +7,7 @@ const { listActivities, createActivity, updateActivity, deleteActivity, getActiv
 const { buildIcs, icsFileName } = require("../../src/reminders");
 const { chooseSavePath } = require("./dialogs");
 const { splitId } = require("./handle");
+const { CHANNELS } = require("../channels");
 
 // Termin (Aktivität mit Datum) als .ics-Datei speichern, z. B. für ein
 // Vorstellungsgespräch im Kalender.
@@ -28,15 +29,15 @@ async function exportActivityIcs(db, activityId, event) {
 }
 
 function registerActivityHandlers(handle, { getDb }) {
-  handle.any("get-activity-type-options", () => getActivityTypeOptions());
-  handle.db("list-activities", () => listActivities(getDb()));
-  handle.db("create-activity", payload => createActivity(getDb(), payload || {}));
-  handle.db("update-activity", payload => {
+  handle.any(CHANNELS.getActivityTypeOptions, () => getActivityTypeOptions());
+  handle.db(CHANNELS.listActivities, () => listActivities(getDb()));
+  handle.db(CHANNELS.createActivity, payload => createActivity(getDb(), payload || {}));
+  handle.db(CHANNELS.updateActivity, payload => {
     const { id, patch } = splitId(payload);
     return updateActivity(getDb(), id, patch);
   });
-  handle.db("delete-activity", id => deleteActivity(getDb(), id));
-  handle.db("export-activity-ics", (activityId, event) => exportActivityIcs(getDb(), activityId, event));
+  handle.db(CHANNELS.deleteActivity, id => deleteActivity(getDb(), id));
+  handle.db(CHANNELS.exportActivityIcs, (activityId, event) => exportActivityIcs(getDb(), activityId, event));
 }
 
 module.exports = { registerActivityHandlers };

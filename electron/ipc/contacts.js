@@ -15,26 +15,27 @@ const {
   deleteCompany,
 } = require("../../src/domain");
 const { splitId } = require("./handle");
+const { CHANNELS } = require("../channels");
 
 function registerContactHandlers(handle, { getDb }) {
-  handle.db("list-contacts", () => listContacts(getDb()));
-  handle.db("create-contact", payload => createContact(getDb(), payload || {}));
-  handle.db("update-contact", payload => {
+  handle.db(CHANNELS.listContacts, () => listContacts(getDb()));
+  handle.db(CHANNELS.createContact, payload => createContact(getDb(), payload || {}));
+  handle.db(CHANNELS.updateContact, payload => {
     const { id, patch } = splitId(payload);
     return updateContact(getDb(), id, patch);
   });
-  handle.db("delete-contact", id => deleteContact(getDb(), id));
+  handle.db(CHANNELS.deleteContact, id => deleteContact(getDb(), id));
 
-  handle.db("link-contact", payload => linkContactToApplication(getDb(), payload && payload.contactId, payload && payload.applicationId));
-  handle.db("unlink-contact", payload => unlinkContactFromApplication(getDb(), payload && payload.contactId, payload && payload.applicationId));
+  handle.db(CHANNELS.linkContact, payload => linkContactToApplication(getDb(), payload && payload.contactId, payload && payload.applicationId));
+  handle.db(CHANNELS.unlinkContact, payload => unlinkContactFromApplication(getDb(), payload && payload.contactId, payload && payload.applicationId));
 
-  handle.db("list-companies", () => listCompanies(getDb()));
-  handle.db("create-company", payload => createCompany(getDb(), payload || {}));
-  handle.db("update-company", payload => {
+  handle.db(CHANNELS.listCompanies, () => listCompanies(getDb()));
+  handle.db(CHANNELS.createCompany, payload => createCompany(getDb(), payload || {}));
+  handle.db(CHANNELS.updateCompany, payload => {
     const { id, patch } = splitId(payload);
     return updateCompany(getDb(), id, patch);
   });
-  handle.db("delete-company", id => deleteCompany(getDb(), id));
+  handle.db(CHANNELS.deleteCompany, id => deleteCompany(getDb(), id));
 }
 
 module.exports = { registerContactHandlers };

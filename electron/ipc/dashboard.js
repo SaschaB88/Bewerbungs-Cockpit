@@ -8,26 +8,27 @@ const { computeSourceStats } = require("../../src/sourceStats");
 const { computeMonthlyGoal, monthlyGoalText } = require("../../src/monthlyGoal");
 const { groupReminders } = require("../../src/reminders");
 const { applyReminderAction } = require("../../src/reminderActions");
+const { CHANNELS } = require("../channels");
 
 function registerDashboardHandlers(handle, { getDb, currentReminders }) {
   // Kennzahlen fürs Dashboard (Review Punkt 10).
-  handle.any("get-dashboard-stats", () => {
+  handle.any(CHANNELS.getDashboardStats, () => {
     const applications = getDb() ? listApplications(getDb()) : [];
     // "sources": Auswertung nach Fundstelle und Art (Review F11)
     return { ...dashboardStatsView(computeDashboardStats(applications)), sources: computeSourceStats(applications) };
   });
 
   // Monatsziel fürs Dashboard: Fortschritt im laufenden Kalendermonat.
-  handle.db("get-monthly-goal", () => {
+  handle.db(CHANNELS.getMonthlyGoal, () => {
     const progress = computeMonthlyGoal(listApplications(getDb()), getSettings(getDb()).monthly_goal);
     return { ...progress, text: monthlyGoalText(progress) };
   });
 
   // Block "Als Nächstes" im Dashboard.
-  handle.db("get-reminders", () => ({ ...groupReminders(currentReminders()), upcomingDays: getSettings(getDb()).upcoming_days }));
+  handle.db(CHANNELS.getReminders, () => ({ ...groupReminders(currentReminders()), upcomingDays: getSettings(getDb()).upcoming_days }));
 
   // Erinnerung abhaken oder verschieben (Review 2, F1).
-  handle.db("act-on-reminder", payload => {
+  handle.db(CHANNELS.actOnReminder, payload => {
     const { applicationId, action } = payload || {};
     return applyReminderAction(getDb(), applicationId, action);
   });

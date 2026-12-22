@@ -7,6 +7,7 @@ const { app } = require("electron");
 const path = require("node:path");
 const autoBackup = require("../../src/autoBackup");
 const { chooseFiles } = require("./dialogs");
+const { CHANNELS } = require("../channels");
 
 const userData = () => app.getPath("userData");
 const describeCurrent = () => autoBackup.describeAutoBackup(autoBackup.loadConfig(userData()));
@@ -40,10 +41,10 @@ function runNow(db, documentsDir) {
 }
 
 function registerAutoBackupHandlers(handle, { getDb, getDocumentsDir, onAutoBackupFolderChosen }) {
-  handle.any("get-auto-backup", () => describeCurrent());
-  handle.any("update-auto-backup", patch => updateSettings(patch));
-  handle.any("choose-auto-backup-folder", (_payload, event) => chooseFolder(event, onAutoBackupFolderChosen));
-  handle.documents("run-auto-backup", () => runNow(getDb(), getDocumentsDir()));
+  handle.any(CHANNELS.getAutoBackup, () => describeCurrent());
+  handle.any(CHANNELS.updateAutoBackup, patch => updateSettings(patch));
+  handle.any(CHANNELS.chooseAutoBackupFolder, (_payload, event) => chooseFolder(event, onAutoBackupFolderChosen));
+  handle.documents(CHANNELS.runAutoBackup, () => runNow(getDb(), getDocumentsDir()));
 }
 
 module.exports = { registerAutoBackupHandlers };

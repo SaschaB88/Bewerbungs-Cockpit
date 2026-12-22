@@ -11,6 +11,8 @@ const { pathToFileURL } = require("node:url");
 const { createHandle, createSenderCheck, splitId, NOT_READY, UNTRUSTED } = require("../electron/ipc/handle");
 const { createPendingSelection } = require("../electron/ipc/pendingSelection");
 const { registerIpcHandlers } = require("../electron/ipc");
+const { REQUESTS, EVENTS, ARGUMENT_PREFIX } = require("../electron/channels");
+const { denyPermissions } = require("../electron/permissions");
 
 function fakeIpc() {
   const channels = new Map();
@@ -64,12 +66,27 @@ test("Wrapper prüft Absender und Datenbank, bevor der Handler läuft", async ()
   assert.strictEqual(calls, 2);
 });
 
-test("jeder Kanal aus dem Preload hat genau einen Handler", () => {
+test("jeder Kanal hat genau einen Handler und wird vom Preload benutzt", () => {
   const ipcMain = fakeIpc();
   registerIpcHandlers({ ipcMain, getDb: () => null, getDocumentsDir: () => null, isTrustedSender: () => true });
+  assert.deepStrictEqual([...ipcMain.channels.keys()].sort(), Object.values(REQUESTS).sort());
+
   const preload = fs.readFileSync(path.join(__dirname, "..", "preload", "index.js"), "utf8");
-  const used = [...new Set([...preload.matchAll(/ipcRenderer\.invoke\(\s*"([^"]+)"/g)].map(m => m[1]))];
-  assert.deepStrictEqual([...ipcMain.channels.keys()].sort(), used.sort());
+  const keys = pattern => [...new Set([...preload.matchAll(pattern)].map(m => m[1]))].sort();
+  assert.deepStrictEqual(keys(/ipcRenderer\.invoke\(\s*channels\.(\w+)/g), Object.keys(REQUESTS).sort());
+  assert.deepStrictEqual(keys(/ipcRenderer\.on\(\s*channels\.(\w+)/g), Object.keys(EVENTS).sort());
+  assert.ok(!/ipcRenderer\.\w+\(\s*["'`]/.test(preload), "Kanalname nicht fest im Preload");
+  assert.ok(preload.includes(`"${ARGUMENT_PREFIX}"`), "gleiches Startargument");
+});
+
+test("Berechtigungsanfragen werden abgelehnt", () => {
+  let request;
+  let check;
+  denyPermissions({ setPermissionRequestHandler: fn => (request = fn), setPermissionCheckHandler: fn => (check = fn) });
+  let answer;
+  request(null, "geolocation", value => (answer = value));
+  assert.strictEqual(answer, false);
+  assert.strictEqual(check(null, "clipboard-read"), false);
 });
 
 test("splitId und gemerkte Auswahl", () => {
