@@ -1,0 +1,36 @@
+"use strict";
+
+// IPC: Dashboard: Kennzahlen, Monatsziel und Erinnerungen.
+
+const { listApplications, getSettings } = require("../../src/domain");
+const { computeDashboardStats, dashboardStatsView } = require("../../src/dashboardStats");
+const { computeSourceStats } = require("../../src/sourceStats");
+const { computeMonthlyGoal, monthlyGoalText } = require("../../src/monthlyGoal");
+const { groupReminders } = require("../../src/reminders");
+const { applyReminderAction } = require("../../src/reminderActions");
+
+function registerDashboardHandlers(handle, { getDb, currentReminders }) {
+  // Kennzahlen fürs Dashboard (Review Punkt 10).
+  handle.any("get-dashboard-stats", () => {
+    const applications = getDb() ? listApplications(getDb()) : [];
+    // "sources": Auswertung nach Fundstelle und Art (Review F11)
+    return { ...dashboardStatsView(computeDashboardStats(applications)), sources: computeSourceStats(applications) };
+  });
+
+  // Monatsziel fürs Dashboard: Fortschritt im laufenden Kalendermonat.
+  handle.db("get-monthly-goal", () => {
+    const progress = computeMonthlyGoal(listApplications(getDb()), getSettings(getDb()).monthly_goal);
+    return { ...progress, text: monthlyGoalText(progress) };
+  });
+
+  // Block "Als Nächstes" im Dashboard.
+  handle.db("get-reminders", () => ({ ...groupReminders(currentReminders()), upcomingDays: getSettings(getDb()).upcoming_days }));
+
+  // Erinnerung abhaken oder verschieben (Review 2, F1).
+  handle.db("act-on-reminder", payload => {
+    const { applicationId, action } = payload || {};
+    return applyReminderAction(getDb(), applicationId, action);
+  });
+}
+
+module.exports = { registerDashboardHandlers };
