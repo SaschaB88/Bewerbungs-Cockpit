@@ -71,4 +71,18 @@ describe('Einstellungen: automatische Sicherung', () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith('Sicherung gespeichert'))
     expect(await screen.findByText(/Im Ordner liegen 1 Stand/)).toBeTruthy()
   })
+
+  it('zeigt die Warnung zu fehlenden Dokumenten und meldet nicht einfach Erfolg', async () => {
+    const warning = 'In der letzten Sicherung fehlt 1 Dokument: cv.pdf.'
+    const state = info({ enabled: true, folder: 'D:\\S', existing: 1, lastSuccessAt: '2026-03-01T10:00:00.000Z', lastWarning: warning })
+    mockApi({
+      getAutoBackup: vi.fn(async () => info({ enabled: true, folder: 'D:\\S' })),
+      runAutoBackup: vi.fn(async () => ({ ok: true, error: null, ...state })),
+    })
+    const toast = vi.fn()
+    const { user } = renderForm(<AutoBackupSection toast={toast} />)
+    await user.click(await screen.findByRole('button', { name: 'Jetzt sichern' }))
+    expect((await screen.findByRole('alert')).textContent).toContain('cv.pdf')
+    expect(toast).toHaveBeenCalledWith('Sicherung gespeichert, aber unvollständig')
+  })
 })
