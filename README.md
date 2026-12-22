@@ -246,12 +246,12 @@ Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Tem
 - `preload/index.js`: sichere Brücke zwischen Oberfläche und Main-Prozess (keine Node-APIs im Renderer)
 - `renderer/api/`: Zugriff der Oberfläche auf den Main-Prozess, je Bereich eine Datei; `window.api` wird nur dort benutzt (ESLint-Regel)
 - `renderer/`: React-Oberfläche
-  - `App.jsx`: Rahmen, Navigation, Tastenkürzel, Toasts
+  - `App.jsx`: Rahmen und Navigation; Tastenkürzel, Toasts und der Dialog „Neue Bewerbung“ liegen in Hooks
   - `pages/`: eine Datei je Seite (`DashboardPage`, `ApplicationsPage`, `CompaniesPage`, `ContactsPage`, `ActivitiesPage`, `ProofPage`, `TrashPage`, `DataPage` für Datensicherung, `SettingsPage`)
-  - `components/`: Dialog (`Modal.jsx` mit Fokusfalle), Detailseite, Statusauswahl, Dokumente, „Als Nächstes“, Monatsziel usw.
-  - `forms/`: ein Formular je Datentyp, Anlegen und Bearbeiten gemeinsam
-  - `hooks/`: Auswahllisten per IPC (`options.js`), Zustand über Seitenwechsel hinweg (`useSessionState.js`)
-  - `lib/format.js`: Anzeige-Helfer (Anschrift, Aktivitätstyp usw.)
+  - `components/`: Dialog (`Modal.jsx` mit Fokusfalle, `ConfirmDialog.jsx` für Lösch-Rückfragen), Detailseite, Statusauswahl, Dokumente, „Als Nächstes“, Monatsziel usw.; die Teile größerer Bereiche liegen in Unterordnern (`applications/`, `detail/`, `data/`, `proof/`, `settings/` …)
+  - `forms/`: ein Formular je Datentyp, Anlegen und Bearbeiten gemeinsam; Feldgruppen und Fußzeile in `forms/fields/`
+  - `hooks/`: Zustand und Abläufe der Oberfläche (Laden, Speichern, Löschen), Auswahllisten per IPC (`options.js`), Zustand über Seitenwechsel hinweg (`useSessionState.js`)
+  - `lib/`: Helfer ohne React: Anzeige (`format.js`: Anschrift, Aktivitätstyp usw.), Formularwerte, Zählwörter
   - `DataStore.jsx`: gemeinsamer Datenstore (Context + `useReducer`); nach einer Änderung werden nur die betroffenen Listen neu geladen
   - `appContext.js`: app-weite Kontexte für Toasts und „Neue Bewerbung“
   - `style.css`

@@ -1,17 +1,56 @@
 import React, { useState } from 'react'
 import { userMessage } from '../../src/userMessage.mjs'
-import { formatDay, formatRelative } from '../../src/dateFormat.mjs'
 import { useDataActions, useResource } from '../DataStore.jsx'
 import { useToast } from '../appContext.js'
-import { formatAddress } from '../lib/format.js'
-import Icon from '../components/Icon.jsx'
 import Modal from '../components/Modal.jsx'
 import EmptyState from '../components/EmptyState.jsx'
-import { ExternalLink } from '../components/links.jsx'
+import CompaniesTable from '../components/companies/CompaniesTable.jsx'
+import DeleteCompanyDialog from '../components/companies/DeleteCompanyDialog.jsx'
 import CompanyForm from '../forms/CompanyForm.jsx'
 import { contactsApi } from '../api/contacts.js'
 
 // --- Firmen (Review Punkt 13) ------------------------------------------------
+
+// Speichern schließt den Dialog und meldet sich im Toast.
+function DialogForm({ item, onClose, message }) {
+  const flash = useToast()
+  return (
+    <CompanyForm
+      item={item}
+      onCancel={onClose}
+      onSaved={() => {
+        onClose()
+        flash(message)
+      }}
+    />
+  )
+}
+
+function useCompanyDelete() {
+  const [confirmItem, setConfirmItem] = useState(null)
+  const [deleteError, setDeleteError] = useState(null)
+  const flash = useToast()
+  const { changed, removeItem } = useDataActions()
+
+  const ask = item => {
+    setDeleteError(null)
+    setConfirmItem(item)
+  }
+
+  const confirmDelete = async () => {
+    try {
+      await contactsApi.deleteCompany(confirmItem.id)
+      setConfirmItem(null)
+      removeItem('companies', confirmItem.id)
+      changed('company')
+      flash('Firma gelöscht')
+    } catch (e) {
+      setDeleteError(userMessage(e))
+    }
+  }
+
+  return { confirmItem, deleteError, ask, close: () => setConfirmItem(null), confirmDelete }
+}
 
 export default function CompaniesPage() {
   const companiesResource = useResource('companies')
@@ -19,10 +58,15 @@ export default function CompaniesPage() {
   const { loading, error } = companiesResource
   const [showForm, setShowForm] = useState(false)
   const [editItem, setEditItem] = useState(null)
-  const [confirmItem, setConfirmItem] = useState(null)
-  const [deleteError, setDeleteError] = useState(null)
-  const flash = useToast()
-  const { changed, removeItem } = useDataActions()
+  const deletion = useCompanyDelete()
+  const openCreate = () => {
+    setEditItem(null)
+    setShowForm(true)
+  }
+  const openEdit = item => {
+    setShowForm(false)
+    setEditItem(item)
+  }
 
   return (
     <div>
@@ -30,26 +74,14 @@ export default function CompaniesPage() {
         <h1>Firmen</h1>
         <p>Arbeitgeber mit Anschrift. Bewerbungen und Kontakte verweisen auf ihre Firma; neue Firmen entstehen auch beim Anlegen einer Bewerbung.</p>
         <div className="actions">
-          <button
-            className="btn btn-primary"
-            onClick={() => {
-              setEditItem(null)
-              setShowForm(true)
-            }}
-          >
+          <button className="btn btn-primary" onClick={openCreate}>
             Firma hinzufügen
           </button>
         </div>
       </header>
       {showForm && (
         <Modal label="Neue Firma" onClose={() => setShowForm(false)}>
-          <CompanyForm
-            onCancel={() => setShowForm(false)}
-            onSaved={() => {
-              setShowForm(false)
-              flash('Firma gespeichert')
-            }}
-          />
+          <DialogForm onClose={() => setShowForm(false)} message="Firma gespeichert" />
         </Modal>
       )}
       {loading && <p>Lädt…</p>}
@@ -61,128 +93,20 @@ export default function CompaniesPage() {
             title="Noch keine Firmen"
             text="Firmen entstehen automatisch, wenn du eine Bewerbung einträgst. Du kannst sie auch direkt anlegen, z. B. mit Anschrift für den Nachweis."
           >
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => {
-                setEditItem(null)
-                setShowForm(true)
-              }}
-            >
+            <button type="button" className="btn btn-primary" onClick={openCreate}>
               Firma hinzufügen
             </button>
           </EmptyState>
         ) : (
-          <div className="panel">
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Firma</th>
-                    <th>Anschrift</th>
-                    <th>Website</th>
-                    <th>Bewerbungen</th>
-                    <th>Kontakte</th>
-                    <th>Aktionen</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {companies.map(c => {
-                    const address = formatAddress(c)
-                    return (
-                      <tr key={c.id}>
-                        <td>{c.name}</td>
-                        <td>{address.length ? address.map((line, i) => <div key={i}>{line}</div>) : '–'}</td>
-                        <td>{c.website ? <ExternalLink value={c.website} label="Website" /> : '–'}</td>
-                        <td>
-                          {c.application_count}
-                          {c.last_applied_at ? (
-                            <span className="panel-subtitle">
-                              {' '}
-                              · zuletzt {formatDay(c.last_applied_at)} ({formatRelative(c.last_applied_at)})
-                            </span>
-                          ) : null}
-                        </td>
-                        <td>{c.contact_count}</td>
-                        <td>
-                          <div className="actions">
-                            <button
-                              className="icon-btn"
-                              aria-label="Bearbeiten"
-                              title="Bearbeiten"
-                              onClick={() => {
-                                setShowForm(false)
-                                setEditItem(c)
-                              }}
-                            >
-                              <Icon name="edit" />
-                            </button>
-                            <button
-                              className="icon-btn icon-btn-danger"
-                              aria-label="Löschen"
-                              disabled={c.application_count > 0}
-                              title={c.application_count > 0 ? 'Firmen mit Bewerbungen können nicht gelöscht werden' : 'Löschen'}
-                              onClick={() => {
-                                setDeleteError(null)
-                                setConfirmItem(c)
-                              }}
-                            >
-                              <Icon name="trash" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <CompaniesTable companies={companies} onEdit={openEdit} onDelete={deletion.ask} />
         ))}
       {editItem && (
         <Modal label="Firma bearbeiten" onClose={() => setEditItem(null)}>
-          <CompanyForm
-            item={editItem}
-            onCancel={() => setEditItem(null)}
-            onSaved={() => {
-              setEditItem(null)
-              flash('Firma aktualisiert')
-            }}
-          />
+          <DialogForm item={editItem} onClose={() => setEditItem(null)} message="Firma aktualisiert" />
         </Modal>
       )}
-      {confirmItem && (
-        <Modal label="Firma löschen?" role="alertdialog" onClose={() => setConfirmItem(null)}>
-          <h2>Firma löschen?</h2>
-          <p>
-            Möchtest du die Firma „{confirmItem.name}“ wirklich löschen?
-            {confirmItem.contact_count > 0
-              ? ` ${confirmItem.contact_count === 1 ? 'Der Kontakt bleibt' : `Die ${confirmItem.contact_count} Kontakte bleiben`} ohne Firma erhalten.`
-              : ''}
-          </p>
-          {deleteError && <p className="form-error">{deleteError}</p>}
-          <div className="modal-actions">
-            <button className="btn btn-ghost" onClick={() => setConfirmItem(null)}>
-              Abbrechen
-            </button>
-            <button
-              className="btn btn-danger"
-              onClick={async () => {
-                try {
-                  await contactsApi.deleteCompany(confirmItem.id)
-                  setConfirmItem(null)
-                  removeItem('companies', confirmItem.id)
-                  changed('company')
-                  flash('Firma gelöscht')
-                } catch (e) {
-                  setDeleteError(userMessage(e))
-                }
-              }}
-            >
-              Löschen
-            </button>
-          </div>
-        </Modal>
+      {deletion.confirmItem && (
+        <DeleteCompanyDialog item={deletion.confirmItem} error={deletion.deleteError} onClose={deletion.close} onConfirm={deletion.confirmDelete} />
       )}
     </div>
   )

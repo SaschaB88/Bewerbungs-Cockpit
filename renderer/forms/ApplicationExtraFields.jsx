@@ -61,7 +61,8 @@ function SourceField({ form, onChange, sources, idPrefix }) {
   )
 }
 
-export default function ApplicationExtraFields({ form, onChange, options, idPrefix, showArchived = true }) {
+// Die Feldarten des Abschnitts, an ein Formular gebunden.
+function fieldHelpers({ form, onChange, idPrefix }) {
   const id = name => `${idPrefix}-${name}`
   const select = (name, label, list) => (
     <div className="form-row">
@@ -88,6 +89,11 @@ export default function ApplicationExtraFields({ form, onChange, options, idPref
       <input id={id(name)} type="date" name={name} value={form[name]} onChange={onChange} />
     </div>
   )
+  return { id, select, text, date }
+}
+
+function ProofGroup({ fields, form, onChange, options, idPrefix }) {
+  const { id, select, text, date } = fields
   return (
     <>
       <h3 className="form-section-title">Nachweis</h3>
@@ -103,11 +109,25 @@ export default function ApplicationExtraFields({ form, onChange, options, idPref
       </div>
       {form.placement_proposal && text('vv_number', 'VV-Nummer')}
       {form.placement_proposal && date('vv_response_due', 'Rückmeldung bis')}
+    </>
+  )
+}
 
+function DeadlineGroup({ fields }) {
+  const { date } = fields
+  return (
+    <>
       <h3 className="form-section-title">Fristen</h3>
       {date('deadline', 'Bewerbungsschluss')}
       {date('follow_up_at', 'Nachfassen am')}
+    </>
+  )
+}
 
+function EmployerGroup({ fields, options }) {
+  const { text, select } = fields
+  return (
+    <>
       <h3 className="form-section-title">Arbeitgeber und Stelle</h3>
       <p className="form-row full panel-subtitle">
         Die Anschrift nur eintragen, wenn sie von der Anschrift der Firma abweicht (z. B. Niederlassung). Sonst gilt die Firmenanschrift von der Seite „Firmen“.
@@ -119,7 +139,14 @@ export default function ApplicationExtraFields({ form, onChange, options, idPref
       {select('work_mode', 'Vor Ort / Remote', options.workModes)}
       {select('employment_type', 'Anstellungsart', options.employmentTypes)}
       {text('salary_range', 'Gehaltsrahmen', { placeholder: 'z. B. 50.000–60.000 € p. a.' })}
+    </>
+  )
+}
 
+function ResultGroup({ fields, form, onChange, options, showArchived }) {
+  const { id, select, date } = fields
+  return (
+    <>
       <h3 className="form-section-title">Ergebnis</h3>
       {select('result', 'Ergebnis', options.results)}
       {date('closed_at', 'Abgeschlossen am')}
@@ -131,6 +158,18 @@ export default function ApplicationExtraFields({ form, onChange, options, idPref
           </label>
         </div>
       )}
+    </>
+  )
+}
+
+export default function ApplicationExtraFields({ form, onChange, options, idPrefix, showArchived = true }) {
+  const fields = fieldHelpers({ form, onChange, idPrefix })
+  return (
+    <>
+      <ProofGroup fields={fields} form={form} onChange={onChange} options={options} idPrefix={idPrefix} />
+      <DeadlineGroup fields={fields} />
+      <EmployerGroup fields={fields} options={options} />
+      <ResultGroup fields={fields} form={form} onChange={onChange} options={options} showArchived={showArchived} />
     </>
   )
 }

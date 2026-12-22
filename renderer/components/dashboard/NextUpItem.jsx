@@ -1,0 +1,63 @@
+import React from 'react'
+import { formatDay } from '../../../src/dateFormat.mjs'
+import { useOpenDetail } from '../../appContext.js'
+
+// Nur Nachfass-Erinnerungen und -Hinweise lassen sich abhaken oder verschieben;
+// Bewerbungsschluss und Rückmeldefrist setzt jemand anderes.
+const canAct = item => item.kind === 'follow_up' || item.kind === 'follow_up_hint'
+
+// Kurzstand der Checkliste am Button, z. B. " (2/5)".
+function prepBadge(item) {
+  const p = item.prep_progress
+  return p && p.total ? ` (${p.done}/${p.total})` : ''
+}
+
+function ReminderButtons({ item, busy, act }) {
+  return (
+    <span className="next-up-actions" role="group" aria-label={`Aktionen für ${item.company}`}>
+      <button type="button" className="btn btn-ghost btn-small" disabled={busy} onClick={() => act(item, 'done')}>
+        Erledigt
+      </button>
+      <button type="button" className="btn btn-ghost btn-small" disabled={busy} onClick={() => act(item, 'snooze3')}>
+        +3 Tage
+      </button>
+      <button type="button" className="btn btn-ghost btn-small" disabled={busy} onClick={() => act(item, 'snooze7')}>
+        +1 Woche
+      </button>
+    </span>
+  )
+}
+
+export default function NextUpItem({ item, actions, onPrep }) {
+  const openDetail = useOpenDetail()
+  const { busyKey, act, exportIcs } = actions
+  return (
+    <li className="next-up-item">
+      <span className={`next-up-kind kind-${item.kind}`}>{item.kind === 'appointment' ? item.title : item.label}</span>
+      <button type="button" className="link next-up-company" onClick={() => openDetail(item.application_id)}>
+        {item.company}
+        {item.role ? ` (${item.role})` : ''}
+      </button>
+      <span className="next-up-when">
+        {item.day ? `${formatDay(item.day)}, ` : ''}
+        {item.when}
+      </span>
+      {canAct(item) && <ReminderButtons item={item} busy={busyKey === item.key} act={act} />}
+      {item.kind === 'appointment' && (
+        <button type="button" className="btn btn-ghost btn-small" onClick={() => exportIcs(item)}>
+          .ics
+        </button>
+      )}
+      {item.prep_available && (
+        <button
+          type="button"
+          className="btn btn-ghost btn-small"
+          aria-label={`Gesprächsvorbereitung für ${item.company}`}
+          onClick={() => onPrep(item.activity_id)}
+        >
+          Vorbereitung{prepBadge(item)}
+        </button>
+      )}
+    </li>
+  )
+}
