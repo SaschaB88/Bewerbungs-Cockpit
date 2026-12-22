@@ -2,43 +2,11 @@
 
 // Firmen.
 
-const { isValidHttpUrl } = require("../httpUrl.mjs");
-const { COMPANY_TEXT_FIELDS } = require("../storage/rows");
 const { nextId, findCompanyByName, resolveCompanyByName } = require("../storage/integrity");
 const { persist, ensureJsonDb } = require("../storage/database");
-const { toPositiveNumber, compareByName } = require("./common");
-
-const MAX_COMPANY_TEXT_LENGTH = 2000;
-
-// Prüft die Textfelder einer Firma. Bei withDefaults (Neuanlage) bekommen
-// fehlende Felder null, sonst kommen nur die übergebenen Felder zurück.
-function parseCompanyFields(input, withDefaults) {
-  const out = {};
-  for (const name of COMPANY_TEXT_FIELDS) {
-    if (!Object.prototype.hasOwnProperty.call(input, name)) {
-      if (withDefaults) out[name] = null;
-      continue;
-    }
-    const value = input[name];
-    if (value !== null && value !== undefined && typeof value !== "string") {
-      throw new Error(`Invalid value for '${name}'`);
-    }
-    const trimmed = typeof value === "string" ? value.trim() : "";
-    if (trimmed.length > MAX_COMPANY_TEXT_LENGTH) throw new Error(`'${name}' is too long`);
-    if (name === "website" && trimmed && !isValidHttpUrl(trimmed)) {
-      throw new Error("Website must be a valid http(s) URL");
-    }
-    out[name] = trimmed || null;
-  }
-  return out;
-}
-
-function parseCompanyName(value) {
-  const name = typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
-  if (!name) throw new Error("'name' is required");
-  if (name.length > MAX_COMPANY_TEXT_LENGTH) throw new Error("'name' is too long");
-  return name;
-}
+const { hasOwn, toPositiveNumber, requireId } = require("../shared/input");
+const { compareByName } = require("./common");
+const { parseCompanyFields, parseCompanyName } = require("./input/companies");
 
 function findCompany(state, id) {
   const companyId = toPositiveNumber(id);
@@ -83,12 +51,11 @@ function createCompany(db, input = {}) {
 // Ändert eine Firma. Ein neuer Name gilt auch für alle ihre Bewerbungen.
 function updateCompany(db, id, patch = {}) {
   ensureJsonDb(db);
-  const companyId = Number(id);
-  if (!Number.isFinite(companyId) || companyId <= 0) throw new Error("Invalid id");
+  const companyId = requireId(id);
   const company = db.state.companies.find(row => row.id === companyId);
   if (!company) return { changes: 0 };
   let changed = false;
-  if (Object.prototype.hasOwnProperty.call(patch, "name")) {
+  if (hasOwn(patch, "name")) {
     const name = parseCompanyName(patch.name);
     const other = findCompanyByName(db.state, name);
     if (other && other.id !== company.id) throw new Error(`Die Firma "${name}" gibt es bereits.`);
@@ -117,8 +84,7 @@ function updateCompany(db, id, patch = {}) {
 // erhalten.
 function deleteCompany(db, id) {
   ensureJsonDb(db);
-  const companyId = Number(id);
-  if (!Number.isFinite(companyId) || companyId <= 0) throw new Error("Invalid id");
+  const companyId = requireId(id);
   const company = db.state.companies.find(row => row.id === companyId);
   if (!company) return { changes: 0 };
   const appCount = db.state.applications.filter(app => app.company_id === companyId).length;
@@ -132,8 +98,6 @@ function deleteCompany(db, id) {
   persist(db);
   return { changes: 1 };
 }
-
-// --- Kontakte ---------------------------------------------------------------
 
 // Anschrift der Firma für Anzeige und Nachweis, wenn die Bewerbung selbst
 // keine (abweichende) Anschrift hat.

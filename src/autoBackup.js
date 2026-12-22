@@ -25,6 +25,7 @@ const path = require("node:path");
 const { createBackup, writeBackupFile } = require("./backup");
 const { localDayString } = require("./applicationFields");
 const { writeFileAtomic } = require("./storage/atomicFile");
+const { hasOwn } = require("./shared/input");
 
 const CONFIG_FILE = "auto-backup.json";
 const INTERVALS = Object.freeze(["daily", "weekly"]);
@@ -104,15 +105,15 @@ function saveConfig(userDataDir, config) {
 function applySettingsPatch(config, patch) {
   if (!patch || typeof patch !== "object") throw new Error("Invalid settings");
   const next = { ...config };
-  if (Object.prototype.hasOwnProperty.call(patch, "enabled")) {
+  if (hasOwn(patch, "enabled")) {
     if (typeof patch.enabled !== "boolean") throw new Error("Invalid value for 'enabled'");
     next.enabled = patch.enabled;
   }
-  if (Object.prototype.hasOwnProperty.call(patch, "interval")) {
+  if (hasOwn(patch, "interval")) {
     if (!INTERVALS.includes(patch.interval)) throw new Error("Invalid value for 'interval'");
     next.interval = patch.interval;
   }
-  if (Object.prototype.hasOwnProperty.call(patch, "keep")) {
+  if (hasOwn(patch, "keep")) {
     const keep = parseKeep(patch.keep);
     if (keep === undefined) throw new Error(`Die Anzahl muss eine ganze Zahl zwischen ${MIN_KEEP} und ${MAX_KEEP} sein.`);
     next.keep = keep;
