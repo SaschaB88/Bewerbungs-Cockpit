@@ -289,6 +289,6 @@ Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Tem
 
 ### Daten im Detail
 - Pfad unter Electron: `app.getPath('userData')/apptracker.json`, außerhalb von Electron `./data/apptracker.json`.
-- Vor dem ersten Speichern jeder Sitzung wird der letzte gültige Stand als `apptracker.json.bak1` gesichert, ältere rücken bis `.bak5` nach.
+- Vor dem ersten Speichern jeder Sitzung wird der letzte gültige Stand als `apptracker.json.bak1` gesichert, ältere rücken bis `.bak5` nach. Scheitert das (z. B. gesperrte Datei), wird trotzdem gespeichert und die App meldet es. Ist `apptracker.json` beschädigt, lädt sie das neueste gültige Backup.
 - Ist `apptracker.json` beim Start unlesbar, wird sie als `apptracker.json.corrupt-<Zeitstempel>` gesichert und das jüngste gültige Backup geladen.
 - Das Design (hell/dunkel) liegt im `localStorage` des Renderers, nicht in der JSON-Datei.
