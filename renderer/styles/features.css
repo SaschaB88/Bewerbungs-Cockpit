@@ -19,6 +19,12 @@
   align-items: center;
   gap: 6px;
 }
+.bulk-archive {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
 .bulk-bar .form-error {
   flex-basis: 100%;
 }

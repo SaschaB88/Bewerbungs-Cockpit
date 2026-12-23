@@ -11,7 +11,7 @@ import ErrorMessage from './ErrorMessage.jsx'
 // disabled: während die Bewerbung im Formular bearbeitet wird, damit Tabelle
 // und Formular den Status nicht gegeneinander ändern.
 export default function StatusQuickSelect({ app, options, disabled = false }) {
-  const { saving, error, draft, setDraft, shown, choose, applyChange } = useStatusChange(app)
+  const { saving, error, draft, setDraft, shown, offerArchive, choose, applyChange } = useStatusChange(app)
   const label = (options.find(o => o.value === shown) || {}).label || shown
   return (
     <div className="status-cell" onClick={e => e.stopPropagation()}>
@@ -40,7 +40,7 @@ export default function StatusQuickSelect({ app, options, disabled = false }) {
           Keine Rückmeldung?
         </button>
       )}
-      {draft && <StatusDateForm app={app} draft={draft} setDraft={setDraft} onSubmit={applyChange} />}
+      {draft && <StatusDateForm app={app} draft={draft} setDraft={setDraft} offerArchive={offerArchive} onSubmit={applyChange} />}
       <ErrorMessage as="div">{error}</ErrorMessage>
     </div>
   )

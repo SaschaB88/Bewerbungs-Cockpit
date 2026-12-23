@@ -47,6 +47,19 @@ test("Status verlassen von 'Geplant' setzt fehlendes Bewerbungsdatum wie die Ein
   assert.strictEqual(db.state.applications[0].applied_at, "2026-12-02");
 });
 
+test("Sammel-Status mit archive archiviert im selben Schritt", () => {
+  const { db, ids } = setup();
+  const res = bulkUpdateApplications(db, ids, { status: "rejected", status_changed_at: "2026-12-01", archive: true });
+  assert.strictEqual(res.changes, 3);
+  assert.ok(ids.every(id => row(db, id).status === "rejected" && row(db, id).archived === true));
+});
+
+test("Ungültiges archive ändert nichts", () => {
+  const { db, ids } = setup();
+  assert.throws(() => bulkUpdateApplications(db, ids, { status: "rejected", archive: "ja" }), /Invalid archive value/);
+  assert.ok(ids.every(id => row(db, id).status === "applied" && row(db, id).archived === false));
+});
+
 test("Archivieren und Dearchivieren; unveränderte Bewerbungen zählen nicht", () => {
   const { db, ids } = setup();
   assert.strictEqual(bulkUpdateApplications(db, [ids[0]], { archived: true }).changes, 1);

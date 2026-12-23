@@ -37,6 +37,28 @@ function setup(overrides = {}) {
 const rowBox = name => screen.findByRole('checkbox', { name: new RegExp(`${name}.*auswählen`) })
 
 describe('Sammelaktionen in der Liste (F9)', () => {
+  it('archiviert beim Setzen eines Endstands mit und nimmt nur das Archivieren zurück', async () => {
+    const { api, user, toasts } = setup()
+    await user.click(await rowBox('Alpha GmbH'))
+    const bar = screen.getByRole('region', { name: 'Sammelaktionen' })
+    const select = within(bar).getByLabelText('Neuer Status für die Auswahl')
+    await within(bar).findByRole('option', { name: 'Absage erhalten' })
+    await user.selectOptions(select, 'applied')
+    expect(within(bar).queryByRole('checkbox', { name: 'Auch archivieren' })).not.toBeInTheDocument()
+    await user.selectOptions(select, 'rejected')
+    await user.click(within(bar).getByRole('checkbox', { name: 'Auch archivieren' }))
+    await user.click(within(bar).getByRole('button', { name: 'Status setzen' }))
+    await waitFor(() =>
+      expect(api.bulkUpdateApplications).toHaveBeenCalledWith({
+        ids: [1],
+        change: { status: 'rejected', status_changed_at: expect.any(String), archive: true },
+      }),
+    )
+    await waitFor(() => expect(toasts[0]?.message).toBe('Status von 1 Bewerbung auf „Absage erhalten“ gesetzt und archiviert'))
+    await toasts[0].options.action.onClick()
+    expect(api.bulkUpdateApplications).toHaveBeenLastCalledWith({ ids: [1], change: { archived: false } })
+  })
+
   it('zeigt die Leiste erst bei einer Auswahl und zählt mit', async () => {
     const { user } = setup()
     await user.click(await rowBox('Alpha GmbH'))

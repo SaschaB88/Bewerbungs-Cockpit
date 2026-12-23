@@ -90,6 +90,7 @@ Die Liste aller Bewerbungen.
 - Spaltenüberschrift anklicken, um zu sortieren.
 - Den **Status** direkt in der Tabelle ändern.
 - **Nächster Schritt** zeigt Frist, Termin oder Nachfass-Hinweis, **Fundstelle** die Quelle. Das kleine Symbol neben der Firma öffnet die Anzeige.
+- Wechselst du den Status auf einen Endstand (Eingestellt, Absage erhalten, Zurückgezogen), kannst du die Bewerbung mit dem Häkchen **Archivieren** im selben Schritt archivieren, auch für mehrere ausgewählte Bewerbungen.
 - In der Zeile kannst du bearbeiten, duplizieren und **archivieren** (mit „Rückgängig“). Löschen geht über die Detailansicht.
 - Wartet eine Bewerbung seit mindestens 6 Wochen ohne Antwort und ohne Aktivität, schlägt die App **„Keine Rückmeldung?“** vor. Ein Klick setzt den Status entsprechend.
 - Ein Klick auf eine Zeile öffnet die **Detailansicht** mit Zeitstrahl, Kontakten, Firma, weiteren Bewerbungen bei derselben Firma, allen Nachweis-Angaben und den Dokumenten. Oben in der Detailansicht kannst du die Bewerbung bearbeiten, duplizieren, archivieren oder löschen.
