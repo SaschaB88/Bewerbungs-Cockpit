@@ -2,6 +2,10 @@
 
 // Laden der Datenbankdatei, bei Bedarf aus einer Sicherungskopie.
 
+/** @typedef {import("./types").State} State */
+/** @typedef {import("./types").Recovery} Recovery */
+/** @typedef {import("./types").LoadReport} LoadReport */
+
 const fs = require("node:fs");
 const path = require("node:path");
 const { documentsRoot, idsOnDisk } = require("../documentStore");
@@ -10,11 +14,13 @@ const { BACKUP_COUNT, backupPath, listTimedBackups } = require("./backupRotation
 
 const CORRUPT_COPY_COUNT = 5;
 
+/** @param {Date} [date] */
 function timestampForFileName(date = new Date()) {
   return date.toISOString().replace(/[:.]/g, "-");
 }
 
 // Kopien beschädigter Dateien neben base, älteste zuerst.
+/** @param {string} filePath */
 function listCorruptCopies(filePath) {
   const dir = path.dirname(filePath);
   const prefix = `${path.basename(filePath)}.corrupt-`;
@@ -28,6 +34,7 @@ function listCorruptCopies(filePath) {
 // Sichert eine beschädigte Datei unter einem eindeutigen Namen neben dem
 // Original. Derselbe Inhalt wird nicht noch einmal kopiert (Neustarts ohne
 // Speichern), und nur die letzten CORRUPT_COPY_COUNT Kopien bleiben.
+/** @param {string} filePath */
 function preserveCorruptFile(filePath) {
   const newest = listCorruptCopies(filePath).pop();
   if (newest && fs.readFileSync(newest).equals(fs.readFileSync(filePath))) return newest;
@@ -47,10 +54,13 @@ function preserveCorruptFile(filePath) {
 // Neuestes lesbares Backup unter .bak1 bis .bak5 und den zeitbasierten, nach
 // Änderungszeit. Bei Gleichstand zählt diese Reihenfolge (sort ist stabil).
 // candidates zählt die vorhandenen Dateien, auch unlesbare.
+/** @param {string} filePath */
 function findNewestBackup(filePath) {
+  /** @type {string[]} */
   const paths = [];
   for (let i = 1; i <= BACKUP_COUNT; i++) paths.push(backupPath(filePath, i));
   paths.push(...listTimedBackups(filePath));
+  /** @type {{ path: string, time: number }[]} */
   const candidates = [];
   for (const candidate of paths) {
     try {
@@ -75,6 +85,7 @@ function findNewestBackup(filePath) {
 // Ein automatisch geladener Stand kann älter sein. Damit die Papierkorb-Leerung
 // nicht sofort Dokumente löscht, die inzwischen wieder gebraucht wurden,
 // beginnt die Frist für alle Einträge neu.
+/** @param {State} state */
 function restartTrashPeriod(state) {
   const now = new Date().toISOString();
   state.trash = state.trash.map(entry => ({ ...entry, deleted_at: now }));
@@ -83,6 +94,10 @@ function restartTrashPeriod(state) {
 
 // Aus demselben Grund dürfen die ID-Zähler nicht hinter vorhandene
 // Dokumentordner und -dateien zurückfallen.
+/**
+ * @param {State} state
+ * @param {string} filePath
+ */
 function skipIdsOnDisk(state, filePath) {
   const used = idsOnDisk(documentsRoot(path.dirname(filePath)));
   state.meta.nextApplicationId = Math.max(state.meta.nextApplicationId, used.application + 1);
@@ -93,8 +108,13 @@ function skipIdsOnDisk(state, filePath) {
 // Lädt den Zustand. Rückgabe: { state, recovery }.
 // recovery ist null im Normalfall, sonst ein Objekt mit Details für die UI:
 //   { error, missing, droppedRows, corruptCopyPath, restoredFrom, readOnly }
+/**
+ * @param {string | null} filePath
+ * @returns {{ state: State, recovery: Recovery | null }}
+ */
 function loadState(filePath) {
   if (!filePath) return { state: deepCloneState(), recovery: null };
+  /** @type {Recovery} */
   const recovery = {
     error: null,
     missing: false,
@@ -151,7 +171,8 @@ function loadState(filePath) {
     preserve();
     return { state, recovery };
   } catch (err) {
-    recovery.error = err && err.message ? err.message : String(err);
+    const { message } = /** @type {Error} */ (err || {});
+    recovery.error = message || String(err);
     preserve();
     return fromBackup();
   }

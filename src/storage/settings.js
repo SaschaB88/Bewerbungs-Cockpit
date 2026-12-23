@@ -2,6 +2,9 @@
 
 // Einstellungen in der Datenbankdatei: Felder, Standardwerte, Normalisierung.
 
+/** @typedef {import("./types").Settings} Settings */
+/** @typedef {import("./types").RawRow} RawRow */
+
 const { DEFAULT_SETTINGS, NUMBER_SETTING_NAMES, BOOLEAN_SETTING_NAMES, normalizeAppSettings } = require("../appSettings");
 
 // Persönliche Angaben für die Kopfzeile des Nachweises (Text).
@@ -17,14 +20,20 @@ const MAX_SETTING_LENGTH = 200;
 
 const MAX_MONTHLY_GOAL = 999;
 
+/** @returns {Settings} */
 function emptySettings() {
+  /** @type {Record<string, any>} */
   const out = {};
   for (const name of SETTINGS_FIELDS) out[name] = null;
-  return { ...out, ...DEFAULT_SETTINGS };
+  return /** @type {Settings} */ ({ ...out, ...DEFAULT_SETTINGS });
 }
 
 // Liefert eine Ganzzahl 1..MAX_MONTHLY_GOAL, null für "leer" und undefined für
 // einen ungültigen Wert. Akzeptiert Zahlen und Ziffern-Strings (Formularfeld).
+/**
+ * @param {unknown} value
+ * @returns {number | null | undefined}
+ */
 function parseGoal(value) {
   if (value === null || value === undefined) return null;
   if (typeof value === "string") {
@@ -39,9 +48,13 @@ function parseGoal(value) {
   return value;
 }
 
+/**
+ * @param {any} raw
+ * @returns {Settings}
+ */
 function normalizeSettings(raw) {
-  const out = emptySettings();
-  if (!raw || typeof raw !== "object") return out;
+  const out = /** @type {Record<string, any>} */ (emptySettings());
+  if (!raw || typeof raw !== "object") return /** @type {Settings} */ (out);
   for (const name of TEXT_SETTINGS_FIELDS) {
     const value = raw[name];
     if (typeof value === "string" && value.trim()) out[name] = value.trim().slice(0, MAX_SETTING_LENGTH);
@@ -50,7 +63,7 @@ function normalizeSettings(raw) {
     const value = parseGoal(raw[name]);
     out[name] = value === undefined ? null : value;
   }
-  return { ...out, ...normalizeAppSettings(raw) };
+  return /** @type {Settings} */ ({ ...out, ...normalizeAppSettings(raw) });
 }
 
 module.exports = {

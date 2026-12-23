@@ -4,6 +4,10 @@
 
 const fs = require("node:fs");
 
+/**
+ * @param {string} from
+ * @param {string} to
+ */
 function renameWithRetry(from, to) {
   // Unter Windows kann ein Virenscanner die Zieldatei kurz sperren (EPERM/EBUSY).
   let lastErr;
@@ -13,7 +17,8 @@ function renameWithRetry(from, to) {
       return;
     } catch (err) {
       lastErr = err;
-      if (!["EPERM", "EBUSY", "EACCES"].includes(err.code)) break;
+      const code = /** @type {NodeJS.ErrnoException} */ (err).code ?? "";
+      if (!["EPERM", "EBUSY", "EACCES"].includes(code)) break;
       const until = Date.now() + 20 * (attempt + 1);
       while (Date.now() < until) {
         /* kurz warten */
@@ -29,6 +34,11 @@ function renameWithRetry(from, to) {
 //   verify: die temporäre Datei zurücklesen und vergleichen (payload: Buffer);
 //           der Wert ist die Fehlermeldung bei einer Abweichung
 //   retry:  das Umbenennen bei kurz gesperrter Zieldatei wiederholen
+/**
+ * @param {string} filePath
+ * @param {string | Buffer} payload
+ * @param {{ sync?: boolean, verify?: string | null, retry?: boolean }} [options]
+ */
 function writeFileAtomic(filePath, payload, { sync = false, verify = null, retry = false } = {}) {
   const tmpPath = `${filePath}.tmp-${process.pid}-${Date.now()}`;
   let fd;
@@ -42,7 +52,7 @@ function writeFileAtomic(filePath, payload, { sync = false, verify = null, retry
     } else {
       fs.writeFileSync(tmpPath, payload, "utf8");
     }
-    if (verify && !fs.readFileSync(tmpPath).equals(payload)) throw new Error(verify);
+    if (verify && !fs.readFileSync(tmpPath).equals(/** @type {Buffer} */ (payload))) throw new Error(verify);
     if (retry) renameWithRetry(tmpPath, filePath);
     else fs.renameSync(tmpPath, filePath);
   } catch (err) {

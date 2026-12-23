@@ -2,6 +2,18 @@
 
 // Normalisiert die einzelnen Einträge der Datenbankdatei.
 
+/** @typedef {import("./types").RawRow} RawRow */
+/** @typedef {import("./types").Application} Application */
+/** @typedef {import("./types").ApplicationFields} ApplicationFields */
+/** @typedef {import("./types").Company} Company */
+/** @typedef {import("./types").Contact} Contact */
+/** @typedef {import("./types").Activity} Activity */
+/** @typedef {import("./types").Tag} Tag */
+/** @typedef {import("./types").ApplicationTag} ApplicationTag */
+/** @typedef {import("./types").ContactApplication} ContactApplication */
+/** @typedef {import("./types").DocumentEntry} DocumentEntry */
+/** @typedef {import("./types").TrashEntry} TrashEntry */
+
 const { normalizeApplicationFields } = require("../applicationFields");
 const { DEFAULT_STATUS, toStatusKey, normalizeStatusHistory } = require("../statusWorkflow");
 const { ACTIVITY_TYPE_KEYS, OTHER_ACTIVITY_TYPE, MAX_ACTIVITY_TEXT_LENGTH, migrateLegacyActivityType } = require("../activityTypes");
@@ -24,6 +36,10 @@ const DOCUMENT_KIND_VALUES = Object.freeze(DOCUMENT_KINDS.map(o => o.value));
 // Textfelder einer Firma neben dem Namen.
 const COMPANY_TEXT_FIELDS = Object.freeze(["street", "zip", "city", "website", "notes"]);
 
+/**
+ * @param {RawRow} row
+ * @returns {Application | null}
+ */
 function normalizeApplicationRow(row) {
   if (!row || typeof row !== "object") return null;
   const createdAt = normalizeDate(row.created_at);
@@ -34,7 +50,7 @@ function normalizeApplicationRow(row) {
     status: toStatusKey(row.status) || DEFAULT_STATUS,
     url: typeof row.url === "string" && row.url ? row.url : null,
     notes: typeof row.notes === "string" && row.notes ? row.notes : null,
-    ...normalizeApplicationFields(row),
+    .../** @type {ApplicationFields} */ (normalizeApplicationFields(row)),
     status_history: normalizeStatusHistory(row.status_history),
     company_id: Number(row.company_id) > 0 ? Number(row.company_id) : null,
     created_at: createdAt,
@@ -42,9 +58,14 @@ function normalizeApplicationRow(row) {
   };
 }
 
+/**
+ * @param {RawRow} row
+ * @returns {Company | null}
+ */
 function normalizeCompanyRow(row) {
   if (!row || typeof row !== "object") return null;
   const createdAt = normalizeDate(row.created_at);
+  /** @type {any} */
   const out = {
     id: Number(row.id) > 0 ? Number(row.id) : 0,
     name: typeof row.name === "string" ? row.name : "",
@@ -57,6 +78,10 @@ function normalizeCompanyRow(row) {
   return out;
 }
 
+/**
+ * @param {RawRow} row
+ * @returns {Contact | null}
+ */
 function normalizeContactRow(row) {
   if (!row || typeof row !== "object") return null;
   return {
@@ -71,6 +96,10 @@ function normalizeContactRow(row) {
   };
 }
 
+/**
+ * @param {RawRow} row
+ * @returns {Activity | null}
+ */
 function normalizeActivityRow(row) {
   if (!row || typeof row !== "object") return null;
   // Gespeicherte Schlüssel bleiben; Freitext (Schema < 9) wird übersetzt.
@@ -83,6 +112,7 @@ function normalizeActivityRow(row) {
     type = migrated.type;
     typeDetail = typeDetail || migrated.type_detail;
   }
+  /** @type {any} */
   const out = {
     id: Number(row.id) > 0 ? Number(row.id) : 0,
     application_id: Number(row.application_id) > 0 ? Number(row.application_id) : 0,
@@ -98,12 +128,17 @@ function normalizeActivityRow(row) {
 }
 
 // Getrimmter Text oder null; zu lange Werte werden gekürzt.
+/** @param {unknown} value */
 function cleanActivityText(value) {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   return trimmed ? trimmed.slice(0, MAX_ACTIVITY_TEXT_LENGTH) : null;
 }
 
+/**
+ * @param {RawRow} row
+ * @returns {Tag | null}
+ */
 function normalizeTagRow(row) {
   if (!row || typeof row !== "object") return null;
   return {
@@ -112,6 +147,10 @@ function normalizeTagRow(row) {
   };
 }
 
+/**
+ * @param {RawRow} row
+ * @returns {ApplicationTag | null}
+ */
 function normalizeApplicationTagRow(row) {
   if (!row || typeof row !== "object") return null;
   return {
@@ -120,6 +159,10 @@ function normalizeApplicationTagRow(row) {
   };
 }
 
+/**
+ * @param {RawRow} row
+ * @returns {ContactApplication | null}
+ */
 function normalizeContactApplicationRow(row) {
   if (!row || typeof row !== "object") return null;
   const contactId = Number(row.contact_id);
@@ -128,6 +171,10 @@ function normalizeContactApplicationRow(row) {
   return { contact_id: contactId, application_id: appId };
 }
 
+/**
+ * @param {RawRow} row
+ * @returns {DocumentEntry | null}
+ */
 function normalizeDocumentRow(row) {
   if (!row || typeof row !== "object") return null;
   const id = Number(row.id);
@@ -148,16 +195,28 @@ function normalizeDocumentRow(row) {
 // Eintrag im Papierkorb: die gelöschte Bewerbung samt allem, was mit ihr
 // verschwunden ist. Kontakte und Firma bleiben in ihren Tabellen; hier stehen
 // nur die Kontakt-IDs und die Tag-Namen für das Wiederherstellen.
+/**
+ * @param {RawRow} row
+ * @returns {TrashEntry | null}
+ */
 function normalizeTrashRow(row) {
   if (!row || typeof row !== "object") return null;
   const application = normalizeApplicationRow(row.application);
   if (!application || !(application.id > 0)) return null;
+  /**
+   * @param {unknown} value
+   * @returns {any[]}
+   */
   const list = value => (Array.isArray(value) ? value : []);
   return {
     deleted_at: normalizeDate(row.deleted_at),
     application,
-    activities: list(row.activities).map(normalizeActivityRow).filter(Boolean),
-    documents: list(row.documents).map(normalizeDocumentRow).filter(Boolean),
+    activities: list(row.activities)
+      .map(normalizeActivityRow)
+      .filter(row => row !== null),
+    documents: list(row.documents)
+      .map(normalizeDocumentRow)
+      .filter(row => row !== null),
     contact_ids: list(row.contact_ids)
       .map(Number)
       .filter(n => Number.isInteger(n) && n > 0),
@@ -165,6 +224,22 @@ function normalizeTrashRow(row) {
   };
 }
 
+/**
+ * @overload
+ * @param {unknown} value
+ * @returns {string}
+ */
+/**
+ * @overload
+ * @param {unknown} value
+ * @param {boolean} allowNull
+ * @returns {string | null}
+ */
+/**
+ * @param {unknown} value
+ * @param {boolean} [allowNull]
+ * @returns {string | null}
+ */
 function normalizeDate(value, allowNull = false) {
   if (!value && allowNull) return null;
   if (value instanceof Date) return value.toISOString();

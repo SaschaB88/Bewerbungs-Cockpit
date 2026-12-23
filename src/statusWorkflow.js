@@ -74,7 +74,7 @@ function normalizeStatusHistory(raw) {
       const from = entry.from === null || entry.from === undefined ? null : toStatusKey(entry.from) || null;
       return { from, to, at: new Date(entry.at).toISOString() };
     })
-    .filter(Boolean)
+    .filter(entry => entry !== null)
     .sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
 }
 
