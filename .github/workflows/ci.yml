@@ -42,11 +42,17 @@ jobs:
       - name: Formatierung prüfen
         run: npm run format:check
 
+      # Beide Testläufe messen die Abdeckung und scheitern unter den Schwellen.
       - name: Unit tests
-        run: npm run test:unit
+        run: npm run coverage:unit
 
       - name: UI tests
-        run: npm run test:ui
+        run: npm run coverage:ui
+
+      - name: Testabdeckung zusammenfassen
+        # Auch nach einem Fehlschlag, damit die Zahlen sichtbar sind.
+        if: ${{ !cancelled() }}
+        run: npm run coverage:summary
 
       - name: Build renderer
         run: npm run build:renderer
