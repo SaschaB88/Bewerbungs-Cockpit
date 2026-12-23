@@ -229,6 +229,7 @@ npm test                 # Logik- und Formular-Tests (test:unit + test:ui)
 npm run test:unit        # nur node --test (test/)
 npm run test:ui          # nur Vitest (renderer/__tests__/)
 npm run test:e2e         # Oberfläche bauen, dann Playwright-Rundgang (e2e/)
+npm run coverage         # Unit- und UI-Tests mit Abdeckung und Zusammenfassung
 npm run typecheck        # Typen prüfen (TypeScript über JavaScript mit JSDoc)
 
 npm run dev              # Vite-Dev-Server nur für die Oberfläche
@@ -242,6 +243,15 @@ Entwicklungsläufe (`electron .`) verwenden einen eigenen Datenordner mit der En
 Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Temp-Verzeichnis (Umgebungsvariable `BEWERBUNGS_COCKPIT_USER_DATA`, wirkt nur ungepackt) und löscht ihn danach. Echte Daten und das `-dev`-Profil bleiben unberührt. Falls Electron nach `npm install` nicht entpackt ist (z. B. unter neueren Node-Versionen), einmal `node node_modules/electron/install.js` ausführen.
 
 `npm run typecheck` prüft ohne Umbau auf TypeScript die JSDoc-Typen (`tsconfig.json`, `checkJs`, ohne Ausgabe), auch in der CI. Geprüft werden bisher `src/storage/` und die Module, die es einbindet; das Datenformat steht in `src/storage/types.d.ts`. Fehlende Typangaben an Parametern meldet die Prüfung noch nicht (`noImplicitAny` ist aus), weil die eingebundenen Module außerhalb von `storage/` noch keine haben.
+
+Die CI misst bei Unit- und UI-Tests die Abdeckung, zeigt sie in der Job Summary des Laufs und schlägt unter diesen Schwellen fehl (damit auch ein Release):
+
+| Tests | Zeilen | Zweige | Funktionen | Anweisungen |
+| --- | ---: | ---: | ---: | ---: |
+| Unit (`scripts/coverage-unit.js`; nur Dateien, die ein Test lädt) | 94 % | 88 % | 81 % | – |
+| UI (`vitest.config.mjs`; ganz `renderer/`) | 69 % | 57 % | 64 % | 68 % |
+
+E2E-Tests zählen nicht mit. Die Berichte liegen in `coverage/` (nicht versioniert).
 
 ### Projektaufbau
 - `electron/main.js`: verbindet beim Start die Module in `electron/`: Fenster (`window.js`), Menü, Tray, Autostart, Datenbank, Design, Benachrichtigungen (`notifications.js`), Zeitpläne (`scheduler.js`), Updates, Linkschutz (`navigation.js`), PDF-Druck (`pdf.js`), Berechtigungen (`permissions.js`). `channels.js` enthält alle IPC-Kanalnamen; der Preload läuft in der Sandbox und bekommt sie als Startargument
