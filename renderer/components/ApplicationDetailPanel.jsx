@@ -2,16 +2,23 @@ import React, { useState } from 'react'
 import { buildTimeline } from '../../src/applicationTimeline.mjs'
 import { trapTabKey } from '../../src/focusTrap.mjs'
 import { useDuplicateApplication } from '../appContext.js'
+import { useResource } from '../DataStore.jsx'
 import { useApplicationFieldOptions, useStatusOptions } from '../hooks/options.js'
 import { useApplicationDetail } from '../hooks/useApplicationDetail.js'
+import { useBulkActions } from '../hooks/useBulkActions.js'
+import { useDeleteApplication } from '../hooks/useDeleteApplication.js'
 import { useDetailActions } from '../hooks/useDetailActions.js'
 import { useDrawerFocus } from '../hooks/useDrawerFocus.js'
+import { useUnsavedGuard } from '../hooks/useUnsavedGuard.js'
 import DocumentsSection from './DocumentsSection.jsx'
+import DeleteApplicationDialog from './applications/DeleteApplicationDialog.jsx'
+import EditApplicationDialog from './applications/EditApplicationDialog.jsx'
 import CompanySection from './detail/CompanySection.jsx'
 import ContactsSection from './detail/ContactsSection.jsx'
 import DetailForms from './detail/DetailForms.jsx'
 import DetailHeader from './detail/DetailHeader.jsx'
 import DetailSummary from './detail/DetailSummary.jsx'
+import DiscardDialog from './detail/DiscardDialog.jsx'
 import ProofDetailsSection from './detail/ProofDetailsSection.jsx'
 import Timeline from './detail/Timeline.jsx'
 
@@ -53,33 +60,86 @@ function DetailContent({ data, form, setForm, setError }) {
 
 const tagNames = data => (Array.isArray(data?.tags) ? data.tags : []).map(t => t?.name).filter(Boolean)
 
-export default function ApplicationDetailPanel({ applicationId, onClose }) {
+// Die Tag-Liste wird erst geladen, wenn der Dialog offen ist.
+function DetailEditDialog({ item, onClose }) {
+  const tags = useResource('tags').data || []
+  return <EditApplicationDialog item={item} tags={tags} onClose={onClose} />
+}
+
+// Bearbeiten, Archivieren und Löschen wie in der Liste. Nach dem Löschen
+// schließt das Panel; "Rückgängig" im Toast bleibt nutzbar.
+function useHeaderActions({ a, setError, onClose, hasUnsaved }) {
+  const [editing, setEditing] = useState(false)
+  const [unsaved, setUnsaved] = useState(false)
+  const archiving = useBulkActions(a ? [a] : [], () => {})
+  const deletion = useDeleteApplication(setError, onClose)
+  const askDelete = () => {
+    setUnsaved(hasUnsaved())
+    deletion.ask(a)
+  }
+  return { editing, setEditing, unsaved, archiving, deletion, askDelete }
+}
+
+export default function ApplicationDetailPanel({ applicationId, onClose, leaveRef }) {
   const [form, setForm] = useState(null) // null | 'activity' | 'contact' | 'link'
   const { data, loading, error, setError } = useApplicationDetail(applicationId)
-  const closeRef = useDrawerFocus({ form, setForm, onClose })
   const drawerRef = React.useRef(null)
+  const discarding = useUnsavedGuard(drawerRef, leaveRef)
+  const { guard } = discarding
+  const close = () => guard(onClose)
+  // Esc schließt erst ein offenes Formular, dann das Panel.
+  const closeRef = useDrawerFocus({
+    onEscape: () => (form ? guard(() => setForm(null), '.detail-form[data-unsaved]') : close()),
+  })
   const duplicateApplication = useDuplicateApplication()
   const a = data?.application
+  const actions = useHeaderActions({ a, setError, onClose, hasUnsaved: discarding.hasUnsaved })
+  const { archiving, deletion } = actions
+  const shownError = error || archiving.error
 
+  // Die Dialoge liegen neben dem Hintergrund: Klicks darin dürfen das Panel
+  // nicht schließen.
   return (
-    <div className="drawer-backdrop" onClick={onClose}>
-      <aside
-        ref={drawerRef}
-        className="drawer"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="detail-title"
-        onClick={e => e.stopPropagation()}
-        onKeyDown={e => trapTabKey(e, drawerRef.current)}
-      >
-        <DetailHeader a={a} closeRef={closeRef} onClose={onClose} onDuplicate={() => duplicateApplication(a, tagNames(data))} />
+    <>
+      <div className="drawer-backdrop" onClick={close}>
+        <aside
+          ref={drawerRef}
+          className="drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="detail-title"
+          onClick={e => e.stopPropagation()}
+          onKeyDown={e => trapTabKey(e, drawerRef.current)}
+        >
+          <DetailHeader
+            a={a}
+            closeRef={closeRef}
+            onClose={close}
+            archiveBusy={archiving.busy}
+            onEdit={() => actions.setEditing(true)}
+            onDuplicate={() => guard(() => duplicateApplication(a, tagNames(data)))}
+            onArchive={archiving.archive}
+            onDelete={actions.askDelete}
+          />
 
-        {loading && !data && <p>Lädt…</p>}
-        {error && <p className="form-error">{error}</p>}
-        {!loading && !error && !a && <p>Die Bewerbung wurde nicht gefunden.</p>}
+          {loading && !data && <p>Lädt…</p>}
+          {shownError && <p className="form-error">{shownError}</p>}
+          {!loading && !error && !a && <p>Die Bewerbung wurde nicht gefunden.</p>}
 
-        {a && <DetailContent data={data} form={form} setForm={setForm} setError={setError} />}
-      </aside>
-    </div>
+          {a && <DetailContent data={data} form={form} setForm={setForm} setError={setError} />}
+        </aside>
+      </div>
+      {actions.editing && a && <DetailEditDialog item={{ ...a, tags: tagNames(data) }} onClose={() => actions.setEditing(false)} />}
+      {discarding.asking && <DiscardDialog onKeep={discarding.keep} onDiscard={discarding.discard} />}
+      {deletion.item && (
+        <DeleteApplicationDialog
+          item={deletion.item}
+          impact={deletion.impact}
+          unsaved={actions.unsaved}
+          onClose={deletion.close}
+          onConfirm={deletion.confirm}
+        />
+      )}
+    </>
   )
 }

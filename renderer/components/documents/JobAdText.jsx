@@ -22,7 +22,7 @@ export default function JobAdText({ application, actions }) {
 
   return (
     <>
-      <h4 className="detail-subtitle">
+      <h4 className="detail-subtitle" data-unsaved={adChanged || undefined}>
         <button type="button" className="link link-button" aria-expanded={adOpen} onClick={() => setAdOpen(o => !o)}>
           {adOpen ? '▾' : '▸'} Anzeigentext{application.job_ad_text ? '' : ' (leer)'}
         </button>
