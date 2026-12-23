@@ -101,7 +101,8 @@ function updateApplication(db, id, patch = {}) {
 // Sammelaktionen der Bewerbungsliste (Review 2, F9): ein Schritt für mehrere
 // Bewerbungen. change ist genau eine von
 //   { archived: true|false }
-//   { status, status_changed_at? }   (schreibt je Bewerbung die Historie)
+//   { status, status_changed_at?, archive? }
+//       (schreibt je Bewerbung die Historie; archive: true archiviert mit)
 //   { add_tag: "Name" }              (fügt hinzu, ersetzt keine vorhandenen Tags)
 // Alles oder nichts: Scheitert eine Bewerbung (z. B. Tag-Grenze), bleibt der
 // gesamte Stand unverändert. Nutzt updateApplication, damit Statushistorie,
@@ -124,6 +125,7 @@ function bulkUpdateApplications(db, ids, change = {}) {
     } else if (kind === "status") {
       patch = { status: change.status };
       if (change.status_changed_at) patch.status_changed_at = change.status_changed_at;
+      if (change.archive) patch.archived = true;
       // Wie in der Einzeländerung: Wer "Geplant" verlässt, ist beworben.
       if (!isSentStatus(app.status) && isSentStatus(change.status) && !app.applied_at) {
         patch.applied_at = change.status_changed_at || localDayString();

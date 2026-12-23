@@ -119,6 +119,7 @@ function parseBulkChange(ids, change) {
     if (typeof change.archived !== "boolean") throw new Error("Invalid archived value");
   } else if (kind === "status") {
     parseStatus(change.status);
+    if (change.archive !== undefined && typeof change.archive !== "boolean") throw new Error("Invalid archive value");
     if (change.status_changed_at) parseStatusChangeDate(change.status_changed_at);
   } else {
     const names = parseTagNames(change.add_tag);
