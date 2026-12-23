@@ -2,6 +2,7 @@ import React from 'react'
 import { useLimitsSave } from '../../hooks/useLimitsSave.js'
 import { DEFAULTS } from '../../lib/settingsValues.js'
 import { GoalFields, CalendarFields } from './LimitFields.jsx'
+import ErrorMessage from '../ErrorMessage.jsx'
 
 export default function LimitsForm({ numbers, setNumbers, remindersEnabled, setRemindersEnabled, loaded, toast }) {
   const { limitsError, busy, saveLimits } = useLimitsSave({ numbers, remindersEnabled, toast })
@@ -33,11 +34,7 @@ export default function LimitsForm({ numbers, setNumbers, remindersEnabled, setR
           </label>
         </div>
       </div>
-      {limitsError && (
-        <p className="form-error" role="alert">
-          {limitsError}
-        </p>
-      )}
+      <ErrorMessage>{limitsError}</ErrorMessage>
       <div className="form-actions">
         <button type="button" className="btn btn-ghost" onClick={resetThresholds} disabled={!loaded}>
           Voreinstellungen für Fristen laden

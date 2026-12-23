@@ -21,6 +21,7 @@ import DetailSummary from './detail/DetailSummary.jsx'
 import DiscardDialog from './detail/DiscardDialog.jsx'
 import ProofDetailsSection from './detail/ProofDetailsSection.jsx'
 import Timeline from './detail/Timeline.jsx'
+import ErrorMessage from './ErrorMessage.jsx'
 
 // Detailseite einer Bewerbung (Review Punkt 12)
 //
@@ -123,7 +124,7 @@ export default function ApplicationDetailPanel({ applicationId, onClose, leaveRe
           />
 
           {loading && !data && <p>Lädt…</p>}
-          {shownError && <p className="form-error">{shownError}</p>}
+          <ErrorMessage>{shownError}</ErrorMessage>
           {!loading && !error && !a && <p>Die Bewerbung wurde nicht gefunden.</p>}
 
           {a && <DetailContent data={data} form={form} setForm={setForm} setError={setError} />}

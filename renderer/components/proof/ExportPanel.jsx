@@ -1,6 +1,7 @@
 import React from 'react'
 import { formatDay } from '../../../src/dateFormat.mjs'
 import PeriodFields from './PeriodFields.jsx'
+import ErrorMessage from '../ErrorMessage.jsx'
 
 function PreviousNotice({ report }) {
   return (
@@ -28,7 +29,7 @@ export default function ExportPanel({ period, setPeriod, report, previewError, e
         <p className="panel-subtitle">Maßgeblich ist das Bewerbungsdatum. Geplante Bewerbungen werden nicht aufgeführt, archivierte schon.</p>
       </div>
       <PeriodFields period={period} setPeriod={setPeriod} />
-      {previewError && <p className="form-error">{previewError}</p>}
+      <ErrorMessage>{previewError}</ErrorMessage>
       <div className="form-actions">
         <button type="button" className="btn btn-primary" disabled={!rows.length || !!busy} onClick={() => runExport('pdf')}>
           {busy === 'pdf' ? 'Erstelle PDF…' : 'Als PDF exportieren'}
@@ -38,7 +39,7 @@ export default function ExportPanel({ period, setPeriod, report, previewError, e
         </button>
       </div>
       {exportNotice && <p className="notice">{exportNotice}</p>}
-      {exportError && <p className="form-error">{exportError}</p>}
+      <ErrorMessage>{exportError}</ErrorMessage>
       <PreviousNotice report={report} />
     </div>
   )

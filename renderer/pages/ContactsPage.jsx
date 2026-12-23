@@ -8,6 +8,7 @@ import ContactsTable from '../components/contacts/ContactsTable.jsx'
 import DeleteContactDialog from '../components/contacts/DeleteContactDialog.jsx'
 import ContactForm from '../forms/ContactForm.jsx'
 import { contactsApi } from '../api/contacts.js'
+import ErrorMessage from '../components/ErrorMessage.jsx'
 
 // Speichern schließt den Dialog und meldet sich im Toast.
 function DialogForm({ item, applications, onClose, message }) {
@@ -82,7 +83,7 @@ export default function ContactsPage() {
         </Modal>
       )}
       {loading && <p>Lädt…</p>}
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
+      <ErrorMessage>{error}</ErrorMessage>
       {!loading &&
         !error &&
         (contacts.length === 0 ? (

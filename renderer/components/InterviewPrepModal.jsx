@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useResource } from '../DataStore.jsx'
 import Modal from './Modal.jsx'
 import PrepForm from './prep/PrepForm.jsx'
+import ErrorMessage from './ErrorMessage.jsx'
 
 // Dialog zur Gesprächsvorbereitung (Review 2, F12) einer Aktivität vom Typ
 // Vorstellungsgespräch. Das Formular öffnet erst, wenn die Aktivitätenliste im
@@ -21,7 +22,7 @@ export default function InterviewPrepModal({ activityId, onClose }) {
         <PrepForm activity={snapshot.activity} onClose={onClose} />
       ) : (
         <>
-          <p>{!snapshot ? resource.error || 'Lädt…' : 'Aktivität nicht gefunden.'}</p>
+          {!snapshot && resource.error ? <ErrorMessage>{resource.error}</ErrorMessage> : <p>{!snapshot ? 'Lädt…' : 'Aktivität nicht gefunden.'}</p>}
           <div className="modal-actions">
             <button type="button" className="btn btn-ghost" onClick={onClose}>
               Schließen

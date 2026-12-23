@@ -1,6 +1,7 @@
 import React from 'react'
 import { useDeviceSettings } from '../hooks/useDeviceSettings.js'
 import SectionError from './SectionError.jsx'
+import ErrorMessage from './ErrorMessage.jsx'
 
 function AutostartSetting({ info, busy, change }) {
   return (
@@ -66,11 +67,7 @@ export default function DeviceSettingsSection({ toast = () => {} }) {
         <AutostartSetting info={info} busy={busy} change={change} />
         <CloseToTraySetting info={info} busy={busy} change={change} />
       </div>
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
+      <ErrorMessage>{error}</ErrorMessage>
     </section>
   )
 }
