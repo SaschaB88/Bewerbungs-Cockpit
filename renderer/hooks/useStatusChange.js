@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { isSentStatus } from '../../src/statusRules.mjs'
 import { userMessage } from '../../src/userMessage.mjs'
 import { useDataActions } from '../DataStore.jsx'
 import { todayDayString } from '../lib/format.js'
@@ -35,7 +36,7 @@ export function useStatusChange(app) {
     setError(null)
     try {
       const payload = { id: app.id, status: next, status_changed_at: date }
-      if (app.status === 'planned' && next !== 'planned' && !app.applied_at) payload.applied_at = date
+      if (!isSentStatus(app.status) && isSentStatus(next) && !app.applied_at) payload.applied_at = date
       await applicationsApi.updateApplication(payload)
       changed('application')
     } catch (err) {

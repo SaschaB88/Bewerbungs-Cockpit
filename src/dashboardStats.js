@@ -23,18 +23,17 @@
 // Rein (kein Electron), damit testbar.
 
 const { localDayString } = require("./applicationFields");
-const { STATUS_OPTIONS } = require("./statusWorkflow");
+const { STATUS_OPTIONS, FINAL_STATUSES, RESPONSE_STATUSES, statusesFromStage, isSentStatus } = require("./statusWorkflow");
 const { selectProofApplications } = require("./proofExport");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // Abgeschlossen: nicht mehr offen, auch wenn nicht archiviert.
-const CLOSED_STATUSES = Object.freeze(["hired", "rejected", "withdrawn"]);
+const CLOSED_STATUSES = FINAL_STATUSES;
 
-// Status, die eine Reaktion der Firma bedeuten.
-const RESPONSE_STATUSES = Object.freeze(["acknowledged", "interview", "offer", "hired", "rejected"]);
-const INTERVIEW_STATUSES = Object.freeze(["interview", "offer", "hired"]);
-const OFFER_STATUSES = Object.freeze(["offer", "hired"]);
+const INTERVIEW_STATUSES = statusesFromStage("interview");
+const OFFER_STATUSES = statusesFromStage("offer");
+const HIRED_STATUSES = statusesFromStage("hired");
 
 const FUNNEL_STAGES = Object.freeze([
   { key: "sent", label: "Beworben" },
@@ -59,7 +58,7 @@ function weekPeriod(date = new Date(), offsetWeeks = 0) {
 }
 
 function isSent(app) {
-  return !!app && app.status !== "planned";
+  return !!app && isSentStatus(app.status);
 }
 
 // Alle Status, die die Bewerbung je hatte (aktuell und laut Historie).
@@ -89,7 +88,7 @@ function hasOffer(app) {
 }
 
 function isHired(app) {
-  return app.status === "hired";
+  return HIRED_STATUSES.includes(app.status);
 }
 
 // Ganze Tage vom Bewerbungsdatum bis zur ersten Antwort. Gezählt wird nur ein
@@ -127,7 +126,7 @@ function computeDashboardStats(applications, now = new Date()) {
     openCounts.set(app.status, (openCounts.get(app.status) || 0) + 1);
   }
   const openByStatus = STATUS_OPTIONS.filter(o => openCounts.get(o.value)).map(o => ({ status: o.value, label: o.label, count: openCounts.get(o.value) }));
-  const planned = openCounts.get("planned") || 0;
+  const planned = openByStatus.filter(s => !isSentStatus(s.status)).reduce((sum, s) => sum + s.count, 0);
   const open = openByStatus.reduce((sum, s) => sum + s.count, 0) - planned;
 
   const thisWeekPeriod = weekPeriod(now, 0);

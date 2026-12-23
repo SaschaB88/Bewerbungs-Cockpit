@@ -12,7 +12,7 @@
 // sich so wieder einlesen.
 
 const { CHANNEL_OPTIONS, WORK_MODE_OPTIONS, EMPLOYMENT_TYPE_OPTIONS } = require("./applicationFields");
-const { FINAL_STATUSES, toStatusKey, STATUS_OPTIONS } = require("./statusWorkflow");
+const { DEFAULT_STATUS, FINAL_STATUSES, OUTCOME_STATUSES, toStatusKey, STATUS_OPTIONS } = require("./statusWorkflow");
 const { isValidHttpUrl } = require("./httpUrl.mjs");
 const { createApplication, runInTransaction, openDatabase, exportState } = require("./domain");
 
@@ -245,36 +245,7 @@ const CHANNEL_ALIASES = {
   anruf: "phone",
 };
 
-const STATUS_ALIASES = {
-  offen: "applied",
-  versendet: "applied",
-  gesendet: "applied",
-  abgeschickt: "applied",
-  beworben: "applied",
-  laeuft: "applied",
-  geplant: "planned",
-  entwurf: "planned",
-  eingangsbestaetigung: "acknowledged",
-  bestaetigt: "acknowledged",
-  einladung: "interview",
-  gespraech: "interview",
-  vorstellungsgespraech: "interview",
-  interview: "interview",
-  angebot: "offer",
-  zusage: "hired",
-  zusageeinstellung: "hired",
-  einstellung: "hired",
-  offeraccepted: "hired",
-  eingestellt: "hired",
-  absage: "rejected",
-  abgelehnt: "rejected",
-  absageerhalten: "rejected",
-  zurueckgezogen: "withdrawn",
-  keinerueckmeldung: "no_response",
-  keineantwort: "no_response",
-  zurueckgestellt: "on_hold",
-  pausiert: "on_hold",
-};
+const STATUS_ALIASES = Object.fromEntries(STATUS_OPTIONS.flatMap(o => o.csvAliases.map(alias => [alias, o.value])));
 
 const WORK_MODE_ALIASES = { vorort: "onsite", praesenz: "onsite", homeoffice: "remote", mobil: "remote" };
 const EMPLOYMENT_ALIASES = { vz: "full_time", tz: "part_time", azubi: "apprenticeship", minijob: "mini_job", freelancer: "freelance" };
@@ -306,7 +277,7 @@ function parseStatusText(value) {
 // Status- und Ergebnisspalte zusammenführen: Ein Ausgang aus der
 // Ergebnisspalte ("Absage") sagt mehr als ein Status wie "Beworben".
 function mergeStatus(fromStatus, fromResult) {
-  if (fromResult && (!fromStatus || [...FINAL_STATUSES, "no_response"].includes(fromResult.status))) return fromResult;
+  if (fromResult && (!fromStatus || OUTCOME_STATUSES.includes(fromResult.status))) return fromResult;
   return fromStatus || {};
 }
 
@@ -413,7 +384,7 @@ function rowToInput(cells, columns) {
   Object.assign(input, mergeStatus(fromStatus, fromResult));
   if (!input.company) errors.push("Unternehmen fehlt");
   // Ohne Status gilt eine Zeile mit Bewerbungsdatum als abgeschickt.
-  if (!input.status) input.status = input.applied_at ? "applied" : "planned";
+  if (!input.status) input.status = input.applied_at ? "applied" : DEFAULT_STATUS;
   const allNotes = [...notes, ...extraNotes];
   if (allNotes.length) input.notes = allNotes.join("\n");
   return { input, errors, warnings };

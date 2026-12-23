@@ -6,7 +6,7 @@
 /** @typedef {import("./types").RawRow} RawRow */
 
 const { localDayString, parseDay } = require("../applicationFields");
-const { DEFAULT_STATUS, FINAL_STATUSES, toStatusKey, normalizeStatusHistory } = require("../statusWorkflow");
+const { DEFAULT_STATUS, FINAL_STATUSES, isSentStatus, toStatusKey, normalizeStatusHistory } = require("../statusWorkflow");
 const { resolveCompanyByName, hasCompanyAddress, hasApplicationAddress } = require("./integrity");
 
 // Das frühere Feld "Ergebnis" (result, bis Schema 13) und der Status, dem jeder
@@ -76,7 +76,7 @@ function migrateState(state, fromVersion, parsed = {}) {
     // Bewerbungen ist es die beste Schätzung des Bewerbungsdatums; geplante
     // Bewerbungen bleiben ohne Datum.
     for (const app of state.applications) {
-      if (!app.applied_at && app.status !== "planned" && app.created_at) {
+      if (!app.applied_at && isSentStatus(app.status) && app.created_at) {
         app.applied_at = localDayString(new Date(app.created_at));
       }
     }

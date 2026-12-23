@@ -275,7 +275,9 @@ E2E-Tests zählen nicht mit. Die Berichte liegen in `coverage/` (nicht versionie
   - `input/`: Eingabeprüfung, eine Stelle je Bereich; prüft und normalisiert, ändert nichts (Ausnahme: eine neu genannte Firma wird angelegt)
 - `src/shared/input.js`: Bausteine der Eingabeprüfung ohne Fachwissen
 - `src/storage/`: der JSON-Speicher selbst: Dateiformat und Prüfung (`schema.js`, `rows.js`, `settings.js`, `integrity.js`), Umstellung alter Stände (`migrations.js`), atomares Schreiben (`atomicFile.js`), Backups `.bak1` bis `.bak5` sowie tägliche und wöchentliche (`backupRotation.js`), Wiederherstellung bei beschädigter Datei (`recovery.js`), Speichern und Transaktionen (`database.js`), Typen des Datenformats (`types.d.ts`, nur für die Typprüfung)
-- `src/statusWorkflow.js`: Status und erlaubte Übergänge; die Statusliste selbst steht in `src/statusOptions.json` (auch Ersatzliste im Renderer)
+- `src/statusOptions.json`: alle Status mit ihren Eigenschaften (abgeschickt, Endstand, Antwort, Funnel-Stufe usw.); ein neuer Status wird hier eingetragen, sein Farbpunkt in `renderer/styles/dialogs-status.css`
+- `src/statusRules.mjs`: die daraus abgeleiteten Statuslisten (Main-Prozess und Renderer)
+- `src/statusWorkflow.js`: Statusschlüssel, Statushistorie und der Vorschlag „Keine Rückmeldung“
 - `src/httpUrl.mjs`: eine Prüfung für http(s)-Links in Renderer und Main-Prozess
 - `src/reminders.js`: Fristen, „Als Nächstes“, Desktop-Benachrichtigungen, `.ics`-Export
 - `src/reminderActions.js`: Erinnerungen abhaken und verschieben
