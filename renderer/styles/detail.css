@@ -30,6 +30,11 @@
   border-bottom: 1px solid var(--border);
   z-index: 1;
 }
+.drawer-header .actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-top: 0;
+}
 .drawer-heading h2 {
   margin: 0;
   font-size: 18px;

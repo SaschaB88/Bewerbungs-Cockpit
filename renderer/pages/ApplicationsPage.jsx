@@ -1,33 +1,15 @@
 import React, { useState } from 'react'
 import { useResource } from '../DataStore.jsx'
-import { useNewApplication, useToast } from '../appContext.js'
+import { useNewApplication } from '../appContext.js'
 import { useStatusOptions } from '../hooks/options.js'
 import { useDeleteApplication } from '../hooks/useDeleteApplication.js'
 import { useSelection } from '../hooks/useSelection.js'
-import Modal from '../components/Modal.jsx'
 import EmptyState from '../components/EmptyState.jsx'
-import ApplicationForm from '../forms/ApplicationForm.jsx'
+import EditApplicationDialog from '../components/applications/EditApplicationDialog.jsx'
 import ApplicationList from '../components/applications/ApplicationList.jsx'
 import { useListView } from '../hooks/useListView.js'
 import { useSearchFocus } from '../hooks/useSearchFocus.js'
 import DeleteApplicationDialog from '../components/applications/DeleteApplicationDialog.jsx'
-
-function EditDialog({ item, tags, onClose }) {
-  const showToast = useToast()
-  return (
-    <Modal label="Bewerbung bearbeiten" onClose={onClose} wide>
-      <ApplicationForm
-        item={item}
-        tagOptions={tags}
-        onCancel={onClose}
-        onSaved={() => {
-          onClose()
-          showToast('Bewerbung aktualisiert')
-        }}
-      />
-    </Modal>
-  )
-}
 
 export default function ApplicationsPage({ searchRequest = 0 }) {
   const openNewApplication = useNewApplication()
@@ -79,7 +61,7 @@ export default function ApplicationsPage({ searchRequest = 0 }) {
             onDelete={deletion.ask}
           />
         ))}
-      {editItem && <EditDialog item={editItem} tags={tags} onClose={() => setEditItem(null)} />}
+      {editItem && <EditApplicationDialog item={editItem} tags={tags} onClose={() => setEditItem(null)} />}
 
       {deletion.item && <DeleteApplicationDialog item={deletion.item} impact={deletion.impact} onClose={deletion.close} onConfirm={deletion.confirm} />}
     </div>

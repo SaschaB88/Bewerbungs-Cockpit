@@ -9,6 +9,11 @@ const BUTTONS = [
   ['link', 'Vorhandenen Kontakt verknüpfen'],
 ]
 
+// Merkt sich am Formular, dass etwas eingegeben wurde (Rückfrage beim Löschen).
+const markUnsaved = e => {
+  e.currentTarget.dataset.unsaved = 'true'
+}
+
 // Knöpfe und das jeweils offene Formular. saved(meldung) schließt es.
 export default function DetailForms({ a, contacts, form, setForm, saved }) {
   return (
@@ -28,17 +33,17 @@ export default function DetailForms({ a, contacts, form, setForm, saved }) {
       </div>
       {/* Die Formulare bekommen nur diese Bewerbung zur Auswahl, sie ist damit vorausgewählt. */}
       {form === 'activity' && (
-        <div className="panel detail-form">
+        <div className="panel detail-form" onInput={markUnsaved}>
           <ActivityForm applications={[a]} onSaved={() => saved('Aktivität gespeichert')} />
         </div>
       )}
       {form === 'contact' && (
-        <div className="panel detail-form">
+        <div className="panel detail-form" onInput={markUnsaved}>
           <ContactForm fixedApplication={a} onCancel={() => setForm(null)} onSaved={() => saved('Kontakt gespeichert')} />
         </div>
       )}
       {form === 'link' && (
-        <div className="panel detail-form">
+        <div className="panel detail-form" onInput={markUnsaved}>
           <LinkContactForm application={a} linkedIds={contacts.map(c => c.id)} onCancel={() => setForm(null)} onLinked={name => saved(`${name} verknüpft`)} />
         </div>
       )}

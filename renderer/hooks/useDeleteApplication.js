@@ -7,7 +7,7 @@ import { trashApi } from '../api/trash.js'
 import { UNDO_DURATION_MS } from '../lib/undo.js'
 
 // Löschen mit Rückfrage (was geht mit?) und "Rückgängig" im Toast.
-export function useDeleteApplication(onError) {
+export function useDeleteApplication(onError, onDeleted) {
   const showToast = useToast()
   const { changed, removeItem } = useDataActions()
   const [item, setItem] = useState(null)
@@ -53,6 +53,7 @@ export function useDeleteApplication(onError) {
       close()
       removeItem('applications', item.id)
       changed('application')
+      onDeleted?.()
       showToast(`Bewerbung „${item.company}“ gelöscht`, 'info', {
         duration: UNDO_DURATION_MS,
         action: { label: 'Rückgängig', onClick: () => undo(item) },

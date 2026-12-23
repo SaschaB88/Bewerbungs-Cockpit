@@ -1,10 +1,11 @@
 import React, { useEffect } from 'react'
 import { restoreFocus } from '../components/Modal.jsx'
 
-export function useDrawerFocus({ form, setForm, onClose }) {
+// onEscape entscheidet, was Esc schließt (offenes Formular oder Panel).
+export function useDrawerFocus({ onEscape }) {
   const closeRef = React.useRef(null)
-  const formRef = React.useRef(form)
-  formRef.current = form
+  const escapeRef = React.useRef(onEscape)
+  escapeRef.current = onEscape
 
   // Beim Öffnen wandert der Fokus ins Panel, beim Schließen zurück.
   // Esc schließt erst ein offenes Formular, dann das Panel.
@@ -15,16 +16,17 @@ export function useDrawerFocus({ form, setForm, onClose }) {
     } catch {}
     const onKey = e => {
       if (e.key !== 'Escape') return
+      // Ein Dialog über dem Panel behandelt Esc selbst.
+      if (document.querySelector('.modal-backdrop')) return
       e.preventDefault()
-      if (formRef.current) setForm(null)
-      else onClose()
+      escapeRef.current()
     }
     window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('keydown', onKey)
       restoreFocus(prev)
     }
-  }, [onClose, setForm])
+  }, [])
 
   return closeRef
 }
