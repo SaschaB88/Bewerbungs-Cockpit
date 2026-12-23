@@ -229,6 +229,7 @@ npm test                 # Logik- und Formular-Tests (test:unit + test:ui)
 npm run test:unit        # nur node --test (test/)
 npm run test:ui          # nur Vitest (renderer/__tests__/)
 npm run test:e2e         # Oberfläche bauen, dann Playwright-Rundgang (e2e/)
+npm run typecheck        # Typen prüfen (TypeScript über JavaScript mit JSDoc)
 
 npm run dev              # Vite-Dev-Server nur für die Oberfläche
 npm run start:electron   # Electron-Fenster starten (vorher build:renderer, sonst Ersatzseite)
@@ -239,6 +240,8 @@ npm run build            # Oberfläche bauen und Electron-App paketieren (Ausgab
 Entwicklungsläufe (`electron .`) verwenden einen eigenen Datenordner mit der Endung `-dev`, damit Testdaten nicht in der Datenbank der installierten App landen.
 
 Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Temp-Verzeichnis (Umgebungsvariable `BEWERBUNGS_COCKPIT_USER_DATA`, wirkt nur ungepackt) und löscht ihn danach. Echte Daten und das `-dev`-Profil bleiben unberührt. Falls Electron nach `npm install` nicht entpackt ist (z. B. unter neueren Node-Versionen), einmal `node node_modules/electron/install.js` ausführen.
+
+`npm run typecheck` prüft ohne Umbau auf TypeScript die JSDoc-Typen (`tsconfig.json`, `checkJs`, ohne Ausgabe), auch in der CI. Geprüft werden bisher `src/storage/` und die Module, die es einbindet; das Datenformat steht in `src/storage/types.d.ts`. Fehlende Typangaben an Parametern meldet die Prüfung noch nicht (`noImplicitAny` ist aus), weil die eingebundenen Module außerhalb von `storage/` noch keine haben.
 
 ### Projektaufbau
 - `electron/main.js`: verbindet beim Start die Module in `electron/`: Fenster (`window.js`), Menü, Tray, Autostart, Datenbank, Design, Benachrichtigungen (`notifications.js`), Zeitpläne (`scheduler.js`), Updates, Linkschutz (`navigation.js`), PDF-Druck (`pdf.js`), Berechtigungen (`permissions.js`). `channels.js` enthält alle IPC-Kanalnamen; der Preload läuft in der Sandbox und bekommt sie als Startargument
@@ -258,7 +261,7 @@ Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Tem
 - `src/domain/`: Fachfunktionen je Bereich (`applications.js`, `companies.js`, `contacts.js`, `activities.js`, `documents.js`, `tags.js`, `trash.js`, `settings.js`, `proofs.js`); ohne Electron und Dateisystem. `index.js` ist die Schnittstelle für den Rest der App
   - `input/`: Eingabeprüfung, eine Stelle je Bereich; prüft und normalisiert, ändert nichts (Ausnahme: eine neu genannte Firma wird angelegt)
 - `src/shared/input.js`: Bausteine der Eingabeprüfung ohne Fachwissen
-- `src/storage/`: der JSON-Speicher selbst: Dateiformat und Prüfung (`schema.js`, `rows.js`, `settings.js`, `integrity.js`), Umstellung alter Stände (`migrations.js`), atomares Schreiben (`atomicFile.js`), Backups `.bak1` bis `.bak5` sowie tägliche und wöchentliche (`backupRotation.js`), Wiederherstellung bei beschädigter Datei (`recovery.js`), Speichern und Transaktionen (`database.js`)
+- `src/storage/`: der JSON-Speicher selbst: Dateiformat und Prüfung (`schema.js`, `rows.js`, `settings.js`, `integrity.js`), Umstellung alter Stände (`migrations.js`), atomares Schreiben (`atomicFile.js`), Backups `.bak1` bis `.bak5` sowie tägliche und wöchentliche (`backupRotation.js`), Wiederherstellung bei beschädigter Datei (`recovery.js`), Speichern und Transaktionen (`database.js`), Typen des Datenformats (`types.d.ts`, nur für die Typprüfung)
 - `src/statusWorkflow.js`: Status und erlaubte Übergänge; die Statusliste selbst steht in `src/statusOptions.json` (auch Ersatzliste im Renderer)
 - `src/httpUrl.mjs`: eine Prüfung für http(s)-Links in Renderer und Main-Prozess
 - `src/reminders.js`: Fristen, „Als Nächstes“, Desktop-Benachrichtigungen, `.ics`-Export

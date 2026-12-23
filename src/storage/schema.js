@@ -2,6 +2,10 @@
 
 // Dateiformat: Version, Aufbau, Einlesen und Prüfen.
 
+/** @typedef {import("./types").State} State */
+/** @typedef {import("./types").RawRow} RawRow */
+/** @typedef {import("./types").LoadReport} LoadReport */
+
 const fs = require("node:fs");
 const { normalizeSubmissionRow } = require("../proofHistory");
 const { emptySettings, normalizeSettings } = require("./settings");
@@ -92,6 +96,7 @@ const DEFAULT_STATE = Object.freeze({
   trash: [],
 });
 
+/** @returns {State} */
 function deepCloneState() {
   return {
     meta: { ...DEFAULT_STATE.meta },
@@ -109,6 +114,10 @@ function deepCloneState() {
   };
 }
 
+/**
+ * @param {unknown} value
+ * @returns {value is RawRow}
+ */
 function isPlainObject(value) {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
@@ -116,6 +125,7 @@ function isPlainObject(value) {
 // Wirft, wenn der Inhalt nicht wie eine Datenbank aussieht (z. B. "{}"). Ohne
 // diese Prüfung würde er still als leerer Bestand geladen. meta und
 // applications gab es in jedem Format, meta.schemaVersion nicht.
+/** @param {unknown} parsed */
 function assertStructure(parsed) {
   if (!isPlainObject(parsed)) throw new Error("Datei enthält kein gültiges Datenbankobjekt");
   if (!isPlainObject(parsed.meta)) throw new Error("Der Abschnitt „meta“ fehlt oder ist ungültig");
@@ -134,17 +144,32 @@ function assertStructure(parsed) {
 // strukturell ungültiger Datei, damit der Aufrufer die Datei sichern kann,
 // statt sie beim nächsten Speichern stillschweigend zu überschreiben.
 // report.droppedRows zählt unlesbare Einträge, die nicht übernommen werden.
+/**
+ * @param {string} filePath
+ * @param {LoadReport} [report]
+ */
 function parseStateFile(filePath, report) {
   const raw = fs.readFileSync(filePath, "utf8");
   if (!raw.trim()) throw new Error("Datei ist leer");
   return buildState(JSON.parse(raw), report);
 }
 
+/**
+ * @param {any} parsed
+ * @param {LoadReport} [report]
+ * @returns {State}
+ */
 function buildState(parsed, report = { droppedRows: 0 }) {
   assertStructure(parsed);
   // Normalisiert eine Liste und zählt, was dabei wegfällt.
+  /**
+   * @template T
+   * @param {unknown[]} list
+   * @param {(row: RawRow) => T | null} normalize
+   * @returns {T[]}
+   */
   const rows = (list, normalize) => {
-    const out = list.map(row => (isPlainObject(row) ? normalize(row) : null)).filter(Boolean);
+    const out = list.map(row => (isPlainObject(row) ? normalize(row) : null)).filter(row => row !== null);
     report.droppedRows += list.length - out.length;
     return out;
   };
@@ -180,7 +205,7 @@ function buildState(parsed, report = { droppedRows: 0 }) {
     state.trash = rows(parsed.trash, entry => {
       const out = normalizeTrashRow(entry);
       if (!out) return null;
-      for (const name of ["activities", "documents"]) {
+      for (const name of /** @type {const} */ (["activities", "documents"])) {
         const raw = Array.isArray(entry[name]) ? entry[name].length : 0;
         report.droppedRows += raw - out[name].length;
       }
@@ -197,6 +222,7 @@ function buildState(parsed, report = { droppedRows: 0 }) {
   return state;
 }
 
+/** @param {any} parsed */
 function readSchemaVersion(parsed) {
   const raw = parsed && parsed.meta ? Number(parsed.meta.schemaVersion) : NaN;
   return Number.isInteger(raw) && raw > 0 ? raw : 1;
@@ -205,6 +231,10 @@ function readSchemaVersion(parsed) {
 // Prüft und normalisiert einen kompletten Datenbestand (z. B. aus einer
 // Sicherung) wie beim Laden der Datei. Wirft bei ungültigem Inhalt und bei
 // Daten aus einer neueren App-Version.
+/**
+ * @param {unknown} parsed
+ * @param {LoadReport} [report]
+ */
 function stateFromObject(parsed, report) {
   const state = buildState(parsed, report);
   if (state.meta.schemaVersion > SCHEMA_VERSION) {

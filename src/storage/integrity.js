@@ -2,8 +2,17 @@
 
 // ID-Zähler und Verweise im Datenbestand (Firmen, Verknüpfungen).
 
+/** @typedef {import("./types").State} State */
+/** @typedef {import("./types").Company} Company */
+/** @typedef {import("./types").Application} Application */
+
+/**
+ * @param {State} state
+ * @param {"Application" | "Contact" | "Activity" | "Tag" | "Company" | "Document" | "ProofSubmission"} key
+ * @returns {number}
+ */
 function nextId(state, key) {
-  const field = `next${key}Id`;
+  const field = /** @type {const} */ (`next${key}Id`);
   state.meta[field] = Number(state.meta[field]) > 0 ? Number(state.meta[field]) : 1;
   const current = state.meta[field];
   state.meta[field] = current + 1;
@@ -12,6 +21,7 @@ function nextId(state, key) {
 
 // Schlüssel für den Namensvergleich: Leerraum zusammengefasst, ohne
 // Groß-/Kleinschreibung.
+/** @param {unknown} name */
 function companyKey(name) {
   return String(name || "")
     .replace(/\s+/g, " ")
@@ -19,6 +29,11 @@ function companyKey(name) {
     .toLocaleLowerCase("de-DE");
 }
 
+/**
+ * @param {State} state
+ * @param {unknown} name
+ * @returns {Company | null}
+ */
 function findCompanyByName(state, name) {
   const key = companyKey(name);
   if (!key) return null;
@@ -26,6 +41,11 @@ function findCompanyByName(state, name) {
 }
 
 // Liefert die Firma mit diesem Namen und legt sie bei Bedarf an.
+/**
+ * @param {State} state
+ * @param {unknown} name
+ * @returns {Company}
+ */
 function resolveCompanyByName(state, name, now = new Date().toISOString()) {
   const existing = findCompanyByName(state, name);
   if (existing) return existing;
@@ -47,14 +67,17 @@ function resolveCompanyByName(state, name, now = new Date().toISOString()) {
   return company;
 }
 
+/** @param {Company | null | undefined} company */
 function hasCompanyAddress(company) {
   return Boolean(company && (company.street || company.zip || company.city));
 }
 
+/** @param {Application | null | undefined} app */
 function hasApplicationAddress(app) {
   return Boolean(app && (app.employer_street || app.employer_zip || app.employer_city));
 }
 
+/** @param {State} state */
 function ensureSequencesCoverExistingRows(state) {
   const { contacts, tags, companies, proofSubmissions } = state;
   // Gelöschte Bewerbungen im Papierkorb zählen mit, damit ihre IDs beim
@@ -96,6 +119,7 @@ function ensureSequencesCoverExistingRows(state) {
 // Bewerbung hat eine existierende Firma (der Firmenname an der Bewerbung
 // folgt der Firma), Kontakte verweisen nur auf existierende Firmen,
 // Verknüpfungen nur auf existierende Datensätze und ohne Doppelte.
+/** @param {State} state */
 function ensureCompanyIntegrity(state) {
   const companiesById = new Map(state.companies.map(row => [row.id, row]));
   for (const app of state.applications) {

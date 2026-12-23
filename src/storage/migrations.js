@@ -2,12 +2,20 @@
 
 // Hebt ältere Datenbankdateien auf das aktuelle Format.
 
+/** @typedef {import("./types").State} State */
+/** @typedef {import("./types").RawRow} RawRow */
+
 const { localDayString } = require("../applicationFields");
 const { resolveCompanyByName, hasCompanyAddress, hasApplicationAddress } = require("./integrity");
 
 // Hebt einen geladenen Zustand Schritt für Schritt auf SCHEMA_VERSION.
 // parsed ist der Dateiinhalt vor der Normalisierung (für Felder, die es im
 // neuen Format nicht mehr gibt).
+/**
+ * @param {State} state
+ * @param {number} fromVersion
+ * @param {RawRow} [parsed]
+ */
 function migrateState(state, fromVersion, parsed = {}) {
   if (fromVersion < 2) {
     // Bisher war created_at das einzige Datum. Für bereits abgeschickte
@@ -46,6 +54,10 @@ function migrateState(state, fromVersion, parsed = {}) {
 //  - Die Anschriftfelder der Bewerbungen bleiben unverändert erhalten.
 //  - Jeder Kontakt bekommt die Firma seiner bisherigen Bewerbung und genau
 //    eine Verknüpfung zu ihr.
+/**
+ * @param {State} state
+ * @param {RawRow} parsed
+ */
 function migrateToCompanies(state, parsed) {
   const newestFirst = state.applications.slice().sort((a, b) => {
     if (a.created_at === b.created_at) return b.id - a.id;
@@ -73,11 +85,12 @@ function migrateToCompanies(state, parsed) {
   for (const company of state.companies) {
     const counts = spellings.get(company.id);
     if (!counts) continue;
+    /** @type {{ spelling: string, count: number } | null} */
     let best = null;
     for (const [spelling, count] of counts) {
       if (!best || count > best.count) best = { spelling, count };
     }
-    company.name = best.spelling;
+    company.name = /** @type {{ spelling: string }} */ (best).spelling;
   }
   const legacyContacts = parsed && Array.isArray(parsed.contacts) ? parsed.contacts : [];
   const legacyAppByContact = new Map();

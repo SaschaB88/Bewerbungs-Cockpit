@@ -29,6 +29,7 @@ function cleanText(value, max) {
   return trimmed ? trimmed.slice(0, max) : null;
 }
 
+/** @returns {import("./storage/types.js").Prep} */
 function emptyPrep() {
   return { questions: null, salary: null, travel: null, checklist: [] };
 }
