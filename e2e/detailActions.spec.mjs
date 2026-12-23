@@ -16,6 +16,9 @@ function readDb(userData) {
   return JSON.parse(fs.readFileSync(path.join(userData, 'apptracker.json'), 'utf8'))
 }
 
+// Entwicklungsläufe legen selbst eine Beispielbewerbung an, daher nach Firma suchen.
+const isArchived = userData => readDb(userData).applications.find(a => a.company === 'Detail GmbH').archived
+
 test('Detailansicht: Bearbeiten, Archivieren und Löschen (B2-1)', async () => {
   const { page, userData } = ctx
   const nav = page.getByRole('navigation', { name: 'Hauptnavigation' })
@@ -48,9 +51,9 @@ test('Detailansicht: Bearbeiten, Archivieren und Löschen (B2-1)', async () => {
   // 2. Archivieren und wieder zurück
   await drawer.getByRole('button', { name: 'Archivieren', exact: true }).click()
   await expect(page.getByText('1 Bewerbung archiviert')).toBeVisible()
-  await expect.poll(() => readDb(userData).applications[0].archived).toBe(true)
+  await expect.poll(() => isArchived(userData)).toBe(true)
   await drawer.getByRole('button', { name: 'Dearchivieren', exact: true }).click()
-  await expect.poll(() => readDb(userData).applications[0].archived).toBe(false)
+  await expect.poll(() => isArchived(userData)).toBe(false)
 
   // Nicht gespeicherte Eingaben: Esc, Duplizieren, Schließen und Strg+F fragen nach
   await drawer.getByRole('button', { name: 'Kontakt hinzufügen' }).click()
