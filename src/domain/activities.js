@@ -7,6 +7,7 @@ const { clonePrep, samePrep } = require("../interviewPrep.mjs");
 const { nextId } = require("../storage/integrity");
 const { persist, ensureJsonDb } = require("../storage/database");
 const { requireId } = require("../shared/input");
+const { indexById } = require("./common");
 const { parseNewActivity, parseActivityPatch } = require("./input/activities");
 
 function activityView(row) {
@@ -21,6 +22,7 @@ function copyActivity(row) {
 
 function listActivities(db) {
   ensureJsonDb(db);
+  const applications = indexById(db.state.applications);
   return db.state.activities
     .slice()
     .sort((a, b) => {
@@ -30,7 +32,7 @@ function listActivities(db) {
       return new Date(b.date) - new Date(a.date);
     })
     .map(activity => {
-      const application = db.state.applications.find(app => app.id === activity.application_id);
+      const application = applications.get(activity.application_id);
       return {
         ...activityView(activity),
         application_company: application ? application.company : null,

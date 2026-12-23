@@ -33,6 +33,41 @@ describe('Statuswechsel mit Datum (F2)', () => {
     await waitFor(() => expect(api.updateApplication).toHaveBeenCalledWith({ id: 4, status: 'rejected', status_changed_at: '2026-11-05' }))
   })
 
+  it('Endstand: "Archivieren" speichert Status und Archiv-Flag zusammen und lässt sich zurücknehmen', async () => {
+    const api = mockApi({ bulkUpdateApplications: vi.fn(async () => ({ changes: 1 })) })
+    const toast = vi.fn()
+    const { user } = renderForm(
+      <ToastContext.Provider value={toast}>
+        <StatusQuickSelect app={app} options={options} />
+      </ToastContext.Provider>,
+    )
+    await user.selectOptions(screen.getByLabelText('Status für Acme ändern'), 'rejected')
+    const box = screen.getByRole('checkbox', { name: 'Archivieren' })
+    expect(box).not.toBeChecked()
+    await user.click(box)
+    await user.click(screen.getByRole('button', { name: 'Übernehmen' }))
+    await waitFor(() => expect(api.updateApplication).toHaveBeenCalledWith({ id: 4, status: 'rejected', status_changed_at: today(), archived: true }))
+    await waitFor(() => expect(toast).toHaveBeenCalled())
+    const [message, , { action }] = toast.mock.calls[0]
+    expect(message).toBe('1 Bewerbung archiviert')
+    expect(action.label).toBe('Dearchivieren')
+    await action.onClick()
+    expect(api.bulkUpdateApplications).toHaveBeenCalledWith({ ids: [4], change: { archived: false } })
+  })
+
+  it('bietet "Archivieren" nur bei einem Endstand und nicht für schon Archivierte an', async () => {
+    mockApi()
+    const { user } = renderForm(
+      <>
+        <StatusQuickSelect app={{ ...app, status: 'planned' }} options={options} />
+        <StatusQuickSelect app={{ ...app, id: 6, company: 'Alt', archived: true }} options={options} />
+      </>,
+    )
+    await user.selectOptions(screen.getByLabelText('Status für Acme ändern'), 'applied')
+    await user.selectOptions(screen.getByLabelText('Status für Alt ändern'), 'rejected')
+    expect(screen.queryByRole('checkbox', { name: 'Archivieren' })).not.toBeInTheDocument()
+  })
+
   it('Abbrechen verwirft die Auswahl', async () => {
     const api = mockApi()
     const { user } = renderForm(<StatusQuickSelect app={app} options={options} />)

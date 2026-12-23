@@ -3,6 +3,7 @@ import useUpdateState from '../hooks/useUpdateState.js'
 import { useUpdateSettings } from '../hooks/useUpdateSettings.js'
 import { statusText, unsupportedText } from '../lib/updateText.js'
 import SectionError from './SectionError.jsx'
+import ErrorMessage from './ErrorMessage.jsx'
 
 function AutoUpdateSetting({ enabled, disabled, onToggle }) {
   return (
@@ -62,11 +63,7 @@ export default function UpdateSection({ toast = () => {} }) {
         {unsupported ? unsupportedText(state.reason) : statusText(state)}
       </p>
       {!unsupported && <UpdateActions state={state} checkNow={checkNow} restart={restart} />}
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
+      <ErrorMessage>{error}</ErrorMessage>
     </section>
   )
 }

@@ -7,7 +7,6 @@ import { ToastContext } from '../appContext.js'
 import ToastRegion from '../components/ToastRegion.jsx'
 import TrashSection from '../components/TrashSection.jsx'
 import Sidebar from '../components/Sidebar.jsx'
-import ApplicationsPage from '../pages/ApplicationsPage.jsx'
 import { createToast } from '../../src/toasts.mjs'
 import { mockApi } from './helpers.jsx'
 
@@ -137,45 +136,5 @@ describe('Rückgängig-Toast', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Rückgängig' }))
     expect(onClick).toHaveBeenCalledTimes(1)
     expect(onDismiss).toHaveBeenCalledWith(toast.id)
-  })
-
-  it('Löschen in der Liste zeigt "Rückgängig" und holt die Bewerbung zurück', async () => {
-    const app = {
-      id: 7,
-      company: 'Muster GmbH',
-      role: 'Entwickler',
-      status: 'applied',
-      applied_at: '2026-01-05',
-      tags: [],
-      created_at: '2026-01-05T10:00:00.000Z',
-    }
-    const api = mockApi({
-      listApplications: vi.fn(async () => [app]),
-      getApplicationDeleteImpact: vi.fn(async () => ({ message: null })),
-      deleteApplication: vi.fn(async () => ({ changes: 1, trashed: true })),
-      restoreApplication: vi.fn(async () => ({ changes: 1, id: 7 })),
-    })
-    const user = userEvent.setup()
-    const calls = []
-    const showToast = vi.fn((message, kind, options) => calls.push({ message, kind, options }))
-    render(
-      <ToastContext.Provider value={showToast}>
-        <DataProvider>
-          <ApplicationsPage onBack={() => {}} />
-        </DataProvider>
-      </ToastContext.Provider>,
-    )
-    await user.click(await screen.findByRole('button', { name: 'Löschen' }))
-    const dialog = await screen.findByRole('alertdialog')
-    expect(within(dialog).getByText(/Papierkorb/)).toBeInTheDocument()
-    await user.click(within(dialog).getByRole('button', { name: 'Löschen' }))
-    await waitFor(() => expect(api.deleteApplication).toHaveBeenCalledWith(7))
-    await waitFor(() => expect(calls).toHaveLength(1))
-    expect(calls[0].message).toBe('Bewerbung „Muster GmbH“ gelöscht')
-    expect(calls[0].options.duration).toBe(10000)
-    expect(calls[0].options.action.label).toBe('Rückgängig')
-    await calls[0].options.action.onClick()
-    expect(api.restoreApplication).toHaveBeenCalledWith(7)
-    expect(calls[1].message).toBe('Bewerbung „Muster GmbH“ wiederhergestellt')
   })
 })

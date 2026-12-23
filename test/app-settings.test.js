@@ -36,7 +36,7 @@ test("Standardwerte entsprechen dem bisherigen Verhalten", () => {
       theme: null,
     },
   );
-  assert.strictEqual(SCHEMA_VERSION, 13);
+  assert.strictEqual(SCHEMA_VERSION, 14);
 });
 
 test("normalizeAppSettings ersetzt Fehlendes und Ungültiges durch Standardwerte", () => {
@@ -86,7 +86,7 @@ test("Einstellungen überstehen Neustart und alte Dateien ohne die neuen Felder"
   assert.strictEqual(old.recovery, null);
   const s = getSettings(old);
   assert.deepStrictEqual([s.applicant_name, s.monthly_goal, s.follow_up_days, s.no_response_days, s.reminders_enabled], ["Erika", 4, 14, 42, true]);
-  assert.strictEqual(old.state.meta.schemaVersion, 13);
+  assert.strictEqual(old.state.meta.schemaVersion, 14);
 });
 
 test("Erinnerungen: eigene Schwellen für „Nachfassen?“ und „Als Nächstes“", t => {

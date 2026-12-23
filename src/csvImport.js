@@ -11,8 +11,8 @@
 // "Spalte: Wert" in den Notizen. Auch der eigene CSV-Nachweis der App lässt
 // sich so wieder einlesen.
 
-const { CHANNEL_OPTIONS, WORK_MODE_OPTIONS, EMPLOYMENT_TYPE_OPTIONS, RESULT_OPTIONS } = require("./applicationFields");
-const { toStatusKey, STATUS_OPTIONS } = require("./statusWorkflow");
+const { CHANNEL_OPTIONS, WORK_MODE_OPTIONS, EMPLOYMENT_TYPE_OPTIONS } = require("./applicationFields");
+const { DEFAULT_STATUS, FINAL_STATUSES, OUTCOME_STATUSES, toStatusKey, STATUS_OPTIONS } = require("./statusWorkflow");
 const { isValidHttpUrl } = require("./httpUrl.mjs");
 const { createApplication, runInTransaction, openDatabase, exportState } = require("./domain");
 
@@ -245,41 +245,7 @@ const CHANNEL_ALIASES = {
   anruf: "phone",
 };
 
-const STATUS_ALIASES = {
-  offen: "applied",
-  versendet: "applied",
-  gesendet: "applied",
-  abgeschickt: "applied",
-  beworben: "applied",
-  laeuft: "applied",
-  geplant: "planned",
-  entwurf: "planned",
-  eingangsbestaetigung: "acknowledged",
-  bestaetigt: "acknowledged",
-  einladung: "interview",
-  gespraech: "interview",
-  vorstellungsgespraech: "interview",
-  interview: "interview",
-  angebot: "offer",
-  zusage: "hired",
-  eingestellt: "hired",
-  absage: "rejected",
-  abgelehnt: "rejected",
-  absageerhalten: "rejected",
-  zurueckgezogen: "withdrawn",
-  keinerueckmeldung: "no_response",
-  keineantwort: "no_response",
-  zurueckgestellt: "on_hold",
-  pausiert: "on_hold",
-};
-
-const RESULT_ALIASES = {
-  zusage: "offer_accepted",
-  einstellung: "offer_accepted",
-  zusageeinstellung: "offer_accepted",
-  absage: "rejected",
-  abgelehnt: "rejected",
-};
+const STATUS_ALIASES = Object.fromEntries(STATUS_OPTIONS.flatMap(o => o.csvAliases.map(alias => [alias, o.value])));
 
 const WORK_MODE_ALIASES = { vorort: "onsite", praesenz: "onsite", homeoffice: "remote", mobil: "remote" };
 const EMPLOYMENT_ALIASES = { vz: "full_time", tz: "part_time", azubi: "apprenticeship", minijob: "mini_job", freelancer: "freelance" };
@@ -295,26 +261,24 @@ function parseYesNo(value) {
   return { value: undefined };
 }
 
-// Status bzw. Ergebnis aus einem Text wie "Absage erhalten (03.11.2026)".
-function parseStatusOrResult(value) {
+// Status aus einem Text wie "Absage erhalten (03.11.2026)", auch aus der
+// Spalte "Ergebnis". Das Datum gilt bei Endständen als Abschlussdatum.
+function parseStatusText(value) {
   const raw = String(value || "").trim();
   if (!raw) return {};
   const dateMatch = /\((\d{1,2}\.\d{1,2}\.\d{2,4})\)\s*$/.exec(raw);
   const text = dateMatch ? raw.slice(0, dateMatch.index).trim() : raw;
-  const closedAt = dateMatch ? parseImportDate(dateMatch[1]) || null : null;
-  const result = matchOption(RESULT_OPTIONS, text, RESULT_ALIASES);
   const status = toStatusKey(text) || matchOption(STATUS_OPTIONS, text, STATUS_ALIASES);
-  if (result) {
-    const out = { result, status: status || resultStatus(result) };
-    if (closedAt) out.closed_at = closedAt;
-    return out;
-  }
-  if (status) return { status };
-  return { unknown: text };
+  if (!status) return { unknown: text };
+  const closedAt = dateMatch && FINAL_STATUSES.includes(status) ? parseImportDate(dateMatch[1]) : null;
+  return closedAt ? { status, closed_at: closedAt } : { status };
 }
 
-function resultStatus(result) {
-  return { offer_accepted: "hired", rejected: "rejected", withdrawn: "withdrawn", no_response: "no_response" }[result];
+// Status- und Ergebnisspalte zusammenführen: Ein Ausgang aus der
+// Ergebnisspalte ("Absage") sagt mehr als ein Status wie "Beworben".
+function mergeStatus(fromStatus, fromResult) {
+  if (fromResult && (!fromStatus || OUTCOME_STATUSES.includes(fromResult.status))) return fromResult;
+  return fromStatus || {};
 }
 
 // Wandelt eine CSV-Zeile in eine Eingabe für createApplication um.
@@ -325,6 +289,8 @@ function rowToInput(cells, columns) {
   const warnings = [];
   const extraNotes = [];
   const notes = [];
+  let fromStatus = null;
+  let fromResult = null;
   // Ein führendes Hochkomma vor = + - @ stammt aus dem Formelschutz beim
   // CSV-Export (auch dem eigenen) und gehört nicht zum Wert.
   const cell = idx =>
@@ -368,23 +334,14 @@ function rowToInput(cells, columns) {
         else input[col.field] = day;
         break;
       }
-      case "status": {
-        const parsed = parseStatusOrResult(value);
-        if (parsed.status) Object.assign(input, parsed);
-        else {
-          warnings.push(`${label}: „${value}“ unbekannt, in Notizen übernommen`);
-          extraNotes.push(`${col.header}: ${value}`);
-        }
-        break;
-      }
+      case "status":
       case "status_or_result": {
-        const parsed = parseStatusOrResult(value);
-        if (parsed.status || parsed.result) {
-          if (!input.status || parsed.result) Object.assign(input, parsed);
-        } else {
+        const parsed = parseStatusText(value);
+        if (!parsed.status) {
           warnings.push(`${label}: „${value}“ unbekannt, in Notizen übernommen`);
           extraNotes.push(`${col.header}: ${value}`);
-        }
+        } else if (col.field === "status") fromStatus = parsed;
+        else fromResult = parsed;
         break;
       }
       case "channel": {
@@ -424,9 +381,10 @@ function rowToInput(cells, columns) {
     }
   }
 
+  Object.assign(input, mergeStatus(fromStatus, fromResult));
   if (!input.company) errors.push("Unternehmen fehlt");
   // Ohne Status gilt eine Zeile mit Bewerbungsdatum als abgeschickt.
-  if (!input.status) input.status = input.applied_at ? "applied" : "planned";
+  if (!input.status) input.status = input.applied_at ? "applied" : DEFAULT_STATUS;
   const allNotes = [...notes, ...extraNotes];
   if (allNotes.length) input.notes = allNotes.join("\n");
   return { input, errors, warnings };

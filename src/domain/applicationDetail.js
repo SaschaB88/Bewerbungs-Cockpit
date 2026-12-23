@@ -4,8 +4,8 @@
 
 const { submissionsByApplication } = require("../proofHistory");
 const { ensureJsonDb } = require("../storage/database");
-const { compareByName } = require("./common");
-const { applicationSummary, contactView } = require("./contacts");
+const { compareByName, indexById } = require("./common");
+const { applicationSummary, contactLookup, contactView } = require("./contacts");
 const { activityView } = require("./activities");
 const { documentsForApplication } = require("./documents");
 const { copyApplication } = require("./applications");
@@ -17,16 +17,15 @@ function getApplicationFull(db, id) {
   const application = db.state.applications.find(row => row.id === appId);
   if (!application) return null;
   const linkedIds = new Set(db.state.contactApplications.filter(row => row.application_id === appId).map(row => row.contact_id));
-  const contacts = db.state.contacts
-    .filter(row => linkedIds.has(row.id))
-    .sort((a, b) => a.id - b.id)
-    .map(row => contactView(db.state, row));
+  const linked = db.state.contacts.filter(row => linkedIds.has(row.id)).sort((a, b) => a.id - b.id);
   // Kontakte der Firma, die noch nicht verknüpft sind (zum schnellen
   // Verknüpfen im Detailpanel).
-  const companyContacts = db.state.contacts
+  const unlinked = db.state.contacts
     .filter(row => !linkedIds.has(row.id) && row.company_id && row.company_id === application.company_id)
-    .sort((a, b) => compareByName(a.name, b.name) || a.id - b.id)
-    .map(row => contactView(db.state, row));
+    .sort((a, b) => compareByName(a.name, b.name) || a.id - b.id);
+  const lookup = contactLookup(db.state, [...linked, ...unlinked]);
+  const contacts = linked.map(row => contactView(lookup, row));
+  const companyContacts = unlinked.map(row => contactView(lookup, row));
   const activities = db.state.activities
     .filter(row => row.application_id === appId)
     .sort((a, b) => {
@@ -36,9 +35,10 @@ function getApplicationFull(db, id) {
       return new Date(b.date) - new Date(a.date);
     })
     .map(activityView);
+  const tagsById = indexById(db.state.tags);
   const tags = db.state.applicationTags
     .filter(row => row.application_id === appId)
-    .map(row => db.state.tags.find(tag => tag.id === row.tag_id))
+    .map(row => tagsById.get(row.tag_id))
     .filter(Boolean)
     .sort((a, b) => a.name.localeCompare(b.name))
     .map(row => ({ ...row }));
@@ -56,7 +56,6 @@ function getApplicationFull(db, id) {
       ...applicationSummary(row),
       applied_at: row.applied_at,
       created_at: row.created_at,
-      result: row.result,
       archived: row.archived,
     }));
   return {

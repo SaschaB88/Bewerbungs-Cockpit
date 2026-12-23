@@ -294,7 +294,7 @@ test("Kontakte sind n:m mit Bewerbungen verknüpft", () => {
 
 test("getApplicationFull liefert Firma, weitere Bewerbungen und Kontakte der Firma", () => {
   const db = makeDb();
-  const old = createApplication(db, { company: "Acme", role: "Dev", applied_at: "2025-03-01", result: "rejected" });
+  const old = createApplication(db, { company: "Acme", role: "Dev", applied_at: "2025-03-01", status: "rejected" });
   const current = createApplication(db, { company: "Acme", role: "Lead", applied_at: "2026-11-01" });
   const newer = createApplication(db, { company: "acme", role: "CTO", applied_at: "2026-11-10" });
   createApplication(db, { company: "Beta", role: "QA" });
@@ -316,7 +316,7 @@ test("getApplicationFull liefert Firma, weitere Bewerbungen und Kontakte der Fir
     full.other_applications.map(a => a.role),
     ["CTO", "Dev"],
   );
-  assert.strictEqual(full.other_applications[1].result, "rejected");
+  assert.strictEqual(full.other_applications[1].status, "rejected");
   assert.strictEqual(full.activities.length, 1);
   assert.ok(!full.other_applications.some(a => a.id === current.id));
   assert.strictEqual(getApplicationFull(db, newer.id).other_applications.length, 2);

@@ -6,14 +6,11 @@
 //
 // Alle Funktionen hier sind rein (kein Electron), damit sie testbar bleiben.
 
-const { CHANNEL_OPTIONS, RESULT_OPTIONS, optionLabel, parseDay, localDayString } = require("./applicationFields");
+const { CHANNEL_OPTIONS, optionLabel, parseDay, localDayString } = require("./applicationFields");
 const { escapeHtml } = require("./htmlSafety");
-const { statusLabel } = require("./statusWorkflow");
+const { FINAL_STATUSES, isSentStatus, statusLabel } = require("./statusWorkflow");
 
 const PROOF_TITLE = "Nachweis über Eigenbemühungen";
-
-// Geplante Bewerbungen sind noch keine Eigenbemühung und tauchen nicht auf.
-const EXCLUDED_STATUSES = Object.freeze(["planned"]);
 
 // "2026-11-03" -> "03.11.2026"
 function formatDayDe(day) {
@@ -39,22 +36,21 @@ function monthPeriod(date = new Date(), offsetMonths = 0) {
 }
 
 // Bewerbungen im Zeitraum (nach Bewerbungsdatum, beide Grenzen inklusive),
-// chronologisch sortiert. Archivierte Bewerbungen zählen mit: Archivieren
+// chronologisch sortiert. Geplante Bewerbungen sind noch keine Eigenbemühung
+// und tauchen nicht auf. Archivierte Bewerbungen zählen mit: Archivieren
 // blendet nur aus, der Nachweis muss vollständig sein.
 function selectProofApplications(applications, period) {
   const { from, to } = parsePeriod(period);
   return (Array.isArray(applications) ? applications : [])
-    .filter(app => app && app.applied_at && !EXCLUDED_STATUSES.includes(app.status))
+    .filter(app => app && app.applied_at && isSentStatus(app.status))
     .filter(app => app.applied_at >= from && app.applied_at <= to)
     .sort((a, b) => (a.applied_at === b.applied_at ? a.id - b.id : a.applied_at < b.applied_at ? -1 : 1));
 }
 
+// Spalte "Ergebnis / Stand": der Status, bei Endständen mit Abschlussdatum.
 function resultText(app) {
-  if (app.result) {
-    const label = optionLabel(RESULT_OPTIONS, app.result);
-    return app.closed_at ? `${label} (${formatDayDe(app.closed_at)})` : label;
-  }
-  return statusLabel(app.status);
+  const label = statusLabel(app.status);
+  return app.closed_at && FINAL_STATUSES.includes(app.status) ? `${label} (${formatDayDe(app.closed_at)})` : label;
 }
 
 function placementText(app) {

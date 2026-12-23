@@ -134,7 +134,8 @@ function purgeExpiredTrash(db) {
   const cutoff = currentDate(db).getTime() - TRASH_RETENTION_DAYS * DAY_MS;
   const expired = db.state.trash.filter(entry => new Date(entry.deleted_at).getTime() < cutoff);
   if (!expired.length) return [];
-  db.state.trash = db.state.trash.filter(entry => !expired.includes(entry));
+  const removed = new Set(expired);
+  db.state.trash = db.state.trash.filter(entry => !removed.has(entry));
   persist(db);
   return expired;
 }

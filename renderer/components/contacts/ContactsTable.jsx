@@ -21,12 +21,13 @@ function ApplicationLinks({ applications }) {
 function ContactRow({ c, onEdit, onDelete }) {
   return (
     <tr>
-      <td>{c.name}</td>
+      {/* data-sub: bei wenig Platz steht die Position unter dem Namen (B2-3). */}
+      <td data-sub={c.title || undefined}>{c.name}</td>
       <td>{c.company_name || '–'}</td>
       <td>
         <ApplicationLinks applications={c.applications} />
       </td>
-      <td>{c.title || ''}</td>
+      <td className="col-position">{c.title || ''}</td>
       <td>
         <ContactMail value={c.email} />
       </td>
@@ -58,7 +59,7 @@ export default function ContactsTable({ contacts, onEdit, onDelete }) {
               <th>Name</th>
               <th>Firma</th>
               <th>Bewerbungen</th>
-              <th>Position</th>
+              <th className="col-position">Position</th>
               <th>E-Mail</th>
               <th>Telefon</th>
               <th>LinkedIn</th>

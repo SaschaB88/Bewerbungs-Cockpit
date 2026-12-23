@@ -1,33 +1,14 @@
 import React, { useState } from 'react'
 import { useResource } from '../DataStore.jsx'
-import { useNewApplication, useToast } from '../appContext.js'
+import { useNewApplication } from '../appContext.js'
 import { useStatusOptions } from '../hooks/options.js'
-import { useDeleteApplication } from '../hooks/useDeleteApplication.js'
 import { useSelection } from '../hooks/useSelection.js'
-import Modal from '../components/Modal.jsx'
 import EmptyState from '../components/EmptyState.jsx'
-import ApplicationForm from '../forms/ApplicationForm.jsx'
+import EditApplicationDialog from '../components/applications/EditApplicationDialog.jsx'
 import ApplicationList from '../components/applications/ApplicationList.jsx'
 import { useListView } from '../hooks/useListView.js'
 import { useSearchFocus } from '../hooks/useSearchFocus.js'
-import DeleteApplicationDialog from '../components/applications/DeleteApplicationDialog.jsx'
-
-function EditDialog({ item, tags, onClose }) {
-  const showToast = useToast()
-  return (
-    <Modal label="Bewerbung bearbeiten" onClose={onClose} wide>
-      <ApplicationForm
-        item={item}
-        tagOptions={tags}
-        onCancel={onClose}
-        onSaved={() => {
-          onClose()
-          showToast('Bewerbung aktualisiert')
-        }}
-      />
-    </Modal>
-  )
-}
+import ErrorMessage from '../components/ErrorMessage.jsx'
 
 export default function ApplicationsPage({ searchRequest = 0 }) {
   const openNewApplication = useNewApplication()
@@ -40,10 +21,8 @@ export default function ApplicationsPage({ searchRequest = 0 }) {
   const view = useListView(apps, statusOptions)
   const selection = useSelection(view.visible)
   const searchRef = useSearchFocus(searchRequest, loading)
-  const [actionError, setError] = useState(null)
-  const error = loadError || actionError
+  const error = loadError
   const [editItem, setEditItem] = useState(null)
-  const deletion = useDeleteApplication(setError)
 
   return (
     <div>
@@ -57,7 +36,7 @@ export default function ApplicationsPage({ searchRequest = 0 }) {
         </div>
       </header>
       {loading && <p>Lädt…</p>}
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
+      <ErrorMessage>{error}</ErrorMessage>
       {!loading &&
         !error &&
         (apps.length === 0 ? (
@@ -76,12 +55,9 @@ export default function ApplicationsPage({ searchRequest = 0 }) {
             tags={tags}
             editId={editItem?.id}
             onEdit={setEditItem}
-            onDelete={deletion.ask}
           />
         ))}
-      {editItem && <EditDialog item={editItem} tags={tags} onClose={() => setEditItem(null)} />}
-
-      {deletion.item && <DeleteApplicationDialog item={deletion.item} impact={deletion.impact} onClose={deletion.close} onConfirm={deletion.confirm} />}
+      {editItem && <EditApplicationDialog item={editItem} tags={tags} onClose={() => setEditItem(null)} />}
     </div>
   )
 }

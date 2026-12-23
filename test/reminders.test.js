@@ -12,6 +12,7 @@ const {
   daysUntil,
   relativeDayText,
   collectReminders,
+  nextSteps,
   groupReminders,
   dueForNotification,
   notificationContent,
@@ -278,4 +279,23 @@ test("End-to-End: Datenbank liefert Erinnerungen und Termine", t => {
     items.map(i => i.kind),
     ["follow_up", "appointment"],
   );
+});
+
+test("nextSteps: je Bewerbung der dringendste Schritt, auch jenseits der Vorschau (B2-2)", () => {
+  const apps = [
+    app({ id: 1, status: "applied", follow_up_at: "2026-11-30" }),
+    app({ id: 2, status: "planned", deadline: "2026-11-16", follow_up_at: "2026-11-19" }),
+    app({ id: 3, status: "applied", applied_at: "2026-10-01", created_at: "2026-10-01T10:00:00.000Z" }),
+    app({ id: 4, status: "planned" }),
+    app({ id: 5, status: "rejected", follow_up_at: "2026-11-18" }),
+  ];
+  const steps = nextSteps(apps, [], NOW);
+  assert.deepStrictEqual(Object.keys(steps), ["1", "2", "3"]);
+  assert.strictEqual(steps[1].bucket, "later");
+  assert.strictEqual(steps[1].when, "in 12 Tagen");
+  assert.strictEqual(steps[2].kind, "deadline");
+  assert.strictEqual(steps[2].bucket, "overdue");
+  assert.strictEqual(steps[3].kind, "follow_up_hint");
+  // Rang: fällig vor Hinweis vor Späterem.
+  assert.ok(steps[2].order < steps[3].order && steps[3].order < steps[1].order);
 });

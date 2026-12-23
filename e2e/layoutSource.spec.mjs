@@ -53,7 +53,7 @@ test('Standard-Fenstergröße: keine Seite läuft waagerecht über', async () =>
   }
   await nav.getByRole('button', { name: 'Bewerbungen' }).click()
   const row = page.getByRole('main').getByRole('row', { name: /Zeitungs GmbH/ })
-  await expect(row.getByRole('button', { name: 'Löschen', exact: true })).toBeInViewport()
+  await expect(row.getByRole('button', { name: /archivieren$/ })).toBeInViewport()
 })
 
 test('Fundstelle: bei offenem Menü scrollt das Mausrad die Seite nicht', async () => {

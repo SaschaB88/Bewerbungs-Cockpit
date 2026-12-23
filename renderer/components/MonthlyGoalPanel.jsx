@@ -1,6 +1,7 @@
 import React from 'react'
 import { useResource } from '../DataStore.jsx'
 import { useGoalEdit } from '../hooks/useGoalEdit.js'
+import ErrorMessage from './ErrorMessage.jsx'
 
 function GoalBar({ progress }) {
   return (
@@ -69,7 +70,7 @@ export default function MonthlyGoalPanel() {
       </div>
       {hasGoal && <GoalBar progress={progress} />}
       {editing && <GoalForm draft={draft} setDraft={setDraft} save={save} setEditing={setEditing} />}
-      {error && <p className="form-error">{error}</p>}
+      <ErrorMessage>{error}</ErrorMessage>
     </section>
   )
 }

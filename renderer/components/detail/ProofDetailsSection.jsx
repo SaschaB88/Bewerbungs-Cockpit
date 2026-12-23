@@ -43,7 +43,6 @@ function JobFields({ a, label, fieldOptions }) {
       <DetailField label="Standort">{[a.location, label(fieldOptions.workModes, a.work_mode)].filter(Boolean).join(', ')}</DetailField>
       <DetailField label="Anstellungsart">{label(fieldOptions.employmentTypes, a.employment_type)}</DetailField>
       <DetailField label="Gehaltsrahmen">{a.salary_range}</DetailField>
-      <DetailField label="Ergebnis">{label(fieldOptions.results, a.result)}</DetailField>
       <DetailField label="Bewerbungsschluss">{formatDay(a.deadline)}</DetailField>
       <DetailField label="Nachfassen am">{formatDay(a.follow_up_at)}</DetailField>
       <DetailField label="Abgeschlossen am">{formatDay(a.closed_at)}</DetailField>

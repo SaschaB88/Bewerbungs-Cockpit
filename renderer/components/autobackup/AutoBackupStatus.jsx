@@ -2,6 +2,7 @@ import React from 'react'
 import { userMessage } from '../../../src/userMessage.mjs'
 import { formatDateTime } from '../../../src/dateFormat.mjs'
 import { plural } from '../../lib/counts.js'
+import ErrorMessage from '../ErrorMessage.jsx'
 
 // Letzte Sicherung, Warnungen und Fehler.
 export default function AutoBackupStatus({ info, error }) {
@@ -22,16 +23,12 @@ export default function AutoBackupStatus({ info, error }) {
         </p>
       )}
       {info.lastError && (
-        <p className="form-error" role="alert">
+        <ErrorMessage>
           Die letzte Sicherung ist fehlgeschlagen{info.lastAttemptAt ? ` (${formatDateTime(info.lastAttemptAt)})` : ''}: {userMessage(info.lastError)} Die App
           versucht es stündlich erneut, solange die Funktion eingeschaltet ist.
-        </p>
+        </ErrorMessage>
       )}
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
+      <ErrorMessage>{error}</ErrorMessage>
     </>
   )
 }

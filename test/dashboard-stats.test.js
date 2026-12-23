@@ -18,7 +18,7 @@ function at(day, hour = 10) {
 }
 
 function app(id, status, extra = {}) {
-  return { id, company: `Firma ${id}`, status, archived: false, result: null, applied_at: null, status_history: [], ...extra };
+  return { id, company: `Firma ${id}`, status, archived: false, applied_at: null, status_history: [], ...extra };
 }
 
 test("Woche läuft von Montag bis Sonntag", () => {
@@ -89,8 +89,8 @@ test("Kennzahlen aus gemischten Bewerbungen", () => {
         { from: "offer", to: "hired", at: at("2026-11-15") },
       ],
     }),
-    // älter, ohne Rückmeldung, Ergebnis gesetzt → nicht offen, keine Antwort
-    app(6, "no_response", { applied_at: "2026-09-01", result: "no_response" }),
+    // älter, zurückgezogen → nicht offen, keine Antwort
+    app(6, "withdrawn", { applied_at: "2026-09-01" }),
   ];
 
   const s = computeDashboardStats(apps, NOW);
@@ -124,15 +124,6 @@ test("Kennzahlen aus gemischten Bewerbungen", () => {
       ["offer", 1, 20],
       ["hired", 1, 20],
     ],
-  );
-});
-
-test("Ergebnis Zusage zählt als Antwort, Angebot und Einstellung", () => {
-  const s = computeDashboardStats([app(1, "applied", { applied_at: "2026-11-02", result: "offer_accepted" })], NOW);
-  assert.strictEqual(s.open, 0);
-  assert.deepStrictEqual(
-    s.funnel.map(f => f.count),
-    [1, 1, 0, 1, 1],
   );
 });
 
@@ -218,11 +209,4 @@ test("Zurückgezogen nach Eingestellt: zählt nicht mehr als eingestellt, Angebo
   // Zurück auf Eingestellt zählt wieder
   updateApplication(reopened, id, { status: "hired" });
   assert.strictEqual(computeDashboardStats(listApplications(reopened), NOW).funnel[4].count, 1);
-});
-
-test("Ergebnis Zusage, aber Status Zurückgezogen oder Absage: nicht eingestellt", () => {
-  for (const status of ["withdrawn", "rejected", "no_response"]) {
-    const s = computeDashboardStats([app(1, status, { applied_at: "2026-11-02", result: "offer_accepted" })], NOW);
-    assert.strictEqual(s.funnel[4].count, 0, status);
-  }
 });

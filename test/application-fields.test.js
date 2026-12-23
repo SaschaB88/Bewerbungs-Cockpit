@@ -15,7 +15,7 @@ const {
   getApplicationFieldOptions,
   SCHEMA_VERSION,
 } = require("../src/domain");
-const { parseDay, localDayString } = require("../src/applicationFields");
+const { parseDay } = require("../src/applicationFields");
 
 function makeDb() {
   return openDatabase({ memory: true });
@@ -49,7 +49,6 @@ test("neue Bewerbung hat alle zusätzlichen Felder mit Leerwerten", () => {
   assert.strictEqual(app.employment_type, null);
   assert.strictEqual(app.salary_range, null);
   assert.strictEqual(app.reference_number, null);
-  assert.strictEqual(app.result, null);
   assert.strictEqual(app.closed_at, null);
   assert.strictEqual(app.archived, false);
   assert.strictEqual(app.updated_at, app.created_at);
@@ -121,19 +120,6 @@ test("updateApplication ändert, leert und setzt updated_at", async () => {
   assert.throws(() => updateApplication(db, id, { closed_at: "gestern" }), /Invalid date for 'closed_at'/);
 });
 
-test("Ergebnis ohne Abschlussdatum setzt closed_at auf heute", () => {
-  const db = makeDb();
-  const { id } = createApplication(db, { company: "Acme" });
-  updateApplication(db, id, { result: "rejected" });
-  assert.strictEqual(getApp(db, id).closed_at, localDayString());
-  // Ein vorhandenes oder explizit angegebenes Datum wird nicht überschrieben.
-  updateApplication(db, id, { closed_at: "2026-09-01" });
-  updateApplication(db, id, { result: "withdrawn" });
-  assert.strictEqual(getApp(db, id).closed_at, "2026-09-01");
-  const other = createApplication(db, { company: "Beta", result: "no_response", closed_at: "2026-08-15" });
-  assert.strictEqual(getApp(db, other.id).closed_at, "2026-08-15");
-});
-
 test("archived lässt sich setzen und zurücknehmen", () => {
   const db = makeDb();
   const { id } = createApplication(db, { company: "Acme" });
@@ -160,7 +146,6 @@ test("Optionen für die Oberfläche enthalten Schlüssel und Bezeichnungen", () 
   assert.ok(opts.sources.includes("Jobbörse der BA"));
   assert.ok(opts.sources.includes("Zeitung"));
   assert.ok(opts.employmentTypes.some(o => o.value === "apprenticeship"));
-  assert.ok(opts.results.length > 0);
   // Änderungen an der Kopie wirken nicht auf die Originale.
   opts.channels[0].label = "x";
   assert.notStrictEqual(getApplicationFieldOptions().channels[0].label, "x");

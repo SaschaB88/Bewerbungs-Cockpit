@@ -71,7 +71,7 @@ export function useDocumentKinds() {
 // Zusätzliche Bewerbungsfelder (Nachweis beim Amt). Die Auswahllisten kommen
 // aus src/applicationFields.js, damit Schlüssel und Bezeichnungen nur an einer
 // Stelle gepflegt werden.
-const EMPTY_FIELD_OPTIONS = { channels: [], sources: [], workModes: [], employmentTypes: [], results: [] }
+const EMPTY_FIELD_OPTIONS = { channels: [], sources: [], workModes: [], employmentTypes: [] }
 
 export function useApplicationFieldOptions() {
   const [options, setOptions] = useState(EMPTY_FIELD_OPTIONS)

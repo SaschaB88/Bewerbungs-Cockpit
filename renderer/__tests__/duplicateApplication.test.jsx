@@ -31,7 +31,6 @@ const original = {
   reference_number: 'K-42',
   placement_proposal: true,
   vv_number: '99',
-  result: 'rejected',
   closed_at: '2026-02-01',
   deadline: '2026-01-31',
   follow_up_at: '2026-01-20',
@@ -62,13 +61,12 @@ describe('Bewerbung duplizieren (F7)', () => {
     })
   })
 
-  it('übernimmt URL, Notizen, Kennziffer, Ergebnis, Fristen und Archiv-Flag nicht', () => {
+  it('übernimmt URL, Notizen, Kennziffer, Abschlussdatum, Fristen und Archiv-Flag nicht', () => {
     const v = duplicateApplicationFormValues(original)
     expect(v).toMatchObject({
       url: '',
       notes: '',
       reference_number: '',
-      result: '',
       closed_at: '',
       deadline: '',
       follow_up_at: '',

@@ -8,6 +8,7 @@ import CompaniesTable from '../components/companies/CompaniesTable.jsx'
 import DeleteCompanyDialog from '../components/companies/DeleteCompanyDialog.jsx'
 import CompanyForm from '../forms/CompanyForm.jsx'
 import { contactsApi } from '../api/contacts.js'
+import ErrorMessage from '../components/ErrorMessage.jsx'
 
 // --- Firmen (Review Punkt 13) ------------------------------------------------
 
@@ -85,7 +86,7 @@ export default function CompaniesPage() {
         </Modal>
       )}
       {loading && <p>Lädt…</p>}
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
+      <ErrorMessage>{error}</ErrorMessage>
       {!loading &&
         !error &&
         (companies.length === 0 ? (

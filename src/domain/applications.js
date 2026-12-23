@@ -3,12 +3,13 @@
 // Bewerbungen: anlegen, auflisten, ändern.
 
 const { localDayString } = require("../applicationFields");
-const { statusChange, normalizeStatusHistory } = require("../statusWorkflow");
+const { FINAL_STATUSES, isSentStatus, statusChange, normalizeStatusHistory } = require("../statusWorkflow");
 const { submissionsByApplication } = require("../proofHistory");
 const { nextId } = require("../storage/integrity");
 const { persist, ensureJsonDb } = require("../storage/database");
 const { requireId } = require("../shared/input");
-const { tagNamesFor, replaceApplicationTags } = require("./tags");
+const { indexById } = require("./common");
+const { tagNamesFor, tagNamesByApplication, replaceApplicationTags } = require("./tags");
 const { tagKey } = require("./input/tags");
 const { companyAddressFor, companyForApplicationInput } = require("./companies");
 const { allowedStatuses, parseNewApplication, parseApplicationPatch, parseBulkChange, parseHistoryEdit } = require("./input/applications");
@@ -44,6 +45,8 @@ function createApplication(db, input = {}) {
 function listApplications(db) {
   ensureJsonDb(db);
   const proofs = submissionsByApplication(db.state.proofSubmissions);
+  const tagNames = tagNamesByApplication(db.state);
+  const companies = indexById(db.state.companies);
   return db.state.applications
     .slice()
     .sort((a, b) => {
@@ -52,8 +55,8 @@ function listApplications(db) {
     })
     .map(row => ({
       ...copyApplication(row),
-      tags: tagNamesFor(db.state, row.id),
-      company_address: companyAddressFor(db.state, row.company_id),
+      tags: (tagNames.get(row.id) || []).slice(),
+      company_address: companyAddressFor(companies, row.company_id),
       // Nachweise, in denen die Bewerbung enthalten ist (neueste zuerst).
       proof_submissions: proofs.get(row.id) || [],
     }));
@@ -98,7 +101,8 @@ function updateApplication(db, id, patch = {}) {
 // Sammelaktionen der Bewerbungsliste (Review 2, F9): ein Schritt für mehrere
 // Bewerbungen. change ist genau eine von
 //   { archived: true|false }
-//   { status, status_changed_at? }   (schreibt je Bewerbung die Historie)
+//   { status, status_changed_at?, archive? }
+//       (schreibt je Bewerbung die Historie; archive: true archiviert mit)
 //   { add_tag: "Name" }              (fügt hinzu, ersetzt keine vorhandenen Tags)
 // Alles oder nichts: Scheitert eine Bewerbung (z. B. Tag-Grenze), bleibt der
 // gesamte Stand unverändert. Nutzt updateApplication, damit Statushistorie,
@@ -121,8 +125,9 @@ function bulkUpdateApplications(db, ids, change = {}) {
     } else if (kind === "status") {
       patch = { status: change.status };
       if (change.status_changed_at) patch.status_changed_at = change.status_changed_at;
+      if (change.archive) patch.archived = true;
       // Wie in der Einzeländerung: Wer "Geplant" verlässt, ist beworben.
-      if (app.status === "planned" && change.status !== "planned" && !app.applied_at) {
+      if (!isSentStatus(app.status) && isSentStatus(change.status) && !app.applied_at) {
         patch.applied_at = change.status_changed_at || localDayString();
       }
     } else {
@@ -152,6 +157,10 @@ function updateStatusHistoryEntry(db, id, index, at) {
   const { index: i, when } = parseHistoryEdit(history, index, at);
   const entry = history[i];
   if (entry.at === when.toISOString()) return { changes: 0 };
+  // Stammt das Abschlussdatum aus diesem Eintrag, wandert es mit.
+  const closedByEntry =
+    i === history.length - 1 && entry.to === app.status && FINAL_STATUSES.includes(app.status) && app.closed_at === localDayString(new Date(entry.at));
+  if (closedByEntry) app.closed_at = localDayString(when);
   entry.at = when.toISOString();
   app.status_history = normalizeStatusHistory(history);
   app.updated_at = new Date().toISOString();

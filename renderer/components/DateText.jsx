@@ -3,7 +3,7 @@ import { formatDateTime, formatRelative, machineDate } from '../../src/dateForma
 
 // Datum in de-DE mit relativer Angabe (Review P4). primary="relative"
 // zeigt "vor 3 Tagen" und das genaue Datum als Tooltip.
-export default function DateText({ value, primary = 'absolute' }) {
+export default function DateText({ value, primary = 'absolute', stacked = false }) {
   const absolute = formatDateTime(value)
   if (!absolute) return null
   const relative = formatRelative(value)
@@ -17,7 +17,7 @@ export default function DateText({ value, primary = 'absolute' }) {
   return (
     <time dateTime={machineDate(value)} title={relative}>
       {absolute}
-      {relative && <span className="date-relative"> · {relative}</span>}
+      {relative && <span className={stacked ? 'date-relative date-stacked' : 'date-relative'}>{stacked ? relative : ` · ${relative}`}</span>}
     </time>
   )
 }

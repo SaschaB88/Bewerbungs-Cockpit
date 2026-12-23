@@ -19,6 +19,12 @@
   align-items: center;
   gap: 6px;
 }
+.bulk-archive {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
 .bulk-bar .form-error {
   flex-basis: 100%;
 }
@@ -71,4 +77,109 @@ tr[aria-selected="true"] {
 .source-table .num {
   text-align: right;
   white-space: nowrap;
+}
+
+/* Bewerbungsliste (B2-2): Link zur Anzeige und nächster Schritt */
+/* Engere Zellen und zweizeiliges Datum, damit die Aktionen auch bei der
+   kleinsten Fenstergröße ohne waagerechtes Scrollen sichtbar sind. */
+.applications-table th,
+.applications-table td {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+.date-stacked {
+  display: block;
+}
+.posting-link {
+  display: inline-block;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.next-step span {
+  display: block;
+}
+.next-step-when {
+  color: var(--muted);
+  font-size: 12px;
+}
+.next-step-overdue span {
+  color: var(--danger);
+}
+.next-step-today span {
+  color: var(--warning);
+}
+
+/* Kleine Fenster (B2-3): Reicht der Platz neben der Seitenleiste nicht, rücken
+   die Tabellen zusammen und brechen um, statt abgeschnitten zu werden. Maßstab
+   ist der Platz der Tabelle, nicht das Fenster (Seitenleiste ein- oder ausgeklappt). */
+.table-wrap {
+  container-type: inline-size;
+}
+@container (max-width: 940px) {
+  .table th,
+  .table td {
+    padding-left: 4px;
+    padding-right: 4px;
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+  .table .th-sort {
+    white-space: normal;
+    text-align: left;
+    hyphens: auto;
+  }
+  /* Nur hier mitten im Wort umbrechen: Adressen und lange Namen. */
+  .table a[href^="mailto:"],
+  .table .row-link {
+    overflow-wrap: anywhere;
+  }
+  .table .col-select {
+    width: 24px;
+  }
+  /* Datum und Uhrzeit dürfen auseinander, die Zahlen selbst nicht zerreißen. */
+  .table time,
+  .table .date-relative {
+    white-space: normal;
+    overflow-wrap: normal;
+    hyphens: manual;
+  }
+  .table .badge {
+    white-space: nowrap;
+  }
+  .table .date-relative {
+    display: block;
+  }
+  .table .status-select {
+    min-width: 0;
+    width: 110px;
+  }
+  .table td .actions {
+    flex-wrap: wrap;
+    gap: 0;
+    min-width: 48px;
+  }
+  .table td .actions .icon-btn {
+    width: 24px;
+  }
+}
+/* Sehr schmal (900 px mit offener Seitenleiste): Die Fundstelle rückt unter die
+   Rolle, die Position eines Kontakts unter den Namen. */
+@container (max-width: 700px) {
+  .table .col-source,
+  .table .col-position {
+    display: none;
+  }
+  .table td[data-sub]::after {
+    content: attr(data-sub);
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+}
+/* Sehr schmal: das Erfassungsdatum der Aktivitäten ist am ehesten entbehrlich. */
+@container (max-width: 700px) {
+  .activities-table .col-created {
+    display: none;
+  }
 }

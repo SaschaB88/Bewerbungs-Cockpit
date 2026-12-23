@@ -9,11 +9,12 @@ const mainWin = require("./window");
 const { openAppDatabase, notifyDatabaseRecovery } = require("./database");
 const { createTheme } = require("./theme");
 const { createTray } = require("./tray");
-const { loadDeviceSettings, applyLoginItem, refreshLoginItem } = require("./autostart");
+const { loadDeviceSettings, saveWindowState, applyLoginItem, refreshLoginItem } = require("./autostart");
 const { createReminderNotifier, createBackupNotifier } = require("./notifications");
 const { currentReminders, runAutoBackupIfDue, startSchedules } = require("./scheduler");
 const { startUpdates } = require("./updates");
 const { installAppMenu } = require("./menu");
+const { blockDictionaryDownloads, installContextMenu } = require("./contextMenu");
 const { guardNavigation } = require("./navigation");
 const { denyPermissions } = require("./permissions");
 const { registerIpcHandlers } = require("./ipc");
@@ -42,14 +43,17 @@ if (!gotSingleInstanceLock) app.quit();
 else app.on("second-instance", () => mainWin.showMainWindow());
 
 function createWindow({ hidden = false } = {}) {
-  return mainWin.createWindow({
+  const win = mainWin.createWindow({
     hidden,
     backgroundColor: theme.windowBackground(),
     hideOnClose: () => deviceSettings.shouldHideOnClose(loadDeviceSettings(), isQuitting()),
     onHide: tray.ensure,
     onSessionEnd: markQuitting,
     fallbackStats: () => (getDb() ? getStats(getDb()) : null),
+    windowState: { load: () => loadDeviceSettings().window, save: saveWindowState },
   });
+  installContextMenu(win);
+  return win;
 }
 
 function registerIpc(backupNotifier) {
@@ -119,6 +123,7 @@ app.whenReady().then(() => {
   if (!data) return;
 
   denyPermissions(session.defaultSession);
+  blockDictionaryDownloads(session.defaultSession);
   const backupNotifier = createBackupNotifier({ Notification });
   registerIpc(backupNotifier);
   // Windows zeigt Benachrichtigungen nur mit gesetzter AppUserModelId an.

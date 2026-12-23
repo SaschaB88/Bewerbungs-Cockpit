@@ -23,14 +23,15 @@ function parseContactApplicationIds(state, input) {
   } else {
     return undefined;
   }
-  const ids = [];
+  const known = new Set(state.applications.map(app => app.id));
+  const ids = new Set();
   for (const value of raw) {
     const appId = toPositiveNumber(value);
     if (!appId) throw new Error("Invalid applicationId");
-    if (!state.applications.some(app => app.id === appId)) throw new Error("Application not found");
-    if (!ids.includes(appId)) ids.push(appId);
+    if (!known.has(appId)) throw new Error("Application not found");
+    ids.add(appId);
   }
-  return ids;
+  return [...ids];
 }
 
 // Firma eines Kontakts: null/"" = ohne Firma, undefined = nicht angegeben.

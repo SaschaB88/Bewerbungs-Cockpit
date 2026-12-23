@@ -7,6 +7,16 @@ const deviceSettings = require("../src/deviceSettings");
 
 const loadDeviceSettings = () => deviceSettings.loadConfig(app.getPath("userData"));
 
+// Fenstergeometrie merken (B2-3). Ein Schreibfehler darf weder das Schließen
+// noch das Verschieben stören.
+function saveWindowState(window) {
+  try {
+    deviceSettings.saveConfig(app.getPath("userData"), { ...loadDeviceSettings(), window });
+  } catch (err) {
+    console.error("Fensterposition:", err && err.message ? err.message : err);
+  }
+}
+
 // Trägt die App im Autostart ein bzw. aus. Nur in der gepackten App und nur
 // unter Windows/macOS: Im Entwicklungslauf würde sonst electron.exe eingetragen.
 function applyLoginItem(enabled) {
@@ -24,4 +34,4 @@ function refreshLoginItem(settings) {
   }
 }
 
-module.exports = { loadDeviceSettings, applyLoginItem, refreshLoginItem };
+module.exports = { loadDeviceSettings, saveWindowState, applyLoginItem, refreshLoginItem };

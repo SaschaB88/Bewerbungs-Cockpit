@@ -108,7 +108,7 @@ function getActivityTypeOptions() {
 function countActivitiesByType(activities = []) {
   const counts = new Map(ACTIVITY_TYPE_KEYS.map(key => [key, 0]));
   for (const activity of activities || []) {
-    if (activity && counts.has(activity.type)) counts.set(activity.type, counts.get(activity.type) + 1);
+    if (activity && counts.has(activity.type)) counts.set(activity.type, (counts.get(activity.type) ?? 0) + 1);
   }
   return ACTIVITY_TYPE_OPTIONS.map(o => ({ value: o.value, label: o.label, count: counts.get(o.value) }));
 }

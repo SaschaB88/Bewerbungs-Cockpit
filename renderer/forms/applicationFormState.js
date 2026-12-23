@@ -1,4 +1,5 @@
 import { parseTagInput, formatTagInput } from '../../src/applicationFilter.mjs'
+import { DEFAULT_STATUS, isSentStatus } from '../../src/statusRules.mjs'
 import { todayDayString } from '../lib/format.js'
 
 // Formularzustand und Nutzlast des Bewerbungsformulars (Anlegen und
@@ -18,7 +19,6 @@ export const EXTRA_TEXT_FIELDS = [
   'employment_type',
   'salary_range',
   'reference_number',
-  'result',
   'closed_at',
   'deadline',
   'follow_up_at',
@@ -56,7 +56,7 @@ export function applicationExtraPayload(form) {
 export function applyApplicationFormChange(prev, e) {
   const { name, type, value, checked } = e.target
   const next = { ...prev, [name]: type === 'checkbox' ? checked : value }
-  if (name === 'status' && value !== 'planned' && !prev.applied_at) {
+  if (name === 'status' && isSentStatus(value) && !prev.applied_at) {
     next.applied_at = todayDayString()
   }
   return next
@@ -67,7 +67,7 @@ export function applicationFormValues(item = null) {
   return {
     company: item?.company || '',
     role: item?.role || '',
-    status: item?.status || 'planned',
+    status: item?.status || DEFAULT_STATUS,
     // Nur beim Bearbeiten und geändertem Status relevant (F2).
     status_changed_at: todayDayString(),
     url: item?.url || '',
@@ -81,7 +81,7 @@ export function applicationFormValues(item = null) {
 // Rolle, Art, Fundstelle, abweichende Anschrift, Standort, Arbeitsweise,
 // Anstellungsart, Gehaltsrahmen und Tags. Datum ist heute, Status "Geplant".
 // Bewusst nicht übernommen: URL, Kennziffer, Notizen, Vermittlungsvorschlag,
-// Ergebnis, Fristen, Archiv-Flag. Aktivitäten, Kontakte und Dokumente kopiert
+// Abschlussdatum, Fristen, Archiv-Flag. Aktivitäten, Kontakte und Dokumente kopiert
 // nur das Formular nicht, weil es sie gar nicht kennt.
 // tags: Namen der Tags (Liste) oder, falls leer, item.tags.
 export function duplicateApplicationFormValues(item, tags = null) {
@@ -92,7 +92,7 @@ export function duplicateApplicationFormValues(item, tags = null) {
     values[name] = item?.[name] || ''
   }
   values.tags = formatTagInput(names)
-  values.status = 'planned'
+  values.status = DEFAULT_STATUS
   values.applied_at = todayDayString()
   return values
 }

@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { userMessage } from '../../../src/userMessage.mjs'
 import { useDataActions } from '../../DataStore.jsx'
 import { settingsApi } from '../../api/settings.js'
+import ErrorMessage from '../ErrorMessage.jsx'
 
 function ProfileFields({ profile, onProfileChange }) {
   return (
@@ -53,11 +54,7 @@ export default function ProfileForm({ profile, setProfile, loaded, toast }) {
         <p className="panel-subtitle">Erscheinen in der Kopfzeile des PDF-Nachweises.</p>
       </div>
       <ProfileFields profile={profile} onProfileChange={onProfileChange} />
-      {profileError && (
-        <p className="form-error" role="alert">
-          {profileError}
-        </p>
-      )}
+      <ErrorMessage>{profileError}</ErrorMessage>
       <div className="form-actions">
         <button type="submit" className="btn btn-primary" disabled={!loaded || busy}>
           Angaben speichern

@@ -5,7 +5,7 @@
 const { nextId } = require("../storage/integrity");
 const { persist, ensureJsonDb } = require("../storage/database");
 const { toPositiveNumber, requireId } = require("../shared/input");
-const { findById, compareByName } = require("./common");
+const { findById, compareByName, indexById } = require("./common");
 const { parseNewContact, parseContactPatch } = require("./input/contacts");
 
 function applicationSummary(app) {
@@ -16,12 +16,32 @@ function linkedApplicationIds(state, contactId) {
   return state.contactApplications.filter(row => row.contact_id === contactId).map(row => row.application_id);
 }
 
+// Nachschlagetabellen für contactView, einmal für alle angezeigten Kontakte.
+function contactLookup(state, contacts) {
+  const wanted = new Set(contacts.map(contact => contact.id));
+  const contactsByApplication = new Map();
+  for (const row of state.contactApplications) {
+    if (!wanted.has(row.contact_id)) continue;
+    const contactIds = contactsByApplication.get(row.application_id);
+    if (contactIds) contactIds.add(row.contact_id);
+    else contactsByApplication.set(row.application_id, new Set([row.contact_id]));
+  }
+  const applicationsByContact = new Map();
+  for (const app of state.applications) {
+    for (const contactId of contactsByApplication.get(app.id) || []) {
+      const list = applicationsByContact.get(contactId);
+      if (list) list.push(app);
+      else applicationsByContact.set(contactId, [app]);
+    }
+  }
+  return { companies: indexById(state.companies), applicationsByContact };
+}
+
 // Kontakt mit Firmenname und verknüpften Bewerbungen für die Oberfläche.
-function contactView(state, contact) {
-  const company = contact.company_id ? state.companies.find(row => row.id === contact.company_id) : null;
-  const ids = new Set(linkedApplicationIds(state, contact.id));
-  const applications = state.applications
-    .filter(app => ids.has(app.id))
+function contactView(lookup, contact) {
+  const company = contact.company_id ? lookup.companies.get(contact.company_id) : null;
+  const applications = (lookup.applicationsByContact.get(contact.id) || [])
+    .slice()
     .sort((a, b) => compareByName(a.company, b.company) || a.id - b.id)
     .map(applicationSummary);
   return {
@@ -34,18 +54,20 @@ function contactView(state, contact) {
 
 function listContacts(db) {
   ensureJsonDb(db);
+  const lookup = contactLookup(db.state, db.state.contacts);
   return db.state.contacts
     .slice()
     .sort((a, b) => {
       if (a.created_at === b.created_at) return b.id - a.id;
       return new Date(b.created_at) - new Date(a.created_at);
     })
-    .map(contact => contactView(db.state, contact));
+    .map(contact => contactView(lookup, contact));
 }
 
 function setContactApplications(state, contactId, ids) {
   const before = linkedApplicationIds(state, contactId);
-  const same = before.length === ids.length && before.every(id => ids.includes(id));
+  const wanted = new Set(ids);
+  const same = before.length === ids.length && before.every(id => wanted.has(id));
   if (same) return false;
   state.contactApplications = state.contactApplications.filter(row => row.contact_id !== contactId);
   for (const appId of ids) state.contactApplications.push({ contact_id: contactId, application_id: appId });
@@ -123,6 +145,7 @@ function unlinkContactFromApplication(db, contactId, applicationId) {
 
 module.exports = {
   applicationSummary,
+  contactLookup,
   contactView,
   listContacts,
   createContact,

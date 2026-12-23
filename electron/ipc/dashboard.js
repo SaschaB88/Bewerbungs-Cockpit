@@ -2,11 +2,11 @@
 
 // IPC: Dashboard: Kennzahlen, Monatsziel und Erinnerungen.
 
-const { listApplications, getSettings } = require("../../src/domain");
+const { listApplications, listActivities, getSettings } = require("../../src/domain");
 const { computeDashboardStats, dashboardStatsView } = require("../../src/dashboardStats");
 const { computeSourceStats } = require("../../src/sourceStats");
 const { computeMonthlyGoal, monthlyGoalText } = require("../../src/monthlyGoal");
-const { groupReminders } = require("../../src/reminders");
+const { groupReminders, nextSteps } = require("../../src/reminders");
 const { applyReminderAction } = require("../../src/reminderActions");
 const { CHANNELS } = require("../channels");
 
@@ -24,8 +24,16 @@ function registerDashboardHandlers(handle, { getDb, currentReminders }) {
     return { ...progress, text: monthlyGoalText(progress) };
   });
 
-  // Block "Als Nächstes" im Dashboard.
-  handle.db(CHANNELS.getReminders, () => ({ ...groupReminders(currentReminders()), upcomingDays: getSettings(getDb()).upcoming_days }));
+  // Block "Als Nächstes" im Dashboard; "next" füllt die Spalte "Nächster
+  // Schritt" der Bewerbungsliste (B2-2).
+  handle.db(CHANNELS.getReminders, () => {
+    const settings = getSettings(getDb());
+    const next = nextSteps(listApplications(getDb()), listActivities(getDb()), new Date(), {
+      followUpDays: settings.follow_up_days,
+      upcomingDays: settings.upcoming_days,
+    });
+    return { ...groupReminders(currentReminders()), upcomingDays: settings.upcoming_days, next };
+  });
 
   // Erinnerung abhaken oder verschieben (Review 2, F1).
   handle.db(CHANNELS.actOnReminder, payload => {

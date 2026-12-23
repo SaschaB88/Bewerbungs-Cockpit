@@ -3,6 +3,7 @@ import { useStatusOptions } from '../hooks/options.js'
 import { useTrash } from '../hooks/useTrash.js'
 import TrashTable from './trash/TrashTable.jsx'
 import EmptyTrash from './trash/EmptyTrash.jsx'
+import ErrorMessage from './ErrorMessage.jsx'
 
 // Papierkorb (Review 2, F8): gelöschte Bewerbungen bleiben 30 Tage mit
 // Aktivitäten, Dokumenten und Verknüpfungen wiederherstellbar.
@@ -24,11 +25,7 @@ export default function TrashSection({ toast = () => {} }) {
           endgültig entfernt. Der Papierkorb ist Teil der Sicherung.
         </p>
       </div>
-      {error && (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      )}
+      <ErrorMessage>{error}</ErrorMessage>
       {items === null && <p className="muted">Lade Papierkorb…</p>}
       {items !== null && list.length === 0 && <p className="muted">Der Papierkorb ist leer.</p>}
       {list.length > 0 && (

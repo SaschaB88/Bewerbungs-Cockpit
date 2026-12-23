@@ -8,7 +8,6 @@ const FIELD_OPTIONS = {
   channels: [],
   workModes: [],
   employmentTypes: [],
-  results: [],
   sources: ['LinkedIn', 'Zeitung'],
 }
 

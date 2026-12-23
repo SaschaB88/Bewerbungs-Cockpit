@@ -32,24 +32,33 @@ function useNavigation() {
   // Bewerbung, deren Detailseite gerade offen ist (Review Punkt 12).
   const [detailId, setDetailId] = useState(null)
   const closeDetail = React.useCallback(() => setDetailId(null), [])
+  // Die offene Detailseite fragt nach, bevor sie mit ungespeicherten Eingaben
+  // verlassen wird (useUnsavedGuard).
+  const leaveRef = React.useRef(null)
+  const detailIdRef = React.useRef(detailId)
+  detailIdRef.current = detailId
+  const leave = React.useCallback(action => (leaveRef.current ? leaveRef.current(action) : action()), [])
   const detailContext = React.useMemo(
     () => ({
       openDetail: id => {
         const n = Number(id)
-        if (Number.isInteger(n) && n > 0) setDetailId(n)
+        if (Number.isInteger(n) && n > 0 && n !== detailIdRef.current) leave(() => setDetailId(n))
       },
     }),
-    [],
+    [leave],
   )
-  const openPage = React.useCallback(next => {
+  const showPage = React.useCallback(next => {
     setDetailId(null)
     setPage(next)
   }, [])
+  const openPage = React.useCallback(next => leave(() => showPage(next)), [leave, showPage])
   const openSearch = React.useCallback(() => {
-    openPage('applications')
-    setSearchRequest(n => n + 1)
-  }, [openPage])
-  return { page, setPage, searchRequest, detailId, closeDetail, detailContext, openPage, openSearch }
+    leave(() => {
+      showPage('applications')
+      setSearchRequest(n => n + 1)
+    })
+  }, [leave, showPage])
+  return { page, setPage, searchRequest, detailId, closeDetail, leaveRef, detailContext, openPage, openSearch }
 }
 
 function AppShell() {
@@ -67,7 +76,7 @@ function AppShell() {
             <AppPages page={nav.page} onNavigate={nav.setPage} searchRequest={nav.searchRequest} toast={showToast} />
           </main>
         </div>
-        {nav.detailId !== null && <ApplicationDetailPanel key={nav.detailId} applicationId={nav.detailId} onClose={nav.closeDetail} />}
+        {nav.detailId !== null && <ApplicationDetailPanel key={nav.detailId} applicationId={nav.detailId} onClose={nav.closeDetail} leaveRef={nav.leaveRef} />}
         {dialog.newAppOpen && (
           <NewApplicationModal
             initialValues={dialog.newAppInitial}

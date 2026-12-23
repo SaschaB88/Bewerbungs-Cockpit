@@ -74,7 +74,7 @@ Du musst nichts programmieren und nichts zusätzlich installieren.
 
 ## Die Bereiche im Überblick
 
-Links in der Seitenleiste findest du die Bereiche. Die Einstellungen öffnest du über den Eintrag **Einstellungen**; das Design stellst du unten in der Seitenleiste ein.
+Links in der Seitenleiste findest du die Bereiche. Die Einstellungen öffnest du über den Eintrag **Einstellungen**; das Design stellst du unten in der Seitenleiste ein. Mit dem Pfeil oben in der Seitenleiste klappst du sie auf eine Symbolleiste ein. Das Fenster lässt sich bis 900 px Breite verkleinern; Größe, Position und „maximiert“ merkt sich die App auf diesem Rechner.
 
 ### Dashboard
 Deine Startseite mit
@@ -89,8 +89,11 @@ Die Liste aller Bewerbungen.
 - Oben suchen (`Strg+F`) und filtern: nach Status, Zeitraum („Beworben von/bis“), Fundstelle und Tags. „Archivierte ausblenden“ blendet erledigte Bewerbungen aus. **Filter zurücksetzen** zeigt wieder alles.
 - Spaltenüberschrift anklicken, um zu sortieren.
 - Den **Status** direkt in der Tabelle ändern.
+- **Nächster Schritt** zeigt Frist, Termin oder Nachfass-Hinweis, **Fundstelle** die Quelle. Das kleine Symbol neben der Firma öffnet die Anzeige.
+- Wechselst du den Status auf einen Endstand (Eingestellt, Absage erhalten, Zurückgezogen), kannst du die Bewerbung mit dem Häkchen **Archivieren** im selben Schritt archivieren, auch für mehrere ausgewählte Bewerbungen.
+- In der Zeile kannst du bearbeiten, duplizieren und **archivieren** (mit „Rückgängig“). Löschen geht über die Detailansicht.
 - Wartet eine Bewerbung seit mindestens 6 Wochen ohne Antwort und ohne Aktivität, schlägt die App **„Keine Rückmeldung?“** vor. Ein Klick setzt den Status entsprechend.
-- Ein Klick auf eine Zeile öffnet die **Detailansicht** mit Zeitstrahl, Kontakten, Firma, weiteren Bewerbungen bei derselben Firma, allen Nachweis-Angaben und den Dokumenten.
+- Ein Klick auf eine Zeile öffnet die **Detailansicht** mit Zeitstrahl, Kontakten, Firma, weiteren Bewerbungen bei derselben Firma, allen Nachweis-Angaben und den Dokumenten. Oben in der Detailansicht kannst du die Bewerbung bearbeiten, duplizieren, archivieren oder löschen.
 
 ### Firmen
 Firmen entstehen automatisch, sobald du eine Bewerbung einträgst. Hier ergänzt du Website und **Anschrift**. Die Anschrift wird für den Nachweis verwendet, wenn an der Bewerbung keine abweichende Adresse (zum Beispiel einer Niederlassung) steht.
@@ -147,6 +150,7 @@ Gut zu wissen:
 | `Esc` | Dialog oder Detailansicht schließen |
 
 - **Erinnerungen:** Solange die App geöffnet ist, prüft sie stündlich, ob etwas fällig ist, und meldet sich mit einer Desktop-Benachrichtigung. Ist sie geschlossen, siehst du alles beim nächsten Start unter „Als Nächstes“.
+- **Rechtsklick in Textfeldern:** Ausschneiden, Kopieren, Einfügen, Rückgängig und Vorschläge zur Rechtschreibung (in der Sprache deines Systems).
 - **Tags** wie `remote`, `Wunschfirma` oder `Quereinstieg` helfen beim späteren Filtern.
 - **Stellenanzeige sichern:** In der Detailansicht kannst du den Text der Anzeige einfügen oder die Anzeige als PDF anhängen, bevor sie offline geht.
 - **Archivieren statt löschen:** Erledigte Bewerbungen archivieren. Sie verschwinden aus der Liste, bleiben aber im Nachweis.
@@ -229,6 +233,8 @@ npm test                 # Logik- und Formular-Tests (test:unit + test:ui)
 npm run test:unit        # nur node --test (test/)
 npm run test:ui          # nur Vitest (renderer/__tests__/)
 npm run test:e2e         # Oberfläche bauen, dann Playwright-Rundgang (e2e/)
+npm run coverage         # Unit- und UI-Tests mit Abdeckung und Zusammenfassung
+npm run typecheck        # Typen prüfen (TypeScript über JavaScript mit JSDoc)
 
 npm run dev              # Vite-Dev-Server nur für die Oberfläche
 npm run start:electron   # Electron-Fenster starten (vorher build:renderer, sonst Ersatzseite)
@@ -239,6 +245,17 @@ npm run build            # Oberfläche bauen und Electron-App paketieren (Ausgab
 Entwicklungsläufe (`electron .`) verwenden einen eigenen Datenordner mit der Endung `-dev`, damit Testdaten nicht in der Datenbank der installierten App landen.
 
 Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Temp-Verzeichnis (Umgebungsvariable `BEWERBUNGS_COCKPIT_USER_DATA`, wirkt nur ungepackt) und löscht ihn danach. Echte Daten und das `-dev`-Profil bleiben unberührt. Falls Electron nach `npm install` nicht entpackt ist (z. B. unter neueren Node-Versionen), einmal `node node_modules/electron/install.js` ausführen.
+
+`npm run typecheck` prüft ohne Umbau auf TypeScript die JSDoc-Typen (`tsconfig.json`, `checkJs`, ohne Ausgabe), auch in der CI. Geprüft werden bisher `src/storage/` und die Module, die es einbindet; das Datenformat steht in `src/storage/types.d.ts`. Fehlende Typangaben an Parametern meldet die Prüfung noch nicht (`noImplicitAny` ist aus), weil die eingebundenen Module außerhalb von `storage/` noch keine haben.
+
+Die CI misst bei Unit- und UI-Tests die Abdeckung, zeigt sie in der Job Summary des Laufs und schlägt unter diesen Schwellen fehl (damit auch ein Release):
+
+| Tests | Zeilen | Zweige | Funktionen | Anweisungen |
+| --- | ---: | ---: | ---: | ---: |
+| Unit (`scripts/coverage-unit.js`; nur Dateien, die ein Test lädt) | 94 % | 88 % | 81 % | – |
+| UI (`vitest.config.mjs`; ganz `renderer/`) | 69 % | 57 % | 64 % | 68 % |
+
+E2E-Tests zählen nicht mit. Die Berichte liegen in `coverage/` (nicht versioniert).
 
 ### Projektaufbau
 - `electron/main.js`: verbindet beim Start die Module in `electron/`: Fenster (`window.js`), Menü, Tray, Autostart, Datenbank, Design, Benachrichtigungen (`notifications.js`), Zeitpläne (`scheduler.js`), Updates, Linkschutz (`navigation.js`), PDF-Druck (`pdf.js`), Berechtigungen (`permissions.js`). `channels.js` enthält alle IPC-Kanalnamen; der Preload läuft in der Sandbox und bekommt sie als Startargument
@@ -258,8 +275,10 @@ Der E2E-Rundgang startet die App jedes Mal mit einem frischen Datenordner im Tem
 - `src/domain/`: Fachfunktionen je Bereich (`applications.js`, `companies.js`, `contacts.js`, `activities.js`, `documents.js`, `tags.js`, `trash.js`, `settings.js`, `proofs.js`); ohne Electron und Dateisystem. `index.js` ist die Schnittstelle für den Rest der App
   - `input/`: Eingabeprüfung, eine Stelle je Bereich; prüft und normalisiert, ändert nichts (Ausnahme: eine neu genannte Firma wird angelegt)
 - `src/shared/input.js`: Bausteine der Eingabeprüfung ohne Fachwissen
-- `src/storage/`: der JSON-Speicher selbst: Dateiformat und Prüfung (`schema.js`, `rows.js`, `settings.js`, `integrity.js`), Umstellung alter Stände (`migrations.js`), atomares Schreiben (`atomicFile.js`), Backups `.bak1` bis `.bak5` sowie tägliche und wöchentliche (`backupRotation.js`), Wiederherstellung bei beschädigter Datei (`recovery.js`), Speichern und Transaktionen (`database.js`)
-- `src/statusWorkflow.js`: Status und erlaubte Übergänge; die Statusliste selbst steht in `src/statusOptions.json` (auch Ersatzliste im Renderer)
+- `src/storage/`: der JSON-Speicher selbst: Dateiformat und Prüfung (`schema.js`, `rows.js`, `settings.js`, `integrity.js`), Umstellung alter Stände (`migrations.js`), atomares Schreiben (`atomicFile.js`), Backups `.bak1` bis `.bak5` sowie tägliche und wöchentliche (`backupRotation.js`), Wiederherstellung bei beschädigter Datei (`recovery.js`), Speichern und Transaktionen (`database.js`), Typen des Datenformats (`types.d.ts`, nur für die Typprüfung)
+- `src/statusOptions.json`: alle Status mit ihren Eigenschaften (abgeschickt, Endstand, Antwort, Funnel-Stufe usw.); ein neuer Status wird hier eingetragen, sein Farbpunkt in `renderer/styles/dialogs-status.css`
+- `src/statusRules.mjs`: die daraus abgeleiteten Statuslisten (Main-Prozess und Renderer)
+- `src/statusWorkflow.js`: Statusschlüssel, Statushistorie und der Vorschlag „Keine Rückmeldung“
 - `src/httpUrl.mjs`: eine Prüfung für http(s)-Links in Renderer und Main-Prozess
 - `src/reminders.js`: Fristen, „Als Nächstes“, Desktop-Benachrichtigungen, `.ics`-Export
 - `src/reminderActions.js`: Erinnerungen abhaken und verschieben

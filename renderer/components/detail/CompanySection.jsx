@@ -22,7 +22,7 @@ function CompanyFields({ company }) {
   )
 }
 
-function OtherApplications({ otherApplications, statusLabel, label, fieldOptions }) {
+function OtherApplications({ otherApplications, statusLabel }) {
   const openDetail = useOpenDetail()
   return (
     <>
@@ -40,7 +40,6 @@ function OtherApplications({ otherApplications, statusLabel, label, fieldOptions
                 {' · '}
                 {statusLabel(o.status)}
                 {o.applied_at ? ` · beworben am ${formatDay(o.applied_at)}` : ''}
-                {o.result ? ` · ${label(fieldOptions.results, o.result)}` : ''}
                 {o.archived ? ' · archiviert' : ''}
               </span>
             </li>

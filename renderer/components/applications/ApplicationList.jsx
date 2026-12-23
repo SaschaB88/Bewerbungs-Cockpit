@@ -1,15 +1,19 @@
 import React from 'react'
 import { hasActiveFilters, distinctSources } from '../../../src/applicationFilter.mjs'
 import { useDuplicateApplication, useOpenDetail } from '../../appContext.js'
+import { useBulkActions } from '../../hooks/useBulkActions.js'
 import EmptyState from '../EmptyState.jsx'
 import BulkActionBar from '../BulkActionBar.jsx'
 import FilterBar, { FilterSummary } from './FilterBar.jsx'
 import ApplicationsTable from './ApplicationsTable.jsx'
+import ErrorMessage from '../ErrorMessage.jsx'
 
-export default function ApplicationList({ apps, view, selection, searchRef, statusOptions, tags, editId, onEdit, onDelete }) {
+export default function ApplicationList({ apps, view, selection, searchRef, statusOptions, tags, editId, onEdit }) {
   const openDetail = useOpenDetail()
   const duplicateApplication = useDuplicateApplication()
-  const { filters, sort, visible, setFilter, resetFilters, onSort } = view
+  const { filters, sort, visible, nextSteps, setFilter, resetFilters, onSort } = view
+  // Archivieren direkt in der Zeile (B2-2); die Auswahl bleibt dabei stehen.
+  const rowArchive = useBulkActions([], () => {})
   return (
     <div className="panel">
       <FilterBar
@@ -25,6 +29,7 @@ export default function ApplicationList({ apps, view, selection, searchRef, stat
       {selection.selected.length > 0 && (
         <BulkActionBar selected={selection.selected} statusOptions={statusOptions} tagOptions={tags} onClear={selection.clear} />
       )}
+      <ErrorMessage>{rowArchive.error}</ErrorMessage>
       {visible.length === 0 ? (
         <EmptyState title="Keine Treffer" text="Keine Bewerbung passt zu Suche und Filtern.">
           <button type="button" className="btn" onClick={resetFilters}>
@@ -43,7 +48,9 @@ export default function ApplicationList({ apps, view, selection, searchRef, stat
           onTag={t => setFilter('tag', t)}
           onEdit={onEdit}
           onDuplicate={a => duplicateApplication(a)}
-          onDelete={onDelete}
+          nextSteps={nextSteps}
+          archiveBusy={rowArchive.busy}
+          onArchive={a => rowArchive.archiveItems([a])}
         />
       )}
     </div>
