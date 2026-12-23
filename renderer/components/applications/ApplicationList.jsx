@@ -6,6 +6,7 @@ import EmptyState from '../EmptyState.jsx'
 import BulkActionBar from '../BulkActionBar.jsx'
 import FilterBar, { FilterSummary } from './FilterBar.jsx'
 import ApplicationsTable from './ApplicationsTable.jsx'
+import ErrorMessage from '../ErrorMessage.jsx'
 
 export default function ApplicationList({ apps, view, selection, searchRef, statusOptions, tags, editId, onEdit }) {
   const openDetail = useOpenDetail()
@@ -28,7 +29,7 @@ export default function ApplicationList({ apps, view, selection, searchRef, stat
       {selection.selected.length > 0 && (
         <BulkActionBar selected={selection.selected} statusOptions={statusOptions} tagOptions={tags} onClear={selection.clear} />
       )}
-      {rowArchive.error && <p className="form-error">{rowArchive.error}</p>}
+      <ErrorMessage>{rowArchive.error}</ErrorMessage>
       {visible.length === 0 ? (
         <EmptyState title="Keine Treffer" text="Keine Bewerbung passt zu Suche und Filtern.">
           <button type="button" className="btn" onClick={resetFilters}>

@@ -6,6 +6,7 @@ import UpdateSection from '../components/UpdateSection.jsx'
 import ProfileForm from '../components/settings/ProfileForm.jsx'
 import LimitsForm from '../components/settings/LimitsForm.jsx'
 import { useStoredSettings } from '../hooks/useStoredSettings.js'
+import ErrorMessage from '../components/ErrorMessage.jsx'
 
 // Einstellungen (Review 2, F5 und B3-3): sammelt, was sonst verstreut war oder
 // fest im Code stand. Profil, Ziele, Schwellenwerte und Erinnerungen liegen in
@@ -22,11 +23,7 @@ export default function SettingsPage({ toast = () => {} }) {
         <p>Angaben für den Nachweis, Ziele, Fristen und Erinnerungen, Design und automatische Sicherung.</p>
       </header>
 
-      {loadError && (
-        <p className="form-error" role="alert">
-          {loadError}
-        </p>
-      )}
+      <ErrorMessage>{loadError}</ErrorMessage>
 
       <ProfileForm profile={profile} setProfile={setProfile} loaded={loaded} toast={toast} />
       <LimitsForm

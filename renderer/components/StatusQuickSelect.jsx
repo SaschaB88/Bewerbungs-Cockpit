@@ -1,6 +1,7 @@
 import React from 'react'
 import { useStatusChange } from '../hooks/useStatusChange.js'
 import StatusDateForm from './StatusDateForm.jsx'
+import ErrorMessage from './ErrorMessage.jsx'
 
 // Schnelländerung des Status direkt in der Tabelle (Review Punkt 8).
 // Nach der Auswahl fragt eine Zeile das Datum des Wechsels ab (F2, Standard
@@ -40,7 +41,7 @@ export default function StatusQuickSelect({ app, options, disabled = false }) {
         </button>
       )}
       {draft && <StatusDateForm app={app} draft={draft} setDraft={setDraft} onSubmit={applyChange} />}
-      {error && <div className="form-error">{error}</div>}
+      <ErrorMessage as="div">{error}</ErrorMessage>
     </div>
   )
 }

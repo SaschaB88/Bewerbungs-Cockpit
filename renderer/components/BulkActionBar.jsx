@@ -3,6 +3,7 @@ import { useBulkActions } from '../hooks/useBulkActions.js'
 import { plural } from '../lib/counts.js'
 import BulkStatusForm from './bulk/BulkStatusForm.jsx'
 import BulkTagForm from './bulk/BulkTagForm.jsx'
+import ErrorMessage from './ErrorMessage.jsx'
 
 // Sammelaktionen für die in der Liste angehakten Bewerbungen (Review 2, F9):
 // Archivieren/Dearchivieren, Status setzen (mit Datum des Wechsels) und Tag
@@ -22,11 +23,7 @@ export default function BulkActionBar({ selected, statusOptions, tagOptions = []
       <button type="button" className="btn btn-ghost btn-small" disabled={busy} onClick={onClear}>
         Auswahl aufheben
       </button>
-      {error && (
-        <div className="form-error" role="alert">
-          {error}
-        </div>
-      )}
+      <ErrorMessage as="div">{error}</ErrorMessage>
     </div>
   )
 }

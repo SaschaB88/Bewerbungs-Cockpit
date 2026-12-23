@@ -2,6 +2,7 @@ import React from 'react'
 import { countsText } from '../../lib/counts.js'
 import { useRestore } from '../../hooks/useRestore.js'
 import RestoreConfirm from './RestoreConfirm.jsx'
+import ErrorMessage from '../ErrorMessage.jsx'
 
 function RestoreOutcome({ restoreResult, restoreError }) {
   return (
@@ -12,11 +13,7 @@ function RestoreOutcome({ restoreResult, restoreError }) {
           {restoreResult.previousDatabase && ` Der vorherige Stand liegt unter ${restoreResult.previousDatabase}.`}
         </p>
       )}
-      {restoreError && (
-        <p className="form-error" role="alert">
-          {restoreError}
-        </p>
-      )}
+      <ErrorMessage>{restoreError}</ErrorMessage>
     </>
   )
 }

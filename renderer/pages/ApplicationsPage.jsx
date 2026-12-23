@@ -8,6 +8,7 @@ import EditApplicationDialog from '../components/applications/EditApplicationDia
 import ApplicationList from '../components/applications/ApplicationList.jsx'
 import { useListView } from '../hooks/useListView.js'
 import { useSearchFocus } from '../hooks/useSearchFocus.js'
+import ErrorMessage from '../components/ErrorMessage.jsx'
 
 export default function ApplicationsPage({ searchRequest = 0 }) {
   const openNewApplication = useNewApplication()
@@ -35,7 +36,7 @@ export default function ApplicationsPage({ searchRequest = 0 }) {
         </div>
       </header>
       {loading && <p>Lädt…</p>}
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
+      <ErrorMessage>{error}</ErrorMessage>
       {!loading &&
         !error &&
         (apps.length === 0 ? (

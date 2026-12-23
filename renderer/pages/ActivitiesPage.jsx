@@ -9,6 +9,7 @@ import InterviewPrepModal from '../components/InterviewPrepModal.jsx'
 import ActivitiesList from '../components/activities/ActivitiesList.jsx'
 import ActivitiesEmpty from '../components/activities/ActivitiesEmpty.jsx'
 import DeleteActivityDialog from '../components/activities/DeleteActivityDialog.jsx'
+import ErrorMessage from '../components/ErrorMessage.jsx'
 
 // Speichern schließt den Dialog und meldet sich im Toast.
 function DialogForm({ item, applications, onClose, message }) {
@@ -87,7 +88,7 @@ export default function ActivitiesPage() {
         closeEdit={() => setEditItem(null)}
       />
       {loading && <p>Lädt…</p>}
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
+      <ErrorMessage>{error}</ErrorMessage>
       {!loading &&
         !error &&
         (activities.length === 0 ? (

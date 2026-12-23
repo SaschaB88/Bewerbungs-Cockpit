@@ -1,6 +1,7 @@
 import React from 'react'
 import { useCsvImport } from '../../hooks/useCsvImport.js'
 import CsvPreview from './CsvPreview.jsx'
+import ErrorMessage from '../ErrorMessage.jsx'
 
 export default function CsvImportSection({ toast, busy, setBusy, onCancel }) {
   const { csv, setCsv, csvError, chooseCsv, confirmCsv } = useCsvImport({ toast, setBusy })
@@ -24,11 +25,7 @@ export default function CsvImportSection({ toast, busy, setBusy, onCancel }) {
           </button>
         </div>
       )}
-      {csvError && (
-        <p className="form-error" role="alert">
-          {csvError}
-        </p>
-      )}
+      <ErrorMessage>{csvError}</ErrorMessage>
       {csv && <CsvPreview csv={csv} busy={busy} onCancel={() => onCancel(() => setCsv(null))} onConfirm={confirmCsv} />}
     </section>
   )

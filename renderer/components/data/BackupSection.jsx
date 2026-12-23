@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { userMessage } from '../../../src/userMessage.mjs'
 import { countsText } from '../../lib/counts.js'
 import { backupApi } from '../../api/backup.js'
+import ErrorMessage from '../ErrorMessage.jsx'
 
 function BackupOutcome({ backupResult, backupError }) {
   return (
@@ -14,11 +15,7 @@ function BackupOutcome({ backupResult, backupError }) {
       {backupResult?.missingDocuments?.length > 0 && (
         <p className="form-error">Diese Dokumente fehlen im Dokumentordner und sind nicht in der Sicherung: {backupResult.missingDocuments.join(', ')}</p>
       )}
-      {backupError && (
-        <p className="form-error" role="alert">
-          {backupError}
-        </p>
-      )}
+      <ErrorMessage>{backupError}</ErrorMessage>
     </>
   )
 }
