@@ -76,7 +76,7 @@ export default function ActivityRow({ act, typeOptions, openDetail, onEdit, onPr
         )}
       </td>
       <td className="prewrap">{activityDetail(act)}</td>
-      <td>
+      <td className="col-created">
         <DateText value={act.created_at} primary="relative" />
       </td>
       <RowActions act={act} companyLabel={companyLabel} onEdit={onEdit} onPrep={onPrep} onDelete={onDelete} onExport={onExport} />

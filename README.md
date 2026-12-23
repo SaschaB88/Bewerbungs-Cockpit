@@ -74,7 +74,7 @@ Du musst nichts programmieren und nichts zusätzlich installieren.
 
 ## Die Bereiche im Überblick
 
-Links in der Seitenleiste findest du die Bereiche. Die Einstellungen öffnest du über den Eintrag **Einstellungen**; das Design stellst du unten in der Seitenleiste ein.
+Links in der Seitenleiste findest du die Bereiche. Die Einstellungen öffnest du über den Eintrag **Einstellungen**; das Design stellst du unten in der Seitenleiste ein. Mit dem Pfeil oben in der Seitenleiste klappst du sie auf eine Symbolleiste ein. Das Fenster lässt sich bis 900 px Breite verkleinern; Größe, Position und „maximiert“ merkt sich die App auf diesem Rechner.
 
 ### Dashboard
 Deine Startseite mit

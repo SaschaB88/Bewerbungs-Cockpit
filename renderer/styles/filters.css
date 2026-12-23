@@ -81,3 +81,13 @@
   background: transparent;
   color: var(--muted);
 }
+
+/* Schmale Fenster (B2-3): Filter rücken zusammen, damit mehr von der Liste sichtbar bleibt. */
+@media (max-width: 1100px) {
+  .filter-field {
+    min-width: 126px;
+  }
+  .filter-field.filter-search {
+    flex-basis: 200px;
+  }
+}

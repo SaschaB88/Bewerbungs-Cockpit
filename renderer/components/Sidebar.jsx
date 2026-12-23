@@ -3,6 +3,7 @@ import { useResource } from '../DataStore.jsx'
 import logoUrl from '../assets/logo.png'
 import Icon from './Icon.jsx'
 import ThemeSwitcher from './ThemeSwitcher.jsx'
+import { useSidebarCollapsed } from '../hooks/useSidebarCollapsed.js'
 
 // Seitenleiste: Arbeitsbereiche oben, Verwaltung unten. Die Anzahlen sind nur
 // eine Orientierung und gehören deshalb nicht zum Namen der Navigationspunkte.
@@ -28,12 +29,15 @@ export default function Sidebar({ page, onNavigate }) {
     contacts: useResource('contacts').data?.length,
     trash: useResource('trash').data?.items?.length,
   }
+  const [collapsed, toggleCollapsed] = useSidebarCollapsed()
+  const toggleLabel = collapsed ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'
   const item = entry => (
     <button
       key={entry.page}
       type="button"
       className={`nav-item ${page === entry.page ? 'active' : ''}`}
       aria-current={page === entry.page ? 'page' : undefined}
+      title={collapsed ? entry.label : undefined}
       onClick={() => onNavigate(entry.page)}
     >
       <Icon name={entry.page} />
@@ -46,11 +50,21 @@ export default function Sidebar({ page, onNavigate }) {
     </button>
   )
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar ${collapsed ? 'collapsed' : ''}`}>
       <div className="brand">
         <img className="brand-logo" src={logoUrl} alt="" width="24" height="24" />
         <span className="brand-name">Bewerbungs-Cockpit</span>
       </div>
+      <button
+        type="button"
+        className="icon-btn sidebar-toggle"
+        aria-label={toggleLabel}
+        aria-expanded={!collapsed}
+        title={toggleLabel}
+        onClick={toggleCollapsed}
+      >
+        <Icon name={collapsed ? 'expand' : 'collapse'} />
+      </button>
       <nav className="nav" aria-label="Hauptnavigation">
         {MAIN.map(item)}
         <div className="nav-spacer" />

@@ -2,11 +2,12 @@
 
 // Hauptfenster.
 
-const { BrowserWindow } = require("electron");
+const { BrowserWindow, screen } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
 const { dashboardData, renderDashboard, PRODUCT_NAME } = require("../src/dashboard");
 const { channelsArgument } = require("./channels");
+const { windowGeometry, trackWindowState } = require("../src/windowState");
 
 // Die gebaute Oberfläche (npm run build:renderer).
 const DIST_INDEX = path.resolve(__dirname, "../dist/index.html");
@@ -50,14 +51,17 @@ function loadContent(win, fallbackStats) {
   }
 }
 
+// Arbeitsflächen (ohne Taskleiste) aller Bildschirme, der Hauptbildschirm zuerst.
+function workAreas() {
+  const primary = screen.getPrimaryDisplay();
+  return [primary, ...screen.getAllDisplays().filter(d => d.id !== primary.id)].map(d => d.workArea);
+}
+
 // hideOnClose() entscheidet, ob das Schließen nur versteckt; onHide läuft davor.
-function createWindow({ hidden = false, backgroundColor, hideOnClose, onHide, onSessionEnd, fallbackStats }) {
+function createWindow({ hidden = false, backgroundColor, hideOnClose, onHide, onSessionEnd, fallbackStats, windowState }) {
+  const saved = windowState.load();
   const win = new BrowserWindow({
-    width: 1280,
-    height: 860,
-    minWidth: 1100,
-    minHeight: 720,
-    center: true,
+    ...windowGeometry(saved, workAreas()),
     show: !hidden,
     backgroundColor,
     icon: WINDOW_ICON,
@@ -90,6 +94,8 @@ function createWindow({ hidden = false, backgroundColor, hideOnClose, onHide, on
     win.hide();
   });
   win.on("query-session-end", onSessionEnd);
+
+  trackWindowState(win, { saved, hidden, save: windowState.save });
 
   loadContent(win, fallbackStats);
   return win;
