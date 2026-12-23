@@ -5,7 +5,7 @@
 const { nextId, findCompanyByName, resolveCompanyByName } = require("../storage/integrity");
 const { persist, ensureJsonDb } = require("../storage/database");
 const { hasOwn, toPositiveNumber, requireId } = require("../shared/input");
-const { compareByName } = require("./common");
+const { compareByName, groupBy } = require("./common");
 const { parseCompanyFields, parseCompanyName } = require("./input/companies");
 
 function findCompany(state, id) {
@@ -17,9 +17,11 @@ function findCompany(state, id) {
 // letzten Bewerbungsdatum.
 function listCompanies(db) {
   ensureJsonDb(db);
+  const applications = groupBy(db.state.applications, "company_id");
+  const contacts = groupBy(db.state.contacts, "company_id");
   return db.state.companies
     .map(company => {
-      const apps = db.state.applications.filter(app => app.company_id === company.id);
+      const apps = applications.get(company.id) || [];
       const lastApplied =
         apps
           .map(app => app.applied_at)
@@ -29,7 +31,7 @@ function listCompanies(db) {
       return {
         ...company,
         application_count: apps.length,
-        contact_count: db.state.contacts.filter(contact => contact.company_id === company.id).length,
+        contact_count: (contacts.get(company.id) || []).length,
         last_applied_at: lastApplied,
       };
     })
@@ -101,8 +103,9 @@ function deleteCompany(db, id) {
 
 // Anschrift der Firma für Anzeige und Nachweis, wenn die Bewerbung selbst
 // keine (abweichende) Anschrift hat.
-function companyAddressFor(state, companyId) {
-  const company = companyId ? state.companies.find(row => row.id === companyId) : null;
+// companies: indexById(state.companies).
+function companyAddressFor(companies, companyId) {
+  const company = companyId ? companies.get(companyId) : null;
   return {
     street: company ? company.street : null,
     zip: company ? company.zip : null,
