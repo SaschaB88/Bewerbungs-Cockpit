@@ -9,7 +9,7 @@ const mainWin = require("./window");
 const { openAppDatabase, notifyDatabaseRecovery } = require("./database");
 const { createTheme } = require("./theme");
 const { createTray } = require("./tray");
-const { loadDeviceSettings, applyLoginItem, refreshLoginItem } = require("./autostart");
+const { loadDeviceSettings, saveWindowState, applyLoginItem, refreshLoginItem } = require("./autostart");
 const { createReminderNotifier, createBackupNotifier } = require("./notifications");
 const { currentReminders, runAutoBackupIfDue, startSchedules } = require("./scheduler");
 const { startUpdates } = require("./updates");
@@ -50,6 +50,7 @@ function createWindow({ hidden = false } = {}) {
     onHide: tray.ensure,
     onSessionEnd: markQuitting,
     fallbackStats: () => (getDb() ? getStats(getDb()) : null),
+    windowState: { load: () => loadDeviceSettings().window, save: saveWindowState },
   });
   installContextMenu(win);
   return win;

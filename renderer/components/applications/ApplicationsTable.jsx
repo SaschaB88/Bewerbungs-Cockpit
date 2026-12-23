@@ -2,11 +2,11 @@ import React from 'react'
 import ApplicationRow from './ApplicationRow.jsx'
 
 function TableHead({ sort, onSort, allSelected, someSelected, onToggleAll }) {
-  const header = (key, label) => {
+  const header = (key, label, className) => {
     const active = sort.key === key
     const arrow = active ? (sort.dir === 'asc' ? ' ▲' : ' ▼') : ''
     return (
-      <th aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+      <th className={className} aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
         <button type="button" className="th-sort" onClick={() => onSort(key)}>
           {label}
           {arrow}
@@ -33,7 +33,7 @@ function TableHead({ sort, onSort, allSelected, someSelected, onToggleAll }) {
         {header('status', 'Status')}
         {header('applied_at', 'Beworben am')}
         {header('next_step', 'Nächster Schritt')}
-        {header('source', 'Fundstelle')}
+        {header('source', 'Fundstelle', 'col-source')}
         <th>Aktionen</th>
       </tr>
     </thead>

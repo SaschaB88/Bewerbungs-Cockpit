@@ -10,12 +10,14 @@
 //   autostart:   App mit der Anmeldung starten, minimiert im Tray (Standard: aus)
 //   closeToTray: Fenster schließen minimiert in den Tray statt zu beenden (Standard: aus)
 //   autoUpdate:  beim Start nach Updates suchen und sie laden (F14, Standard: an)
+//   window:      Fenstergröße, -position und maximiert (B2-3, siehe windowState.js)
 //
 // Rein (kein Electron), damit testbar.
 
 const fs = require("node:fs");
 const path = require("node:path");
 const { writeFileAtomic } = require("./storage/atomicFile");
+const { normalizeWindowState } = require("./windowState");
 
 const CONFIG_FILE = "device-settings.json";
 // Startargument, mit dem der Autostart die App im Hintergrund startet.
@@ -35,6 +37,9 @@ function normalizeConfig(raw) {
   for (const key of KEYS) {
     if (typeof raw[key] === "boolean") base[key] = raw[key];
   }
+  // Kein Schalter: wird nur vom Main-Prozess gesetzt, nie über applySettingsPatch.
+  const window = normalizeWindowState(raw.window);
+  if (window) base.window = window;
   return base;
 }
 
@@ -75,7 +80,7 @@ function autostartSupported(platform = process.platform) {
 
 // Was die Oberfläche braucht.
 function describeDeviceSettings(config, platform = process.platform) {
-  const c = normalizeConfig(config);
+  const { window: _window, ...c } = normalizeConfig(config);
   return { ...c, autostartSupported: autostartSupported(platform) };
 }
 

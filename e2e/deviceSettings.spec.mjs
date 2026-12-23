@@ -27,9 +27,12 @@ test.afterAll(async () => {
   if (ctx) fs.rmSync(ctx.userData, { recursive: true, force: true })
 })
 
+// Nur die Schalter: die Fenstergeometrie (window) ändert sich je nach Bildschirm.
 const readDevice = userData => {
   const file = path.join(userData, 'device-settings.json')
-  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null
+  if (!fs.existsSync(file)) return null
+  const { window: _window, ...switches } = JSON.parse(fs.readFileSync(file, 'utf8'))
+  return switches
 }
 
 test('Schalter: Standard aus, speichern gerätebezogen, Fenster-Schließen verhält sich danach', async () => {

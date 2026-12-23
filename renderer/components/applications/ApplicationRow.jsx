@@ -166,7 +166,8 @@ export default function ApplicationRow({
         <input type="checkbox" aria-label={`${applicationLabel(a)} auswählen`} checked={selected} onChange={() => onToggle(a.id)} />
       </td>
       <CompanyCell a={a} openDetail={openDetail} onTag={onTag} />
-      <td>{a.role || ''}</td>
+      {/* data-sub: bei wenig Platz steht die Fundstelle unter der Rolle (B2-3). */}
+      <td data-sub={a.source || undefined}>{a.role || ''}</td>
       <td>
         <StatusQuickSelect app={a} options={statusOptions} disabled={editing} />
       </td>
@@ -174,7 +175,7 @@ export default function ApplicationRow({
         <DateText value={a.applied_at} stacked />
       </td>
       <NextStepCell step={nextStep} />
-      <td>{a.source || ''}</td>
+      <td className="col-source">{a.source || ''}</td>
       <RowActions a={a} archiveBusy={archiveBusy} onEdit={onEdit} onDuplicate={onDuplicate} onArchive={onArchive} />
     </tr>
   )
