@@ -89,6 +89,8 @@ Die Liste aller Bewerbungen.
 - Oben suchen (`Strg+F`) und filtern: nach Status, Zeitraum („Beworben von/bis“), Fundstelle und Tags. „Archivierte ausblenden“ blendet erledigte Bewerbungen aus. **Filter zurücksetzen** zeigt wieder alles.
 - Spaltenüberschrift anklicken, um zu sortieren.
 - Den **Status** direkt in der Tabelle ändern.
+- **Nächster Schritt** zeigt Frist, Termin oder Nachfass-Hinweis, **Fundstelle** die Quelle. Das kleine Symbol neben der Firma öffnet die Anzeige.
+- In der Zeile kannst du bearbeiten, duplizieren und **archivieren** (mit „Rückgängig“). Löschen geht über die Detailansicht.
 - Wartet eine Bewerbung seit mindestens 6 Wochen ohne Antwort und ohne Aktivität, schlägt die App **„Keine Rückmeldung?“** vor. Ein Klick setzt den Status entsprechend.
 - Ein Klick auf eine Zeile öffnet die **Detailansicht** mit Zeitstrahl, Kontakten, Firma, weiteren Bewerbungen bei derselben Firma, allen Nachweis-Angaben und den Dokumenten. Oben in der Detailansicht kannst du die Bewerbung bearbeiten, duplizieren, archivieren oder löschen.
 

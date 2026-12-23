@@ -29,20 +29,21 @@ function TableHead({ sort, onSort, allSelected, someSelected, onToggleAll }) {
           />
         </th>
         {header('company', 'Unternehmen')}
-        {header('role', 'Rolle / Link')}
+        {header('role', 'Rolle')}
         {header('status', 'Status')}
         {header('applied_at', 'Beworben am')}
-        {header('created_at', 'Erstellt')}
+        {header('next_step', 'Nächster Schritt')}
+        {header('source', 'Fundstelle')}
         <th>Aktionen</th>
       </tr>
     </thead>
   )
 }
 
-export default function ApplicationsTable({ apps, sort, onSort, selection, editId, ...rowProps }) {
+export default function ApplicationsTable({ apps, sort, onSort, selection, editId, nextSteps, ...rowProps }) {
   return (
     <div className="table-wrap">
-      <table className="table">
+      <table className="table applications-table">
         <TableHead
           sort={sort}
           onSort={onSort}
@@ -52,7 +53,15 @@ export default function ApplicationsTable({ apps, sort, onSort, selection, editI
         />
         <tbody>
           {apps.map(a => (
-            <ApplicationRow key={a.id} a={a} selected={selection.selectedIds.has(a.id)} editing={editId === a.id} onToggle={selection.toggle} {...rowProps} />
+            <ApplicationRow
+              key={a.id}
+              a={a}
+              nextStep={nextSteps[a.id]}
+              selected={selection.selectedIds.has(a.id)}
+              editing={editId === a.id}
+              onToggle={selection.toggle}
+              {...rowProps}
+            />
           ))}
         </tbody>
       </table>
