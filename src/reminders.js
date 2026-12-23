@@ -15,7 +15,7 @@
 // Rein (kein Electron), damit testbar.
 
 const { localDayString } = require("./applicationFields");
-const { suggestsNoResponse } = require("./statusWorkflow");
+const { FINAL_STATUSES, FOLLOW_UP_HINT_STATUSES, isSentStatus, suggestsNoResponse } = require("./statusWorkflow");
 const { PREP_TYPE, hasPrepContent, prepProgress } = require("./interviewPrep.mjs");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -26,9 +26,6 @@ const FOLLOW_UP_AFTER_DAYS = 14;
 
 // "Als Nächstes" zeigt Fälliges bis so viele Tage im Voraus.
 const UPCOMING_DAYS = 7;
-
-// Abgeschlossene Bewerbungen brauchen keine Erinnerungen mehr.
-const CLOSED_STATUSES = Object.freeze(["hired", "rejected", "withdrawn"]);
 
 // Dauer eines exportierten Termins ohne Endzeit.
 const DEFAULT_EVENT_MINUTES = 60;
@@ -80,8 +77,9 @@ function formatTimeDe(date) {
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
+// Abgeschlossene Bewerbungen brauchen keine Erinnerungen mehr.
 function isOpen(app) {
-  return !!app && !app.archived && !CLOSED_STATUSES.includes(app.status);
+  return !!app && !app.archived && !FINAL_STATUSES.includes(app.status);
 }
 
 function groupActivities(activities) {
@@ -137,13 +135,13 @@ function collectReminders(applications, activities = [], now = new Date(), optio
   for (const app of apps) {
     if (!isOpen(app)) continue;
     // Der Bewerbungsschluss zählt nur, solange noch nicht beworben wurde.
-    if (app.deadline && app.status === "planned") addDated(app, "deadline", app.deadline);
+    if (app.deadline && !isSentStatus(app.status)) addDated(app, "deadline", app.deadline);
     if (app.follow_up_at) addDated(app, "follow_up", app.follow_up_at);
     if (app.placement_proposal && app.vv_response_due) addDated(app, "vv_response", app.vv_response_due);
 
     // Hinweis nur, wenn kein eigenes Nachfass-Datum gesetzt ist; sonst
     // erinnert follow_up_at zum gewählten Tag.
-    if (app.status === "applied" && !app.follow_up_at && suggestsNoResponse(app, byApp.get(app.id) || [], now, followUpDays)) {
+    if (FOLLOW_UP_HINT_STATUSES.includes(app.status) && !app.follow_up_at && suggestsNoResponse(app, byApp.get(app.id) || [], now, followUpDays)) {
       items.push({
         key: `follow_up_hint:${app.id}`,
         kind: "follow_up_hint",

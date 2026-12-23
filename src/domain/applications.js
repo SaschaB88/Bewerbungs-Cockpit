@@ -3,7 +3,7 @@
 // Bewerbungen: anlegen, auflisten, ändern.
 
 const { localDayString } = require("../applicationFields");
-const { FINAL_STATUSES, statusChange, normalizeStatusHistory } = require("../statusWorkflow");
+const { FINAL_STATUSES, isSentStatus, statusChange, normalizeStatusHistory } = require("../statusWorkflow");
 const { submissionsByApplication } = require("../proofHistory");
 const { nextId } = require("../storage/integrity");
 const { persist, ensureJsonDb } = require("../storage/database");
@@ -125,7 +125,7 @@ function bulkUpdateApplications(db, ids, change = {}) {
       patch = { status: change.status };
       if (change.status_changed_at) patch.status_changed_at = change.status_changed_at;
       // Wie in der Einzeländerung: Wer "Geplant" verlässt, ist beworben.
-      if (app.status === "planned" && change.status !== "planned" && !app.applied_at) {
+      if (!isSentStatus(app.status) && isSentStatus(change.status) && !app.applied_at) {
         patch.applied_at = change.status_changed_at || localDayString();
       }
     } else {

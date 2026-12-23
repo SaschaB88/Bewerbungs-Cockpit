@@ -9,12 +9,21 @@
 //
 // Rein (kein Electron), damit testbar.
 
-// Die Liste selbst steht in src/statusOptions.json, damit Main-Prozess und
-// Renderer (Ersatzliste, falls IPC nicht antwortet) dieselbe Quelle nutzen.
-const STATUS_OPTIONS = Object.freeze(require("./statusOptions.json").map(o => Object.freeze({ ...o })));
+// Die Liste und die Eigenschaften je Status stehen in src/statusOptions.json,
+// die abgeleiteten Listen in src/statusRules.mjs.
+const {
+  STATUS_OPTIONS,
+  DEFAULT_STATUS,
+  FINAL_STATUSES,
+  AWAITING_RESPONSE_STATUSES,
+  FOLLOW_UP_HINT_STATUSES,
+  RESPONSE_STATUSES,
+  OUTCOME_STATUSES,
+  statusesFromStage,
+  isSentStatus,
+} = require("./statusRules.mjs");
 
 const STATUS_KEYS = Object.freeze(STATUS_OPTIONS.map(o => o.value));
-const DEFAULT_STATUS = "planned";
 
 // Deutsche Anzeigetexte bis Schema-Version 4. "Abgelehnt" war nicht nach
 // Richtung unterschieden; die Absage durch die Firma ist der häufige Fall.
@@ -27,15 +36,6 @@ const LEGACY_STATUS_KEYS = Object.freeze({
   Abgelehnt: "rejected",
   Zurückgestellt: "on_hold",
 });
-
-// Status, in denen eine Antwort der Firma aussteht. Nur hier wird
-// "Keine Rückmeldung" vorgeschlagen.
-const AWAITING_RESPONSE = Object.freeze(["applied", "acknowledged"]);
-
-// Endstände einer Bewerbung. Nur bei ihnen gibt es ein Abschlussdatum
-// (closed_at), das der Nachweis mit ausgibt. "Keine Rückmeldung" gehört nicht
-// dazu: Eine Antwort kann noch kommen.
-const FINAL_STATUSES = Object.freeze(["hired", "rejected", "withdrawn"]);
 
 // Nach so vielen Tagen ohne Statuswechsel und ohne Aktivität gilt eine
 // Bewerbung als unbeantwortet (6 Wochen).
@@ -60,7 +60,7 @@ function statusLabel(key) {
 }
 
 function getStatusOptions() {
-  return STATUS_OPTIONS.map(o => ({ ...o }));
+  return STATUS_OPTIONS.map(({ value, label }) => ({ value, label }));
 }
 
 function isValidTimestamp(value) {
@@ -137,7 +137,7 @@ function statusSince(app) {
 // activities: Aktivitäten dieser Bewerbung. Eine Aktivität (z. B. Nachfassen)
 // setzt die Wartezeit zurück; Termine in der Zukunft zählen nicht.
 function suggestsNoResponse(app, activities = [], now = new Date(), afterDays = NO_RESPONSE_AFTER_DAYS) {
-  if (!app || app.archived || !AWAITING_RESPONSE.includes(app.status)) return false;
+  if (!app || app.archived || !AWAITING_RESPONSE_STATUSES.includes(app.status)) return false;
   const since = statusSince(app);
   if (!since) return false;
   let lastContact = since.valueOf();
@@ -170,6 +170,11 @@ module.exports = {
   DEFAULT_STATUS,
   LEGACY_STATUS_KEYS,
   FINAL_STATUSES,
+  FOLLOW_UP_HINT_STATUSES,
+  RESPONSE_STATUSES,
+  OUTCOME_STATUSES,
+  statusesFromStage,
+  isSentStatus,
   NO_RESPONSE_AFTER_DAYS,
   toStatusKey,
   statusLabel,
