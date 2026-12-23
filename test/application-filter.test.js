@@ -140,3 +140,12 @@ test("parseTagInput and formatTagInput", async () => {
   assert.strictEqual(formatTagInput(["a", "b"]), "a, b");
   assert.strictEqual(formatTagInput(undefined), "");
 });
+
+test("sorting by next step (most urgent first) and source; empty values last (B2-2)", async () => {
+  const { sortApplications } = await load();
+  const rows = [app(1, { source: "Zeitung" }), app(2, { source: "" }), app(3, { source: "LinkedIn" })];
+  const steps = { 1: { order: 1 }, 3: { order: 0 } };
+  assert.deepStrictEqual(ids(sortApplications(rows, { key: "next_step", dir: "asc" }, [], steps)), [3, 1, 2]);
+  assert.deepStrictEqual(ids(sortApplications(rows, { key: "next_step", dir: "desc" }, [], steps)), [1, 3, 2]);
+  assert.deepStrictEqual(ids(sortApplications(rows, { key: "source", dir: "asc" })), [3, 1, 2]);
+});

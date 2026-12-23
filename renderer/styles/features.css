@@ -72,3 +72,33 @@ tr[aria-selected="true"] {
   text-align: right;
   white-space: nowrap;
 }
+
+/* Bewerbungsliste (B2-2): Link zur Anzeige und nächster Schritt */
+/* Engere Zellen und zweizeiliges Datum, damit die Aktionen auch bei der
+   kleinsten Fenstergröße ohne waagerechtes Scrollen sichtbar sind. */
+.applications-table th,
+.applications-table td {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+.date-stacked {
+  display: block;
+}
+.posting-link {
+  display: inline-block;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.next-step span {
+  display: block;
+}
+.next-step-when {
+  color: var(--muted);
+  font-size: 12px;
+}
+.next-step-overdue span {
+  color: var(--danger);
+}
+.next-step-today span {
+  color: var(--warning);
+}

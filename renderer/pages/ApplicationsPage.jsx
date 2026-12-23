@@ -2,14 +2,12 @@ import React, { useState } from 'react'
 import { useResource } from '../DataStore.jsx'
 import { useNewApplication } from '../appContext.js'
 import { useStatusOptions } from '../hooks/options.js'
-import { useDeleteApplication } from '../hooks/useDeleteApplication.js'
 import { useSelection } from '../hooks/useSelection.js'
 import EmptyState from '../components/EmptyState.jsx'
 import EditApplicationDialog from '../components/applications/EditApplicationDialog.jsx'
 import ApplicationList from '../components/applications/ApplicationList.jsx'
 import { useListView } from '../hooks/useListView.js'
 import { useSearchFocus } from '../hooks/useSearchFocus.js'
-import DeleteApplicationDialog from '../components/applications/DeleteApplicationDialog.jsx'
 
 export default function ApplicationsPage({ searchRequest = 0 }) {
   const openNewApplication = useNewApplication()
@@ -22,10 +20,8 @@ export default function ApplicationsPage({ searchRequest = 0 }) {
   const view = useListView(apps, statusOptions)
   const selection = useSelection(view.visible)
   const searchRef = useSearchFocus(searchRequest, loading)
-  const [actionError, setError] = useState(null)
-  const error = loadError || actionError
+  const error = loadError
   const [editItem, setEditItem] = useState(null)
-  const deletion = useDeleteApplication(setError)
 
   return (
     <div>
@@ -58,12 +54,9 @@ export default function ApplicationsPage({ searchRequest = 0 }) {
             tags={tags}
             editId={editItem?.id}
             onEdit={setEditItem}
-            onDelete={deletion.ask}
           />
         ))}
       {editItem && <EditApplicationDialog item={editItem} tags={tags} onClose={() => setEditItem(null)} />}
-
-      {deletion.item && <DeleteApplicationDialog item={deletion.item} impact={deletion.impact} onClose={deletion.close} onConfirm={deletion.confirm} />}
     </div>
   )
 }

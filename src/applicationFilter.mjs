@@ -17,7 +17,7 @@ export const DEFAULT_FILTERS = Object.freeze({
 
 export const DEFAULT_SORT = Object.freeze({ key: "created_at", dir: "desc" });
 
-export const SORT_KEYS = Object.freeze(["company", "role", "status", "applied_at", "created_at"]);
+export const SORT_KEYS = Object.freeze(["company", "role", "status", "applied_at", "created_at", "source", "next_step"]);
 
 const collator = new Intl.Collator("de-DE", { sensitivity: "base", numeric: true });
 
@@ -83,7 +83,7 @@ export function filterApplications(apps, filters = {}) {
 
 // statusOrder: Liste der Status-Schlüssel in Workflow-Reihenfolge. Nach Status
 // wird in dieser Reihenfolge sortiert, nicht alphabetisch.
-function sortValue(app, key, statusOrder) {
+function sortValue(app, key, statusOrder, nextSteps) {
   switch (key) {
     case "company":
       return app.company || "";
@@ -97,6 +97,11 @@ function sortValue(app, key, statusOrder) {
       return applicationDay(app);
     case "created_at":
       return app.created_at || "";
+    case "source":
+      return app.source || "";
+    case "next_step":
+      // Rang aus nextSteps (src/reminders.js): aufsteigend = dringendstes zuerst.
+      return nextSteps[app.id]?.order ?? "";
     default:
       return "";
   }
@@ -104,12 +109,12 @@ function sortValue(app, key, statusOrder) {
 
 // Leere Werte stehen in beiden Richtungen am Ende. Bei Gleichstand gilt die
 // neueste Bewerbung zuerst (höhere ID).
-export function sortApplications(apps, sort = DEFAULT_SORT, statusOrder = []) {
+export function sortApplications(apps, sort = DEFAULT_SORT, statusOrder = [], nextSteps = {}) {
   const key = SORT_KEYS.includes(sort && sort.key) ? sort.key : DEFAULT_SORT.key;
   const factor = sort && sort.dir === "asc" ? 1 : -1;
   return (Array.isArray(apps) ? apps : []).slice().sort((a, b) => {
-    const va = sortValue(a, key, statusOrder);
-    const vb = sortValue(b, key, statusOrder);
+    const va = sortValue(a, key, statusOrder, nextSteps);
+    const vb = sortValue(b, key, statusOrder, nextSteps);
     const emptyA = va === "";
     const emptyB = vb === "";
     if (emptyA !== emptyB) return emptyA ? 1 : -1;

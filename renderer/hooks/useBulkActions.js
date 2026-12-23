@@ -30,10 +30,11 @@ export function useBulkActions(selected, onClear) {
     }
   }
 
-  const archive = () => {
-    const target = !allArchived
+  // Auch für die Zeilenaktion der Liste (B2-2), ohne Auswahl.
+  const archiveItems = items => {
+    const target = !items.every(a => a.archived === true)
     // Nur die, die sich wirklich ändern; so geht "Rückgängig" auch nur dorthin zurück.
-    const ids = selected.filter(a => (a.archived === true) !== target).map(a => a.id)
+    const ids = items.filter(a => (a.archived === true) !== target).map(a => a.id)
     return run(
       { archived: target },
       ids,
@@ -50,5 +51,7 @@ export function useBulkActions(selected, onClear) {
     )
   }
 
-  return { busy, error, allArchived, run, archive }
+  const archive = () => archiveItems(selected)
+
+  return { busy, error, allArchived, run, archive, archiveItems }
 }

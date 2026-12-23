@@ -46,6 +46,18 @@ function CompanyCell({ a, openDetail, onTag }) {
       <button type="button" className="link link-button row-link" onClick={() => openDetail(a.id)} aria-label={`Details zu ${applicationLabel(a)} öffnen`}>
         {a.company}
       </button>
+      {a.url && (
+        <a
+          className="link posting-link"
+          href={a.url}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`Anzeige zu ${applicationLabel(a)} öffnen`}
+          title="Anzeige öffnen"
+        >
+          <Icon name="external" size={14} />
+        </a>
+      )}
       {a.archived && (
         <>
           {' '}
@@ -58,7 +70,22 @@ function CompanyCell({ a, openDetail, onTag }) {
   )
 }
 
-function RowActions({ a, onEdit, onDuplicate, onDelete }) {
+// Frist, Termin oder Nachfass-Hinweis aus den Erinnerungen (B2-2).
+function NextStepCell({ step }) {
+  if (!step) return <td />
+  return (
+    <td>
+      <div className={`next-step next-step-${step.bucket}`} title={step.day ? formatDay(step.day) : undefined}>
+        <span className="next-step-label">{step.kind === 'appointment' ? step.title : step.label}</span>
+        <span className="next-step-when">{step.when}</span>
+      </div>
+    </td>
+  )
+}
+
+// Löschen steht bewusst nicht in der Zeile, sondern in der Detailansicht (B2-2).
+function RowActions({ a, archiveBusy, onEdit, onDuplicate, onArchive }) {
+  const archiveText = a.archived ? 'Dearchivieren' : 'Archivieren'
   return (
     <td>
       <div className="actions">
@@ -85,22 +112,36 @@ function RowActions({ a, onEdit, onDuplicate, onDelete }) {
           <Icon name="copy" />
         </button>
         <button
-          className="icon-btn icon-btn-danger"
+          className="icon-btn"
           onClick={e => {
             e.stopPropagation()
-            onDelete(a)
+            onArchive(a)
           }}
-          aria-label="Löschen"
-          title="Löschen"
+          disabled={archiveBusy}
+          aria-label={`${applicationLabel(a)} ${archiveText.toLowerCase()}`}
+          title={archiveText}
         >
-          <Icon name="trash" />
+          <Icon name={a.archived ? 'unarchive' : 'archive'} />
         </button>
       </div>
     </td>
   )
 }
 
-export default function ApplicationRow({ a, selected, editing, statusOptions, openDetail, onToggle, onTag, onEdit, onDuplicate, onDelete }) {
+export default function ApplicationRow({
+  a,
+  nextStep,
+  selected,
+  editing,
+  statusOptions,
+  openDetail,
+  onToggle,
+  onTag,
+  archiveBusy,
+  onEdit,
+  onDuplicate,
+  onArchive,
+}) {
   const rowProps = {
     className: 'row-clickable',
     onClick: e => {
@@ -125,26 +166,16 @@ export default function ApplicationRow({ a, selected, editing, statusOptions, op
         <input type="checkbox" aria-label={`${applicationLabel(a)} auswählen`} checked={selected} onChange={() => onToggle(a.id)} />
       </td>
       <CompanyCell a={a} openDetail={openDetail} onTag={onTag} />
-      <td>
-        {a.role || ''}
-        {a.url && (
-          <div>
-            <a className="link" href={a.url} target="_blank" rel="noreferrer" aria-label={`Anzeige zu ${applicationLabel(a)} öffnen`}>
-              Link
-            </a>
-          </div>
-        )}
-      </td>
+      <td>{a.role || ''}</td>
       <td>
         <StatusQuickSelect app={a} options={statusOptions} disabled={editing} />
       </td>
       <td>
-        <DateText value={a.applied_at} />
+        <DateText value={a.applied_at} stacked />
       </td>
-      <td>
-        <DateText value={a.created_at} primary="relative" />
-      </td>
-      <RowActions a={a} onEdit={onEdit} onDuplicate={onDuplicate} onDelete={onDelete} />
+      <NextStepCell step={nextStep} />
+      <td>{a.source || ''}</td>
+      <RowActions a={a} archiveBusy={archiveBusy} onEdit={onEdit} onDuplicate={onDuplicate} onArchive={onArchive} />
     </tr>
   )
 }

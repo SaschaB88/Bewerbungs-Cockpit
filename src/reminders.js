@@ -210,6 +210,25 @@ function compareReminders(a, b) {
   return a.company.localeCompare(b.company, "de");
 }
 
+// Nächster Schritt je Bewerbung für die Bewerbungsliste (B2-2): wie
+// collectReminders, aber auch Fristen und Termine jenseits der Vorschau.
+// Zuerst zählt Fälliges bzw. Baldiges, dann der Nachfass-Hinweis, dann
+// Späteres (bucket "later"). `order` ist der Rang über alle Bewerbungen.
+function nextSteps(applications, activities = [], now = new Date(), options = {}) {
+  const upcomingDays = options.upcomingDays || UPCOMING_DAYS;
+  const all = collectReminders(applications, activities, now, { ...options, upcomingDays: Infinity }).map(item =>
+    item.days > upcomingDays ? { ...item, bucket: "later" } : item,
+  );
+  const rank = item => (item.bucket === "later" ? 2 : item.bucket === "hint" ? 1 : 0);
+  // sort ist stabil: innerhalb eines Rangs bleibt die Reihenfolge nach Fälligkeit.
+  all.sort((a, b) => rank(a) - rank(b));
+  const steps = {};
+  all.forEach((item, order) => {
+    if (!steps[item.application_id]) steps[item.application_id] = { ...item, order };
+  });
+  return steps;
+}
+
 // Für das Dashboard: Einträge nach Gruppen.
 function groupReminders(items) {
   const groups = { overdue: [], today: [], week: [], hint: [] };
@@ -351,6 +370,7 @@ module.exports = {
   relativeDayText,
   formatDayDe,
   collectReminders,
+  nextSteps,
   groupReminders,
   dueForNotification,
   notificationContent,

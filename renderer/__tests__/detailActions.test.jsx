@@ -113,8 +113,10 @@ describe('Aktionen in der Detailansicht (B2-1)', () => {
     await user.click(confirm)
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(api.deleteApplication).toHaveBeenCalledWith(7)
+    expect(toasts[0].message).toBe('Bewerbung „Muster GmbH“ gelöscht')
     await toasts[0].options.action.onClick()
     expect(api.restoreApplication).toHaveBeenCalledWith(7)
+    expect(toasts[1].message).toBe('Bewerbung „Muster GmbH“ wiederhergestellt')
   })
 
   it('warnt vor dem Löschen bei nicht gespeicherten Eingaben; Abbrechen behält sie', async () => {
