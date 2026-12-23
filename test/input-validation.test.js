@@ -4,6 +4,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert");
+const { localDayString } = require("../src/applicationFields");
 
 const { openDatabase, createApplication, createActivity, createContact } = require("../src/domain");
 const { parseOptionalText, requireId } = require("../src/shared/input");
@@ -36,7 +37,7 @@ test("Bewerbung: nur genannte Felder, Status nur bei Wechsel, nichts wird geänd
   const same = parseApplicationPatch(db.state, app, { status: app.status });
   assert.deepStrictEqual(same, { company: undefined, fields: {} });
   const next = parseApplicationPatch(db.state, app, { role: "  ", status: "rejected" });
-  assert.deepStrictEqual(next.fields, { role: null });
+  assert.deepStrictEqual(next.fields, { role: null, closed_at: localDayString() });
   assert.strictEqual(next.status.value, "rejected");
   assert.strictEqual(JSON.stringify(db.state), before);
 });

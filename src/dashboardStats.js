@@ -14,7 +14,7 @@
 // fehlen sie, weil dort nichts mehr zu tun ist.
 //
 // Ob eine Bewerbung eine Stufe erreicht hat, ergibt sich aus dem aktuellen
-// Status, der Statushistorie und dem Feld "Ergebnis". Eine Absage nach dem
+// Status und der Statushistorie. Eine Absage nach dem
 // Gespräch zählt also weiter als Einladung. Ausnahme "Eingestellt": Das ist
 // ein Endzustand und zählt nur, solange die Bewerbung dort steht. Wer danach
 // auf "Zurückgezogen" oder "Absage erhalten" wechselt, ist nicht (mehr)
@@ -35,13 +35,6 @@ const CLOSED_STATUSES = Object.freeze(["hired", "rejected", "withdrawn"]);
 const RESPONSE_STATUSES = Object.freeze(["acknowledged", "interview", "offer", "hired", "rejected"]);
 const INTERVIEW_STATUSES = Object.freeze(["interview", "offer", "hired"]);
 const OFFER_STATUSES = Object.freeze(["offer", "hired"]);
-
-// Status, die einer Zusage im Feld Ergebnis widersprechen. Der Status ist
-// das, was zuletzt geändert wurde, und hat dann Vorrang.
-const NOT_HIRED_STATUSES = Object.freeze(["withdrawn", "rejected", "no_response"]);
-
-// Ergebnis-Werte (Feld result), die eine Reaktion der Firma bedeuten.
-const RESPONSE_RESULTS = Object.freeze(["offer_accepted", "rejected"]);
 
 const FUNNEL_STAGES = Object.freeze([
   { key: "sent", label: "Beworben" },
@@ -84,7 +77,7 @@ function reachedAny(app, statuses) {
 }
 
 function hasResponse(app) {
-  return reachedAny(app, RESPONSE_STATUSES) || RESPONSE_RESULTS.includes(app.result);
+  return reachedAny(app, RESPONSE_STATUSES);
 }
 
 function hasInterview(app) {
@@ -92,12 +85,11 @@ function hasInterview(app) {
 }
 
 function hasOffer(app) {
-  return reachedAny(app, OFFER_STATUSES) || app.result === "offer_accepted";
+  return reachedAny(app, OFFER_STATUSES);
 }
 
 function isHired(app) {
-  if (app.status === "hired") return true;
-  return app.result === "offer_accepted" && !NOT_HIRED_STATUSES.includes(app.status);
+  return app.status === "hired";
 }
 
 // Ganze Tage vom Bewerbungsdatum bis zur ersten Antwort. Gezählt wird nur ein
@@ -121,7 +113,7 @@ function percent(part, whole) {
 }
 
 function isOpen(app) {
-  return !!app && !app.archived && !app.result && !CLOSED_STATUSES.includes(app.status);
+  return !!app && !app.archived && !CLOSED_STATUSES.includes(app.status);
 }
 
 // Alle Kennzahlen fürs Dashboard.

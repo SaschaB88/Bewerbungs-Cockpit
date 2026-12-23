@@ -42,7 +42,6 @@ export const FIELD_LABELS = Object.freeze({
   employment_type: 'Anstellungsart',
   salary_range: 'Gehaltsrahmen',
   reference_number: 'Kennziffer',
-  result: 'Ergebnis',
   closed_at: 'Abgeschlossen am',
   archived: 'Archiviert',
   deadline: 'Bewerbungsschluss',

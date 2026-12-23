@@ -6,9 +6,9 @@
 //
 // Alle Funktionen hier sind rein (kein Electron), damit sie testbar bleiben.
 
-const { CHANNEL_OPTIONS, RESULT_OPTIONS, optionLabel, parseDay, localDayString } = require("./applicationFields");
+const { CHANNEL_OPTIONS, optionLabel, parseDay, localDayString } = require("./applicationFields");
 const { escapeHtml } = require("./htmlSafety");
-const { statusLabel } = require("./statusWorkflow");
+const { FINAL_STATUSES, statusLabel } = require("./statusWorkflow");
 
 const PROOF_TITLE = "Nachweis über Eigenbemühungen";
 
@@ -49,12 +49,10 @@ function selectProofApplications(applications, period) {
     .sort((a, b) => (a.applied_at === b.applied_at ? a.id - b.id : a.applied_at < b.applied_at ? -1 : 1));
 }
 
+// Spalte "Ergebnis / Stand": der Status, bei Endständen mit Abschlussdatum.
 function resultText(app) {
-  if (app.result) {
-    const label = optionLabel(RESULT_OPTIONS, app.result);
-    return app.closed_at ? `${label} (${formatDayDe(app.closed_at)})` : label;
-  }
-  return statusLabel(app.status);
+  const label = statusLabel(app.status);
+  return app.closed_at && FINAL_STATUSES.includes(app.status) ? `${label} (${formatDayDe(app.closed_at)})` : label;
 }
 
 function placementText(app) {

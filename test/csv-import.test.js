@@ -76,7 +76,6 @@ test("buildImportPreview wandelt Zeilen um und meldet Fehler je Zeile", () => {
     company: "Acme GmbH",
     role: "Entwickler",
     applied_at: "2026-11-03",
-    result: "rejected",
     status: "rejected",
     channel: "email",
     placement_proposal: true,
@@ -142,7 +141,7 @@ test("der eigene CSV-Nachweis lässt sich wieder importieren", t => {
     employer_city: "Berlin",
     reference_number: "K-7",
   });
-  updateApplication(db, app.id, { result: "rejected", closed_at: "2026-11-10" });
+  updateApplication(db, app.id, { status: "rejected", closed_at: "2026-11-10" });
   const csv = renderProofCsv(buildProofReport(listApplications(db), { from: "2026-11-01", to: "2026-11-30" }, {}));
   const target = tempDb(t).db;
   const preview = buildImportPreview(decodeCsvBuffer(Buffer.from(csv, "utf8")), target);
@@ -154,7 +153,6 @@ test("der eigene CSV-Nachweis lässt sich wieder importieren", t => {
   assert.strictEqual(input.placement_proposal, true);
   assert.strictEqual(input.vv_number, "VV-1");
   assert.strictEqual(input.employer_city, "Berlin");
-  assert.strictEqual(input.result, "rejected");
   assert.strictEqual(input.status, "rejected");
   assert.strictEqual(input.closed_at, "2026-11-10");
   assert.strictEqual(input.notes, undefined);

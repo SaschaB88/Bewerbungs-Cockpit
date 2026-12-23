@@ -58,8 +58,8 @@ function fullApplication(db) {
   return { app, contact };
 }
 
-test("Schema 13 mit Papierkorb, 30 Tage Aufbewahrung", () => {
-  assert.strictEqual(SCHEMA_VERSION, 13);
+test("Schema 14 mit Papierkorb, 30 Tage Aufbewahrung", () => {
+  assert.strictEqual(SCHEMA_VERSION, 14);
   assert.strictEqual(TRASH_RETENTION_DAYS, 30);
   const db = openDatabase({ memory: true });
   assert.deepStrictEqual(db.state.trash, []);
@@ -137,7 +137,7 @@ test("IDs der Papierkorb-Einträge werden nicht neu vergeben, auch nach Neustart
   assert.strictEqual(listTrash(reopened).length, 1);
   assert.strictEqual(restoreApplication(reopened, app.id).changes, 1);
   assert.strictEqual(reopened.state.applications.filter(a => a.id === app.id).length, 1);
-  assert.strictEqual(JSON.parse(fs.readFileSync(file, "utf8")).meta.schemaVersion, 13);
+  assert.strictEqual(JSON.parse(fs.readFileSync(file, "utf8")).meta.schemaVersion, 14);
 });
 
 test("Papierkorb übersteht den Neustart und migriert Altdaten ohne Papierkorb", t => {
@@ -152,7 +152,7 @@ test("Papierkorb übersteht den Neustart und migriert Altdaten ohne Papierkorb",
     }),
   );
   const db = openDatabase({ path: old });
-  assert.strictEqual(db.state.meta.schemaVersion, 13);
+  assert.strictEqual(db.state.meta.schemaVersion, 14);
   assert.deepStrictEqual(db.state.trash, []);
   deleteApplication(db, 1);
   assert.strictEqual(listTrash(openDatabase({ path: old })).length, 1);

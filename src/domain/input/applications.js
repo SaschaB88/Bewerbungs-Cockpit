@@ -4,7 +4,7 @@
 // unbekannte Firma in einer Änderung wird dabei angelegt.
 
 const { APPLICATION_FIELDS, APPLICATION_FIELD_NAMES, localDayString } = require("../../applicationFields");
-const { STATUS_KEYS, DEFAULT_STATUS, toStatusKey, parseStatusChangeDate } = require("../../statusWorkflow");
+const { STATUS_KEYS, DEFAULT_STATUS, FINAL_STATUSES, toStatusKey, parseStatusChangeDate } = require("../../statusWorkflow");
 const { isValidHttpUrl } = require("../../httpUrl.mjs");
 const { companyKey } = require("../../storage/integrity");
 const { hasOwn, hasAny, trimmedText, requireId } = require("../../shared/input");
@@ -40,13 +40,13 @@ function parseApplicationFields(input, withDefaults) {
   return out;
 }
 
-// Wird ein Ergebnis eingetragen und kein Abschlussdatum angegeben, gilt der
-// heutige Tag als Abschlussdatum.
-function applyClosedAtDefault(extra, current, input) {
-  if (!extra.result) return;
-  if (hasOwn(input, "closed_at")) return;
-  if (current && current.closed_at) return;
-  extra.closed_at = localDayString();
+// Das Abschlussdatum folgt dem Statuswechsel: Bei einem Endstand ist es der
+// Tag des Wechsels, sonst wird es geleert. Ein neu eingetragenes Datum hat
+// Vorrang; das unverändert mitgeschickte bisherige zählt nicht als neu (das
+// Formular sendet immer alle Felder).
+function followStatusWithClosedAt(extra, app, status) {
+  if (extra.closed_at && extra.closed_at !== app.closed_at) return;
+  extra.closed_at = FINAL_STATUSES.includes(status.value) ? localDayString(status.at) : null;
 }
 
 // Link zur Ausschreibung, "" bei leerer Angabe.
@@ -68,7 +68,6 @@ function parseNewApplication(input) {
   const url = parseApplicationUrl(input.url);
   const notes = trimmedText(input.notes);
   const extra = parseApplicationFields(input, true);
-  applyClosedAtDefault(extra, null, input);
   const tagNames = hasOwn(input, "tags") ? parseTagNames(input.tags) : [];
   return { role: role || null, status, url: url || null, notes: notes || null, extra, tagNames };
 }
@@ -101,7 +100,7 @@ function parseApplicationPatch(state, app, patch) {
   if (hasOwn(patch, "url")) next.fields.url = parseApplicationUrl(patch.url) || null;
   if (hasOwn(patch, "notes")) next.fields.notes = trimmedText(patch.notes) || null;
   const extra = parseApplicationFields(patch, false);
-  applyClosedAtDefault(extra, app, patch);
+  if (next.status) followStatusWithClosedAt(extra, app, next.status);
   Object.assign(next.fields, extra);
   if (hasOwn(patch, "tags")) next.tagNames = parseTagNames(patch.tags);
   return next;

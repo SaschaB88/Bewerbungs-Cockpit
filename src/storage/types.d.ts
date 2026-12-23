@@ -1,4 +1,4 @@
-// Datenformat der Datenbankdatei (apptracker.json), Schema 13. Nur Typen für
+// Datenformat der Datenbankdatei (apptracker.json), Schema 14. Nur Typen für
 // "npm run typecheck"; zur Laufzeit wird diese Datei nicht geladen.
 // Zeitpunkte sind ISO-Zeitstempel, Tage "JJJJ-MM-TT". IDs beginnen bei 1,
 // 0 steht für "fehlte in der Datei".
@@ -50,7 +50,6 @@ export interface ApplicationFields {
   employment_type: string | null;
   salary_range: string | null;
   reference_number: string | null;
-  result: string | null;
   closed_at: string | null;
   archived: boolean;
   deadline: string | null;

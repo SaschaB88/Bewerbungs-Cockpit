@@ -21,7 +21,7 @@ const {
   normalizeTrashRow,
 } = require("./rows");
 const { ensureSequencesCoverExistingRows, ensureCompanyIntegrity } = require("./integrity");
-const { migrateState } = require("./migrations");
+const { migrateState, migrateResultRow } = require("./migrations");
 
 // Version des Dateiformats. Jede Änderung an der Struktur erhöht sie und bekommt
 // einen Migrationsschritt in migrateState().
@@ -56,7 +56,9 @@ const { migrateState } = require("./migrations");
 //      stellbar (Review 2, F8)
 //  13: Gesprächsvorbereitung (Review 2, F12): Feld prep an Aktivitäten
 //      (Fragen an die Firma, Gehaltsvorstellung, Anfahrt, Checkliste)
-const SCHEMA_VERSION = 13;
+//  14: Feld result ("Ergebnis") entfällt, der Status ist allein maßgeblich
+//      (Review 3, B3-1); abweichende Ergebnisse bleiben erhalten
+const SCHEMA_VERSION = 14;
 
 // Listen der Datenbankdatei. Ältere Formate haben nicht alle davon.
 const COLLECTIONS = Object.freeze([
@@ -188,8 +190,10 @@ function buildState(parsed, report = { droppedRows: 0 }) {
     };
   }
   state.settings = normalizeSettings(parsed.settings);
+  /** @param {RawRow} row */
+  const upgrade = row => (fileVersion < 14 ? migrateResultRow(row) : row);
   if (Array.isArray(parsed.companies)) state.companies = rows(parsed.companies, normalizeCompanyRow);
-  if (Array.isArray(parsed.applications)) state.applications = rows(parsed.applications, normalizeApplicationRow);
+  if (Array.isArray(parsed.applications)) state.applications = rows(parsed.applications, row => normalizeApplicationRow(upgrade(row)));
   if (Array.isArray(parsed.contacts)) state.contacts = rows(parsed.contacts, normalizeContactRow);
   if (Array.isArray(parsed.activities)) state.activities = rows(parsed.activities, normalizeActivityRow);
   if (Array.isArray(parsed.tags)) state.tags = rows(parsed.tags, normalizeTagRow);
@@ -203,7 +207,8 @@ function buildState(parsed, report = { droppedRows: 0 }) {
   }
   if (Array.isArray(parsed.trash)) {
     state.trash = rows(parsed.trash, entry => {
-      const out = normalizeTrashRow(entry);
+      const application = isPlainObject(entry.application) ? upgrade(entry.application) : entry.application;
+      const out = normalizeTrashRow({ ...entry, application });
       if (!out) return null;
       for (const name of /** @type {const} */ (["activities", "documents"])) {
         const raw = Array.isArray(entry[name]) ? entry[name].length : 0;

@@ -143,12 +143,11 @@ function EmployerGroup({ fields, options }) {
   )
 }
 
-function ResultGroup({ fields, form, onChange, options, showArchived }) {
-  const { id, select, date } = fields
+function ClosingGroup({ fields, form, onChange, showArchived }) {
+  const { id, date } = fields
   return (
     <>
-      <h3 className="form-section-title">Ergebnis</h3>
-      {select('result', 'Ergebnis', options.results)}
+      <h3 className="form-section-title">Abschluss</h3>
       {date('closed_at', 'Abgeschlossen am')}
       {showArchived && (
         <div className="form-row full checkbox">
@@ -169,7 +168,7 @@ export default function ApplicationExtraFields({ form, onChange, options, idPref
       <ProofGroup fields={fields} form={form} onChange={onChange} options={options} idPrefix={idPrefix} />
       <DeadlineGroup fields={fields} />
       <EmployerGroup fields={fields} options={options} />
-      <ResultGroup fields={fields} form={form} onChange={onChange} options={options} showArchived={showArchived} />
+      <ClosingGroup fields={fields} form={form} onChange={onChange} showArchived={showArchived} />
     </>
   )
 }

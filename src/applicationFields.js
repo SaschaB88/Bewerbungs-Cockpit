@@ -35,13 +35,6 @@ const EMPLOYMENT_TYPE_OPTIONS = Object.freeze([
   { value: "freelance", label: "Freiberuflich" },
 ]);
 
-const RESULT_OPTIONS = Object.freeze([
-  { value: "offer_accepted", label: "Zusage / Einstellung" },
-  { value: "rejected", label: "Absage erhalten" },
-  { value: "withdrawn", label: "Zurückgezogen" },
-  { value: "no_response", label: "Keine Rückmeldung" },
-]);
-
 const MAX_TEXT_LENGTH = 2000;
 const MAX_LONG_TEXT_LENGTH = 50000;
 
@@ -159,7 +152,6 @@ const APPLICATION_FIELDS = Object.freeze({
   employment_type: enumField(EMPLOYMENT_TYPE_OPTIONS),
   salary_range: textField(),
   reference_number: textField(),
-  result: enumField(RESULT_OPTIONS),
   closed_at: dayField(),
   archived: boolField(),
   // Fristen und Erinnerungen (Review Punkt 9)
@@ -190,7 +182,6 @@ function getApplicationFieldOptions() {
     sources: SOURCE_SUGGESTIONS.slice(),
     workModes: WORK_MODE_OPTIONS.map(o => ({ ...o })),
     employmentTypes: EMPLOYMENT_TYPE_OPTIONS.map(o => ({ ...o })),
-    results: RESULT_OPTIONS.map(o => ({ ...o })),
   };
 }
 
@@ -206,7 +197,6 @@ module.exports = {
   SOURCE_SUGGESTIONS,
   WORK_MODE_OPTIONS,
   EMPLOYMENT_TYPE_OPTIONS,
-  RESULT_OPTIONS,
   emptyApplicationFields,
   normalizeApplicationFields,
   getApplicationFieldOptions,

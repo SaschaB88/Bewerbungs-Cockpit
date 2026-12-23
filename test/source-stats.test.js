@@ -9,7 +9,7 @@ const { computeSourceStats, NO_VALUE_LABEL, WEEKS, MONTHS } = require("../src/so
 const NOW = new Date(2026, 10, 18, 9, 30);
 
 function app(id, status, extra = {}) {
-  return { id, company: `Firma ${id}`, status, archived: false, result: null, applied_at: null, source: null, channel: null, status_history: [], ...extra };
+  return { id, company: `Firma ${id}`, status, archived: false, applied_at: null, source: null, channel: null, status_history: [], ...extra };
 }
 
 test("Fundstellen werden ohne Beachtung von Groß-/Kleinschreibung und Leerzeichen zusammengefasst", () => {

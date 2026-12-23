@@ -46,7 +46,6 @@ function seed(db) {
     channel: "online_portal",
     placement_proposal: true,
     vv_number: "VV-4711",
-    result: "rejected",
     closed_at: "2026-11-15",
   });
   createApplication(db, { company: "Gamma", status: "Beworben", applied_at: "2026-11-30", archived: true });
@@ -105,7 +104,7 @@ test("buildProofReport erzeugt Zeilen im Stil des Vordrucks", () => {
   assert.strictEqual(beta.street, "Hauptstr. 1");
   assert.strictEqual(beta.zip, "10115");
   assert.strictEqual(beta.city, "Berlin");
-  // Ohne Ergebnis steht der aktuelle Status in der Spalte "Ergebnis / Stand".
+  // Ohne Abschlussdatum steht nur der Status in der Spalte "Ergebnis / Stand".
   assert.strictEqual(beta.result, "Beworben");
   assert.strictEqual(gamma.placement, "");
 });
