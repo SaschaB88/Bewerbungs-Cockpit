@@ -18,7 +18,6 @@ export const EXTRA_TEXT_FIELDS = [
   'employment_type',
   'salary_range',
   'reference_number',
-  'result',
   'closed_at',
   'deadline',
   'follow_up_at',
@@ -81,7 +80,7 @@ export function applicationFormValues(item = null) {
 // Rolle, Art, Fundstelle, abweichende Anschrift, Standort, Arbeitsweise,
 // Anstellungsart, Gehaltsrahmen und Tags. Datum ist heute, Status "Geplant".
 // Bewusst nicht übernommen: URL, Kennziffer, Notizen, Vermittlungsvorschlag,
-// Ergebnis, Fristen, Archiv-Flag. Aktivitäten, Kontakte und Dokumente kopiert
+// Abschlussdatum, Fristen, Archiv-Flag. Aktivitäten, Kontakte und Dokumente kopiert
 // nur das Formular nicht, weil es sie gar nicht kennt.
 // tags: Namen der Tags (Liste) oder, falls leer, item.tags.
 export function duplicateApplicationFormValues(item, tags = null) {

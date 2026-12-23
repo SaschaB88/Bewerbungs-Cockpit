@@ -56,7 +56,6 @@ function getApplicationFull(db, id) {
       ...applicationSummary(row),
       applied_at: row.applied_at,
       created_at: row.created_at,
-      result: row.result,
       archived: row.archived,
     }));
   return {

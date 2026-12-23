@@ -3,7 +3,7 @@
 // Bewerbungen: anlegen, auflisten, ändern.
 
 const { localDayString } = require("../applicationFields");
-const { statusChange, normalizeStatusHistory } = require("../statusWorkflow");
+const { FINAL_STATUSES, statusChange, normalizeStatusHistory } = require("../statusWorkflow");
 const { submissionsByApplication } = require("../proofHistory");
 const { nextId } = require("../storage/integrity");
 const { persist, ensureJsonDb } = require("../storage/database");
@@ -155,6 +155,10 @@ function updateStatusHistoryEntry(db, id, index, at) {
   const { index: i, when } = parseHistoryEdit(history, index, at);
   const entry = history[i];
   if (entry.at === when.toISOString()) return { changes: 0 };
+  // Stammt das Abschlussdatum aus diesem Eintrag, wandert es mit.
+  const closedByEntry =
+    i === history.length - 1 && entry.to === app.status && FINAL_STATUSES.includes(app.status) && app.closed_at === localDayString(new Date(entry.at));
+  if (closedByEntry) app.closed_at = localDayString(when);
   entry.at = when.toISOString();
   app.status_history = normalizeStatusHistory(history);
   app.updated_at = new Date().toISOString();

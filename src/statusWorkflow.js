@@ -32,6 +32,11 @@ const LEGACY_STATUS_KEYS = Object.freeze({
 // "Keine Rückmeldung" vorgeschlagen.
 const AWAITING_RESPONSE = Object.freeze(["applied", "acknowledged"]);
 
+// Endstände einer Bewerbung. Nur bei ihnen gibt es ein Abschlussdatum
+// (closed_at), das der Nachweis mit ausgibt. "Keine Rückmeldung" gehört nicht
+// dazu: Eine Antwort kann noch kommen.
+const FINAL_STATUSES = Object.freeze(["hired", "rejected", "withdrawn"]);
+
 // Nach so vielen Tagen ohne Statuswechsel und ohne Aktivität gilt eine
 // Bewerbung als unbeantwortet (6 Wochen).
 const NO_RESPONSE_AFTER_DAYS = 42;
@@ -164,6 +169,7 @@ module.exports = {
   STATUS_KEYS,
   DEFAULT_STATUS,
   LEGACY_STATUS_KEYS,
+  FINAL_STATUSES,
   NO_RESPONSE_AFTER_DAYS,
   toStatusKey,
   statusLabel,

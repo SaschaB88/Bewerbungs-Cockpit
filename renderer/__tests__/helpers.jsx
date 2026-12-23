@@ -27,7 +27,6 @@ export function mockApi(overrides = {}) {
       sources: ['LinkedIn'],
       workModes: [],
       employmentTypes: [],
-      results: [],
     })),
     createApplication: vi.fn(async p => ({ id: 1, ...p })),
     updateApplication: vi.fn(async p => p),

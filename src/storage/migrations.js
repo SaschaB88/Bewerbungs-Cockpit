@@ -5,8 +5,62 @@
 /** @typedef {import("./types").State} State */
 /** @typedef {import("./types").RawRow} RawRow */
 
-const { localDayString } = require("../applicationFields");
+const { localDayString, parseDay } = require("../applicationFields");
+const { DEFAULT_STATUS, FINAL_STATUSES, toStatusKey, normalizeStatusHistory } = require("../statusWorkflow");
 const { resolveCompanyByName, hasCompanyAddress, hasApplicationAddress } = require("./integrity");
+
+// Das frühere Feld "Ergebnis" (result, bis Schema 13) und der Status, dem jeder
+// Wert entspricht.
+const LEGACY_RESULTS = Object.freeze({
+  offer_accepted: { status: "hired", label: "Zusage / Einstellung" },
+  rejected: { status: "rejected", label: "Absage erhalten" },
+  withdrawn: { status: "withdrawn", label: "Zurückgezogen" },
+  no_response: { status: "no_response", label: "Keine Rückmeldung" },
+});
+
+// Schritt 14, je Bewerbung und vor der Normalisierung (die das Feld nicht mehr
+// kennt): Ergebnis und Status zusammenführen. Der Status ist ab jetzt allein
+// maßgeblich.
+//  - Sagen beide dasselbe, fällt das Ergebnis weg.
+//  - Ist das Ergebnis die neuere Angabe (Status noch offen und seit dem
+//    Abschlussdatum nicht gewechselt), wird es zum Status.
+//  - Sonst gilt der Status; das Ergebnis bleibt als Zeile in den Notizen.
+//  - "Keine Rückmeldung" ist kein Abschluss und behält kein Abschlussdatum.
+/** @param {RawRow} raw */
+function migrateResultRow(raw) {
+  const row = mergeResultIntoStatus(raw);
+  return row && toStatusKey(row.status) === "no_response" && row.closed_at ? { ...row, closed_at: null } : row;
+}
+
+/** @param {RawRow} raw */
+function mergeResultIntoStatus(raw) {
+  const legacy = raw && Object.prototype.hasOwnProperty.call(LEGACY_RESULTS, raw.result) ? LEGACY_RESULTS[raw.result] : null;
+  if (!legacy) return raw;
+  const status = toStatusKey(raw.status) || DEFAULT_STATUS;
+  if (legacy.status === status) return raw;
+  const closedAt = parseDay(raw.closed_at) || null;
+  const history = normalizeStatusHistory(raw.status_history);
+  // Der erste Eintrag beim Anlegen (from: null) ist kein Wechsel.
+  const changedSince = history.some(entry => entry.from && (!closedAt || localDayString(new Date(entry.at)) >= closedAt));
+  if (!FINAL_STATUSES.includes(status) && !changedSince) {
+    // Ohne Abschlussdatum ist der Zeitpunkt unbekannt: kein Historien-Eintrag.
+    if (!closedAt) return { ...raw, status: legacy.status };
+    const [y, m, d] = closedAt.split("-").map(Number);
+    const last = history[history.length - 1];
+    const at = Math.max(new Date(y, m - 1, d, 12).valueOf(), last ? Date.parse(last.at) + 1 : 0);
+    const entry = { from: status, to: legacy.status, at: new Date(at).toISOString() };
+    return { ...raw, status: legacy.status, status_history: [...history, entry] };
+  }
+  const day = closedAt ? ` (${closedAt.split("-").reverse().join(".")})` : "";
+  const note = `Früheres Feld „Ergebnis“: ${legacy.label}${day}`;
+  const notes = typeof raw.notes === "string" && raw.notes ? `${raw.notes}\n${note}` : note;
+  // Das Datum gehörte zum alten Ergebnis: durch das des Status ersetzen.
+  const reached = history.filter(entry => entry.to === status).pop();
+  /** @type {string | null} */
+  let nextClosedAt = null;
+  if (FINAL_STATUSES.includes(status)) nextClosedAt = reached ? localDayString(new Date(reached.at)) : closedAt;
+  return { ...raw, notes, closed_at: nextClosedAt };
+}
 
 // Hebt einen geladenen Zustand Schritt für Schritt auf SCHEMA_VERSION.
 // parsed ist der Dateiinhalt vor der Normalisierung (für Felder, die es im
@@ -44,6 +98,7 @@ function migrateState(state, fromVersion, parsed = {}) {
   // Texte ("Phone Screen", "Vorstellungsgespräch" ...) werden zum passenden
   // Typ, alle anderen zu "Sonstiges" mit dem bisherigen Text als type_detail,
   // sodass nichts verloren geht. location, participants und outcome sind leer.
+  // 14: läuft je Zeile in buildState() (migrateResultRow).
 }
 
 // Schritt 7: Firmen aus den Firmennamen der Bewerbungen bilden und die
@@ -114,4 +169,4 @@ function migrateToCompanies(state, parsed) {
   }
 }
 
-module.exports = { migrateState };
+module.exports = { migrateState, migrateResultRow };
