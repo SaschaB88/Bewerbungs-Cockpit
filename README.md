@@ -147,6 +147,7 @@ Gut zu wissen:
 | `Esc` | Dialog oder Detailansicht schließen |
 
 - **Erinnerungen:** Solange die App geöffnet ist, prüft sie stündlich, ob etwas fällig ist, und meldet sich mit einer Desktop-Benachrichtigung. Ist sie geschlossen, siehst du alles beim nächsten Start unter „Als Nächstes“.
+- **Rechtsklick in Textfeldern:** Ausschneiden, Kopieren, Einfügen, Rückgängig und Vorschläge zur Rechtschreibung (in der Sprache deines Systems).
 - **Tags** wie `remote`, `Wunschfirma` oder `Quereinstieg` helfen beim späteren Filtern.
 - **Stellenanzeige sichern:** In der Detailansicht kannst du den Text der Anzeige einfügen oder die Anzeige als PDF anhängen, bevor sie offline geht.
 - **Archivieren statt löschen:** Erledigte Bewerbungen archivieren. Sie verschwinden aus der Liste, bleiben aber im Nachweis.
