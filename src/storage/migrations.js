@@ -100,9 +100,14 @@ function migrateToCompanies(state, parsed) {
     const appId = Number(raw.application_id);
     if (contactId > 0 && appId > 0) legacyAppByContact.set(contactId, appId);
   }
+  // Bei doppelten IDs gilt der erste Treffer.
+  const appsById = new Map();
+  for (const row of state.applications) {
+    if (!appsById.has(row.id)) appsById.set(row.id, row);
+  }
   for (const contact of state.contacts) {
     const appId = legacyAppByContact.get(contact.id);
-    const app = appId ? state.applications.find(row => row.id === appId) : null;
+    const app = appId ? appsById.get(appId) : null;
     if (!app) continue;
     contact.company_id = app.company_id;
     state.contactApplications.push({ contact_id: contact.id, application_id: app.id });

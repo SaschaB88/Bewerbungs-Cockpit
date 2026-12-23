@@ -8,7 +8,8 @@ const { submissionsByApplication } = require("../proofHistory");
 const { nextId } = require("../storage/integrity");
 const { persist, ensureJsonDb } = require("../storage/database");
 const { requireId } = require("../shared/input");
-const { tagNamesFor, replaceApplicationTags } = require("./tags");
+const { indexById } = require("./common");
+const { tagNamesFor, tagNamesByApplication, replaceApplicationTags } = require("./tags");
 const { tagKey } = require("./input/tags");
 const { companyAddressFor, companyForApplicationInput } = require("./companies");
 const { allowedStatuses, parseNewApplication, parseApplicationPatch, parseBulkChange, parseHistoryEdit } = require("./input/applications");
@@ -44,6 +45,8 @@ function createApplication(db, input = {}) {
 function listApplications(db) {
   ensureJsonDb(db);
   const proofs = submissionsByApplication(db.state.proofSubmissions);
+  const tagNames = tagNamesByApplication(db.state);
+  const companies = indexById(db.state.companies);
   return db.state.applications
     .slice()
     .sort((a, b) => {
@@ -52,8 +55,8 @@ function listApplications(db) {
     })
     .map(row => ({
       ...copyApplication(row),
-      tags: tagNamesFor(db.state, row.id),
-      company_address: companyAddressFor(db.state, row.company_id),
+      tags: (tagNames.get(row.id) || []).slice(),
+      company_address: companyAddressFor(companies, row.company_id),
       // Nachweise, in denen die Bewerbung enthalten ist (neueste zuerst).
       proof_submissions: proofs.get(row.id) || [],
     }));

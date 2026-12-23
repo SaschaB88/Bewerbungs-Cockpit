@@ -18,8 +18,29 @@ function findById(rows, id, label) {
   return row;
 }
 
+// Einmal aufgebaute Nachschlagetabellen, wenn je Listeneintrag gesucht würde.
+// indexById: Bei doppelten IDs gilt wie bei find() der erste Treffer.
+function indexById(rows) {
+  const map = new Map();
+  for (const row of rows) {
+    if (!map.has(row.id)) map.set(row.id, row);
+  }
+  return map;
+}
+
+// Wie filter() je Schlüssel: alle Treffer in ihrer ursprünglichen Reihenfolge.
+function groupBy(rows, key) {
+  const map = new Map();
+  for (const row of rows) {
+    const list = map.get(row[key]);
+    if (list) list.push(row);
+    else map.set(row[key], [row]);
+  }
+  return map;
+}
+
 function compareByName(a, b) {
   return String(a || "").localeCompare(String(b || ""), "de-DE", { sensitivity: "base" });
 }
 
-module.exports = { DAY_MS, currentDate, findById, toPositiveNumber, compareByName };
+module.exports = { DAY_MS, currentDate, findById, toPositiveNumber, indexById, groupBy, compareByName };

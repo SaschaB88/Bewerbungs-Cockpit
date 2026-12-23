@@ -4,6 +4,7 @@
 
 const { nextId } = require("../storage/integrity");
 const { ensureJsonDb } = require("../storage/database");
+const { indexById, groupBy } = require("./common");
 const { tagKey } = require("./input/tags");
 
 function compareTagNames(a, b) {
@@ -18,6 +19,21 @@ function tagNamesFor(state, appId) {
     if (tag && tag.name) names.push(tag.name);
   }
   return names.sort(compareTagNames);
+}
+
+// tagNamesFor für alle Bewerbungen auf einmal: Map Bewerbungs-ID -> Namen.
+function tagNamesByApplication(state) {
+  const tags = indexById(state.tags);
+  const byApp = new Map();
+  for (const link of state.applicationTags) {
+    const tag = tags.get(link.tag_id);
+    if (!tag || !tag.name) continue;
+    const names = byApp.get(link.application_id);
+    if (names) names.push(tag.name);
+    else byApp.set(link.application_id, [tag.name]);
+  }
+  for (const names of byApp.values()) names.sort(compareTagNames);
+  return byApp;
 }
 
 // Setzt die Tags einer Bewerbung. Vorhandene Tags werden ohne Rücksicht auf
@@ -50,11 +66,12 @@ function removeUnusedTags(state) {
 // Alle verwendeten Tags mit Anzahl der Bewerbungen, alphabetisch.
 function listTags(db) {
   ensureJsonDb(db);
+  const links = groupBy(db.state.applicationTags, "tag_id");
   return db.state.tags
     .map(tag => ({
       id: tag.id,
       name: tag.name,
-      count: db.state.applicationTags.filter(row => row.tag_id === tag.id).length,
+      count: (links.get(tag.id) || []).length,
     }))
     .filter(tag => tag.name && tag.count > 0)
     .sort((a, b) => compareTagNames(a.name, b.name));
@@ -62,4 +79,4 @@ function listTags(db) {
 
 // --- Firmen (Review Punkt 13) ----------------------------------------------
 
-module.exports = { compareTagNames, tagNamesFor, replaceApplicationTags, removeUnusedTags, listTags };
+module.exports = { compareTagNames, tagNamesFor, tagNamesByApplication, replaceApplicationTags, removeUnusedTags, listTags };
