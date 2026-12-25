@@ -16,6 +16,7 @@ const { registerBackupHandlers } = require("./backup");
 const { registerAutoBackupHandlers } = require("./autoBackup");
 const { registerCsvImportHandlers } = require("./csvImport");
 const { registerDeviceHandlers } = require("./device");
+const { registerClipboardHandlers } = require("./clipboard");
 
 // context: ipcMain, isTrustedSender, getDb, getDocumentsDir und die Aktionen
 // des Main-Prozesses, die einzelne Handler anstoßen.
@@ -33,6 +34,7 @@ function registerIpcHandlers(context) {
     registerProofHandlers,
     registerAutoBackupHandlers,
     registerDeviceHandlers,
+    registerClipboardHandlers,
   ]) {
     register(handle, context);
   }

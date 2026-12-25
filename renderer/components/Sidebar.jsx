@@ -14,6 +14,7 @@ const MAIN = [
   { page: 'contacts', label: 'Kontakte', count: 'contacts' },
   { page: 'actions', label: 'Aktivitäten' },
   { page: 'proof', label: 'Nachweis' },
+  { page: 'templates', label: 'E-Mail-Vorlagen' },
 ]
 
 const MANAGE = [

@@ -183,3 +183,65 @@ tr[aria-selected="true"] {
     display: none;
   }
 }
+
+/* E-Mail-Vorlagen (N5): Auswahl links, Text rechts */
+.template-layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.template-list {
+  display: grid;
+  gap: 12px;
+}
+.template-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.template-list .nav-item {
+  width: 100%;
+}
+.template-group-title {
+  margin: 0 0 4px;
+  padding: 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.template-detail {
+  max-width: 760px;
+}
+.template-part-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 12px 4px 6px;
+}
+.template-part-head h3 {
+  margin: 0;
+  font-size: 13px;
+}
+.template-text {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.template-text mark {
+  background: transparent;
+  color: var(--accent);
+  font-weight: 600;
+}
+.template-hint {
+  margin: 0 4px;
+  color: var(--warning);
+}

@@ -35,6 +35,7 @@ Alle Daten bleiben auf deinem Rechner. Es gibt kein Konto, keine Anmeldung und k
 - **Suchen und Filtern:** Nach Firma, Stelle, Notizen oder Tags suchen, nach Status, Zeitraum oder Fundstelle filtern und erledigte Bewerbungen archivieren.
 - **Detailansicht mit Zeitstrahl:** Ein Klick auf eine Bewerbung zeigt alles auf einen Blick, inklusive eines Zeitstrahls aller Ereignisse.
 - **Datensicherung und Import:** Alle Daten samt Dokumenten in einer Datei sichern und wiederherstellen, bestehende Excel-Listen als CSV übernehmen.
+- **E-Mail-Vorlagen:** Fertige Texte zum Kopieren, vom Nachfassen über den Dank nach dem Gespräch bis zur Absage eines Angebots.
 - **Auswertung:** Im Dashboard siehst du, aus welchen Fundstellen deine Bewerbungen stammen und wie sie sich auf die Arten verteilen. Unter **Aktivitäten** zählt die App die Einträge je Art.
 - **Helles und dunkles Design:** Standard ist Dunkel. Wer will, stellt „Hell“ oder „Wie System“ ein.
 
@@ -108,6 +109,9 @@ Alles, was nach dem Abschicken passiert: Eingangsbestätigung, Telefoninterview,
 
 ### Nachweis
 Hier erstellst du die Liste für das Amt, siehe nächster Abschnitt.
+
+### E-Mail-Vorlagen
+Fertige Texte für typische E-Mails, geordnet nach **Bewerbung**, **Vorstellungsgespräch**, **Angebot** und **Nach einer Absage**. Vorlage auswählen, **Betreff kopieren** und **Text kopieren**, in dein E-Mail-Programm einfügen und die Stellen in eckigen Klammern ersetzen, zum Beispiel `[Stelle]`. Deinen Namen setzt die App ein, wenn er unter **Deine Angaben** steht. Die App öffnet kein E-Mail-Programm und verschickt nichts.
 
 ### Papierkorb
 - **Löschen ist rückgängig zu machen:** Eine gelöschte Bewerbung kommt in den Papierkorb (eigener Eintrag in der Navigation, mit der Anzahl daneben) und bleibt dort 30 Tage mit Aktivitäten, Dokumenten und Tags erhalten. Direkt nach dem Löschen bietet ein Hinweis 10 Sekunden lang **Rückgängig** an. Im Papierkorb kannst du Bewerbungen wiederherstellen, einzeln endgültig löschen oder den Papierkorb leeren. Er ist Teil jeder Sicherung (auch der automatischen) und wird beim Wiederherstellen einer Sicherung mit zurückgespielt.
