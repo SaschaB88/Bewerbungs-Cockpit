@@ -1,0 +1,58 @@
+name: Version erhöhen
+
+# Jeder Push auf master (direkt oder über einen gemergten PR) erhöht die Patch-Version
+# in package.json. Das Release (release.yml) übernimmt diese Version unverändert.
+on:
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+concurrency:
+  group: version-bump
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    name: Patch-Version erhöhen
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Token prüfen
+        env:
+          TOKEN: ${{ secrets.VERSION_BUMP_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Das Secret VERSION_BUMP_TOKEN fehlt. Ohne dieses Token darf der Workflow nicht auf den geschützten Branch master pushen."
+            exit 1
+          fi
+
+      # Das eingebaute GITHUB_TOKEN kommt nicht am Branch-Schutz von master vorbei.
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+          token: ${{ secrets.VERSION_BUMP_TOKEN }}
+
+      - name: Version erhöhen und pushen
+        env:
+          BEFORE: ${{ github.event.before }}
+        # Hat der Push die Version selbst geändert (z. B. von Hand auf 1.0.0), bleibt sie
+        # so stehen. Damit löst auch der eigene Versions-Commit keine weitere Erhöhung aus.
+        run: |
+          set -euo pipefail
+          current=$(jq -r '.version' package.json)
+          previous=$(git show "$BEFORE:package.json" | jq -r '.version')
+          if [ "$current" != "$previous" ]; then
+            echo "Version wurde bereits geändert: $previous -> $current"
+            exit 0
+          fi
+          npm version patch --no-git-tag-version --ignore-scripts
+          next=$(jq -r '.version' package.json)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Version $current -> $next" -- package.json package-lock.json
+          git push origin HEAD:master
