@@ -1,0 +1,61 @@
+name: Fehler melden
+description: Etwas funktioniert nicht oder verhält sich anders als erwartet
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Achtung: Diese Meldung ist öffentlich, jeder kann sie lesen.**
+        Schreibe keine echten Namen, Firmen, Kundennummern oder BG-Nummern hinein. Mache solche Angaben auch auf Bildschirmfotos unkenntlich. Hänge keine Sicherungen, Nachweise oder Dokumente an.
+  - type: textarea
+    id: beschreibung
+    attributes:
+      label: Was ist passiert?
+      description: Was hast du erwartet, und was ist stattdessen passiert? Gibt es eine Fehlermeldung, schreibe sie bitte dazu.
+    validations:
+      required: true
+  - type: textarea
+    id: schritte
+    attributes:
+      label: Wie lässt sich der Fehler nachstellen?
+      placeholder: |
+        1. Seite „Bewerbungen“ öffnen
+        2. Auf … klicken
+        3. …
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: Version der App
+      description: Steht in der App unter „Hilfe“ und unter „Einstellungen → Updates“.
+      placeholder: z. B. 0.9.2
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: Betriebssystem
+      options:
+        - Windows 11
+        - Windows 10
+        - Anderes
+    validations:
+      required: true
+  - type: dropdown
+    id: installation
+    attributes:
+      label: Wie nutzt du die App?
+      options:
+        - Mit dem Installer installiert
+        - ZIP-Version ohne Installation
+        - Weiß ich nicht
+    validations:
+      required: false
+  - type: checkboxes
+    id: datenschutz
+    attributes:
+      label: Persönliche Daten
+      options:
+        - label: Meine Meldung und angehängte Bilder enthalten keine persönlichen Daten.
+          required: true

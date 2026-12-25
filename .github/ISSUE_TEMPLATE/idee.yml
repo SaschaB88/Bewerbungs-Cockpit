@@ -1,0 +1,35 @@
+name: Idee vorschlagen
+description: Dir fehlt eine Funktion oder etwas ginge einfacher
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Achtung: Dieser Vorschlag ist öffentlich, jeder kann ihn lesen.** Bitte keine persönlichen Daten hineinschreiben.
+  - type: textarea
+    id: bedarf
+    attributes:
+      label: Was fehlt dir oder ist umständlich?
+      description: Beschreibe am besten die Situation, in der es dir aufgefallen ist.
+    validations:
+      required: true
+  - type: textarea
+    id: vorschlag
+    attributes:
+      label: Wie sollte es deiner Meinung nach funktionieren?
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: Version der App
+      placeholder: z. B. 0.9.2
+    validations:
+      required: false
+  - type: checkboxes
+    id: datenschutz
+    attributes:
+      label: Persönliche Daten
+      options:
+        - label: Mein Vorschlag und angehängte Bilder enthalten keine persönlichen Daten.
+          required: true

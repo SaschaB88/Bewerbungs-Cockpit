@@ -7,6 +7,7 @@ const path = require("node:path");
 const fs = require("node:fs");
 const { PRODUCT_NAME } = require("../src/dashboard");
 const { buildMenuTemplate } = require("../src/appMenu");
+const { issueUrl } = require("../src/feedback.mjs");
 const { licensesFilePath } = require("../src/licenseFiles");
 const { getMainWindow, showMainWindow, sendToWindow, dialogParent } = require("./window");
 const { CHANNELS } = require("./channels");
@@ -57,11 +58,16 @@ async function openDataFolder() {
   if (error) console.error("Datenordner konnte nicht geöffnet werden:", error);
 }
 
+// Öffnet das Fehlerformular auf GitHub im Browser; übergeben wird nur die Version.
+function reportBug() {
+  shell.openExternal(issueUrl("bug", app.getVersion())).catch(err => console.error("Fehlerformular konnte nicht geöffnet werden:", err));
+}
+
 // Strg+Q bleibt ein Menü-Kurzbefehl, damit Beenden auch bei "Schließen
 // minimiert in den Tray" per Tastatur möglich ist. Wird bei Design-Wechsel neu
 // aufgebaut, damit das Häkchen im Menü stimmt (B2-5).
 function installAppMenu({ isDev, theme, quit }) {
-  const handlers = { send: sendMenuAction, quit, openDataFolder, openLicenses, showAbout };
+  const handlers = { send: sendMenuAction, quit, openDataFolder, openLicenses, showAbout, reportBug };
   Menu.setApplicationMenu(Menu.buildFromTemplate(buildMenuTemplate({ isDev, theme, handlers })));
 }
 

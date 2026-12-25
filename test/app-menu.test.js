@@ -15,6 +15,7 @@ function handlers() {
     showAbout: () => sent.push("about"),
     openDataFolder: () => sent.push("folder"),
     openLicenses: () => sent.push("licenses"),
+    reportBug: () => sent.push("bug"),
   };
 }
 const top = (tpl, label) => tpl.find(m => m.label === label);
@@ -90,13 +91,17 @@ test("Menü: Bearbeiten bietet Standardrollen, Ansicht Design und Zoom", () => {
   for (const r of ["zoomIn", "zoomOut", "resetZoom"]) assert.ok(roles.includes(r), r);
 });
 
-test("Menü: Hilfe öffnet Datenordner und Über-Dialog", () => {
+test("Menü: Hilfe öffnet Kurzanleitung, Fehlerformular, Datenordner und Über-Dialog", () => {
   const h = handlers();
   const help = top(buildMenuTemplate({ handlers: h }), "Hilfe").submenu;
+  const guide = help.find(i => i.label === "Kurzanleitung");
+  assert.equal(guide.accelerator, "F1");
+  guide.click();
+  help.find(i => i.label === "Fehler melden …").click();
   help.find(i => i.label === "Datenordner öffnen").click();
   help.find(i => i.label === "Lizenzen anzeigen").click();
   help.find(i => i.label && i.label.startsWith("Über")).click();
-  assert.deepEqual(h.sent, ["folder", "licenses", "about"]);
+  assert.deepEqual(h.sent, ["open-help", "bug", "folder", "licenses", "about"]);
 });
 
 test("Menü: alle gesendeten Aktionen sind in MENU_ACTIONS bekannt", () => {
@@ -104,7 +109,7 @@ test("Menü: alle gesendeten Aktionen sind in MENU_ACTIONS bekannt", () => {
   walk(buildMenuTemplate({ isDev: true, handlers: h }), it => {
     if (it.click && it.role === undefined) it.click();
   });
-  for (const a of h.sent.filter(x => !["quit", "about", "folder", "licenses"].includes(x))) assert.ok(isMenuAction(a), a);
+  for (const a of h.sent.filter(x => !["quit", "about", "folder", "licenses", "bug"].includes(x))) assert.ok(isMenuAction(a), a);
   assert.equal(isMenuAction("theme:neon"), false);
   assert.equal(isMenuAction(5), false);
   assert.ok(MENU_ACTIONS.length >= 7);

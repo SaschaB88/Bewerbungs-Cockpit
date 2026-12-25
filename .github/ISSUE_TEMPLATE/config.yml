@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Anleitung lesen
+    url: https://github.com/SaschaB88/Bewerbungs-Cockpit#readme
+    about: Installation, alle Bereiche der App, Datensicherung und häufige Fragen
