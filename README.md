@@ -31,7 +31,7 @@ Alle Daten bleiben auf deinem Rechner. Es gibt kein Konto, keine Anmeldung und k
 - **Dashboard mit Monatsziel:** Wie viele Bewerbungen sind offen, wie viele hast du diese Woche verschickt, wie oft kommt eine Antwort oder Einladung? Lege fest, wie viele Bewerbungen du pro Monat schaffen willst, und sieh deinen Fortschritt.
 - **Firmen und Ansprechpartner:** Anschrift der Firma, Kontakte mit E-Mail, Telefon und LinkedIn. Ein Kontakt kann zu mehreren Bewerbungen gehören, zum Beispiel eine Recruiterin, die mehrere Stellen betreut.
 - **Aktivitäten:** Telefoninterview, Vorstellungsgespräch, Assessment, Nachfassen und mehr, jeweils mit Ort oder Link, Teilnehmern und Ergebnis. Termine lassen sich als Kalenderdatei (`.ics`) für Outlook, Google Kalender oder das Handy speichern.
-- **Dokumente:** Anschreiben, Lebenslauf, Stellenanzeige oder Zeugnisse direkt an die Bewerbung hängen. Den Text der Stellenanzeige kannst du zusätzlich hineinkopieren, falls die Anzeige später offline geht.
+- **Dokumente:** Anschreiben, Lebenslauf, Stellenanzeige oder Zeugnisse direkt an die Bewerbung hängen, auch per Drag-and-drop. Den Text der Stellenanzeige kannst du zusätzlich hineinkopieren, falls die Anzeige später offline geht.
 - **Suchen und Filtern:** Nach Firma, Stelle, Notizen oder Tags suchen, nach Status, Zeitraum oder Fundstelle filtern und erledigte Bewerbungen archivieren.
 - **Detailansicht mit Zeitstrahl:** Ein Klick auf eine Bewerbung zeigt alles auf einen Blick, inklusive eines Zeitstrahls aller Ereignisse.
 - **Datensicherung und Import:** Alle Daten samt Dokumenten in einer Datei sichern und wiederherstellen, bestehende Excel-Listen als CSV übernehmen.
@@ -93,7 +93,7 @@ Die Liste aller Bewerbungen.
 - Wechselst du den Status auf einen Endstand (Eingestellt, Absage erhalten, Zurückgezogen), kannst du die Bewerbung mit dem Häkchen **Archivieren** im selben Schritt archivieren, auch für mehrere ausgewählte Bewerbungen.
 - In der Zeile kannst du bearbeiten, duplizieren und **archivieren** (mit „Rückgängig“). Löschen geht über die Detailansicht.
 - Wartet eine Bewerbung seit mindestens 6 Wochen ohne Antwort und ohne Aktivität, schlägt die App **„Keine Rückmeldung?“** vor. Ein Klick setzt den Status entsprechend.
-- Ein Klick auf eine Zeile öffnet die **Detailansicht** mit Zeitstrahl, Kontakten, Firma, weiteren Bewerbungen bei derselben Firma, allen Nachweis-Angaben und den Dokumenten. Oben in der Detailansicht kannst du die Bewerbung bearbeiten, duplizieren, archivieren oder löschen.
+- Ein Klick auf eine Zeile öffnet die **Detailansicht** mit Zeitstrahl, Kontakten, Firma, weiteren Bewerbungen bei derselben Firma, allen Nachweis-Angaben und den Dokumenten. Oben in der Detailansicht kannst du die Bewerbung bearbeiten, duplizieren, archivieren oder löschen. Dokumente hängst du über „Datei anhängen…“ an oder ziehst sie aus dem Explorer in die Detailansicht; sie bekommen die Art, die im Abschnitt „Dokumente“ ausgewählt ist.
 
 ### Firmen
 Firmen entstehen automatisch, sobald du eine Bewerbung einträgst. Hier ergänzt du Website und **Anschrift**. Die Anschrift wird für den Nachweis verwendet, wenn an der Bewerbung keine abweichende Adresse (zum Beispiel einer Niederlassung) steht.

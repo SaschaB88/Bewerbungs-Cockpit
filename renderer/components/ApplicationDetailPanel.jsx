@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { buildTimeline } from '../../src/applicationTimeline.mjs'
 import { trapTabKey } from '../../src/focusTrap.mjs'
-import { useDuplicateApplication } from '../appContext.js'
+import { useDuplicateApplication, useToast } from '../appContext.js'
 import { useResource } from '../DataStore.jsx'
 import { useApplicationFieldOptions, useStatusOptions } from '../hooks/options.js'
 import { useApplicationDetail } from '../hooks/useApplicationDetail.js'
@@ -31,7 +31,8 @@ import ErrorMessage from './ErrorMessage.jsx'
 // http(s)-Links öffnet der Main-Prozess über setWindowOpenHandler im
 // Standardbrowser, nie in einem App-Fenster.
 
-function DetailContent({ data, form, setForm, setError }) {
+function DetailContent({ data, form, setForm, setError, drawerRef }) {
+  const showToast = useToast()
   const statusOptions = useStatusOptions()
   const fieldOptions = useApplicationFieldOptions()
   const a = data.application
@@ -52,7 +53,14 @@ function DetailContent({ data, form, setForm, setError }) {
         <Timeline entries={timeline} onEditStatusDate={editStatusDate} />
       </section>
       <ContactsSection a={a} contacts={contacts} onUnlink={unlinkContact} />
-      <DocumentsSection application={a} documents={Array.isArray(data?.documents) ? data.documents : []} onChanged={saved} onError={setError} />
+      {/* Nur melden, nicht saved(): Ein offenes Formular behält seine Eingaben. */}
+      <DocumentsSection
+        application={a}
+        documents={Array.isArray(data?.documents) ? data.documents : []}
+        onChanged={showToast}
+        onError={setError}
+        dropRef={drawerRef}
+      />
       <CompanySection company={company} otherApplications={otherApplications} statusLabel={statusLabel} label={label} fieldOptions={fieldOptions} />
       <ProofDetailsSection a={a} company={company} label={label} fieldOptions={fieldOptions} />
     </div>
@@ -127,7 +135,7 @@ export default function ApplicationDetailPanel({ applicationId, onClose, leaveRe
           <ErrorMessage>{shownError}</ErrorMessage>
           {!loading && !error && !a && <p>Die Bewerbung wurde nicht gefunden.</p>}
 
-          {a && <DetailContent data={data} form={form} setForm={setForm} setError={setError} />}
+          {a && <DetailContent data={data} form={form} setForm={setForm} setError={setError} drawerRef={drawerRef} />}
         </aside>
       </div>
       {actions.editing && a && <DetailEditDialog item={{ ...a, tags: tagNames(data) }} onClose={() => actions.setEditing(false)} />}

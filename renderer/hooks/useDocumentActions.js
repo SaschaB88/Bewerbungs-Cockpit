@@ -24,11 +24,11 @@ export function useDocumentActions({ application, kind, onChanged, onError }) {
     }
   }
 
-  async function attach() {
+  async function attachWith(call) {
     setBusy(true)
     setProblems([])
     try {
-      const res = await documentsApi.attachDocuments(application.id, kind)
+      const res = await call()
       if (res?.reason === 'canceled') return
       setProblems(Array.isArray(res?.errors) ? res.errors : [])
       const count = Array.isArray(res?.added) ? res.added.length : 0
@@ -39,6 +39,10 @@ export function useDocumentActions({ application, kind, onChanged, onError }) {
       setBusy(false)
     }
   }
+
+  // Dateien aus dem Dialog bzw. ins Fenster gezogene Dateien.
+  const attach = () => attachWith(() => documentsApi.attachDocuments(application.id, kind))
+  const attachFiles = files => attachWith(() => documentsApi.attachDroppedDocuments(application.id, kind, files))
 
   async function changeKind(doc, value) {
     await run(async () => {
@@ -54,5 +58,5 @@ export function useDocumentActions({ application, kind, onChanged, onError }) {
     })
   }
 
-  return { busy, problems, done, run, attach, changeKind, remove }
+  return { busy, problems, done, run, attach, attachFiles, changeKind, remove }
 }
