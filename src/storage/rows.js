@@ -12,12 +12,14 @@
 /** @typedef {import("./types").ApplicationTag} ApplicationTag */
 /** @typedef {import("./types").ContactApplication} ContactApplication */
 /** @typedef {import("./types").DocumentEntry} DocumentEntry */
+/** @typedef {import("./types").Expense} Expense */
 /** @typedef {import("./types").TrashEntry} TrashEntry */
 
-const { normalizeApplicationFields } = require("../applicationFields");
+const { normalizeApplicationFields, parseDay } = require("../applicationFields");
 const { DEFAULT_STATUS, toStatusKey, normalizeStatusHistory } = require("../statusWorkflow");
 const { ACTIVITY_TYPE_KEYS, OTHER_ACTIVITY_TYPE, MAX_ACTIVITY_TEXT_LENGTH, migrateLegacyActivityType } = require("../activityTypes");
 const { normalizePrep } = require("../interviewPrep.mjs");
+const { EXPENSE_KINDS, CLAIM_STATUSES, DEFAULT_CLAIM_STATUS, COST_REQUEST_OPTIONS, isOption, isValidAmount } = require("../expenses.mjs");
 
 // Freitextfelder einer Aktivität neben den Notizen (Review Punkt 15).
 const ACTIVITY_TEXT_FIELDS = Object.freeze(["location", "participants", "outcome"]);
@@ -122,6 +124,7 @@ function normalizeActivityRow(row) {
     notes: typeof row.notes === "string" && row.notes ? row.notes : null,
     created_at: normalizeDate(row.created_at),
     prep: normalizePrep(row.prep),
+    cost_request: isOption(COST_REQUEST_OPTIONS, row.cost_request) ? row.cost_request : null,
   };
   for (const name of ACTIVITY_TEXT_FIELDS) out[name] = cleanActivityText(row[name]);
   return out;
@@ -188,6 +191,30 @@ function normalizeDocumentRow(row) {
     original_name: typeof row.original_name === "string" && row.original_name ? row.original_name : row.stored_name,
     stored_name: row.stored_name,
     size: Number(row.size) >= 0 ? Number(row.size) : 0,
+    created_at: normalizeDate(row.created_at),
+  };
+}
+
+// Ohne Datum oder Betrag ist ein Kosteneintrag nicht brauchbar.
+/**
+ * @param {RawRow} row
+ * @returns {Expense | null}
+ */
+function normalizeExpenseRow(row) {
+  if (!row || typeof row !== "object") return null;
+  const date = parseDay(row.date);
+  if (!(Number(row.id) > 0) || !date || !isValidAmount(row.amount_cents)) return null;
+  /** @param {unknown} value */
+  const text = value => (typeof value === "string" && value.trim() ? value : null);
+  return {
+    id: Number(row.id),
+    application_id: Number(row.application_id) > 0 ? Number(row.application_id) : null,
+    deleted_application: text(row.deleted_application),
+    date,
+    kind: isOption(EXPENSE_KINDS, row.kind) ? row.kind : "other",
+    description: text(row.description),
+    amount_cents: row.amount_cents,
+    claim_status: isOption(CLAIM_STATUSES, row.claim_status) ? row.claim_status : DEFAULT_CLAIM_STATUS,
     created_at: normalizeDate(row.created_at),
   };
 }
@@ -263,5 +290,6 @@ module.exports = {
   normalizeApplicationTagRow,
   normalizeContactApplicationRow,
   normalizeDocumentRow,
+  normalizeExpenseRow,
   normalizeTrashRow,
 };

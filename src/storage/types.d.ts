@@ -1,4 +1,4 @@
-// Datenformat der Datenbankdatei (apptracker.json), Schema 14. Nur Typen für
+// Datenformat der Datenbankdatei (apptracker.json), Schema 15. Nur Typen für
 // "npm run typecheck"; zur Laufzeit wird diese Datei nicht geladen.
 // Zeitpunkte sind ISO-Zeitstempel, Tage "JJJJ-MM-TT". IDs beginnen bei 1,
 // 0 steht für "fehlte in der Datei".
@@ -12,6 +12,7 @@ export interface Meta {
   nextCompanyId: number;
   nextDocumentId: number;
   nextProofSubmissionId: number;
+  nextExpenseId: number;
 }
 
 export interface Settings {
@@ -25,6 +26,7 @@ export interface Settings {
   upcoming_days: number;
   event_minutes: number;
   reminders_enabled: boolean;
+  cost_reminders_enabled: boolean;
   theme: "system" | "dark" | "light" | null;
 }
 
@@ -112,6 +114,7 @@ export interface Activity {
   participants: string | null;
   outcome: string | null;
   prep: Prep | null;
+  cost_request: "requested" | "not_needed" | null; // Reisekosten-Antrag
   created_at: string;
 }
 
@@ -151,6 +154,18 @@ export interface ProofSubmission {
   entries: { id: number; applied_at: string | null; company: string; role: string }[];
 }
 
+export interface Expense {
+  id: number;
+  application_id: number | null;
+  deleted_application: string | null; // Bezeichnung, falls die Bewerbung gelöscht ist
+  date: string;
+  kind: string; // Wert aus EXPENSE_KINDS (src/expenses.mjs)
+  description: string | null;
+  amount_cents: number;
+  claim_status: string; // Wert aus CLAIM_STATUSES (src/expenses.mjs)
+  created_at: string;
+}
+
 export interface TrashEntry {
   deleted_at: string;
   application: Application;
@@ -172,6 +187,7 @@ export interface State {
   applicationTags: ApplicationTag[];
   documents: DocumentEntry[];
   proofSubmissions: ProofSubmission[];
+  expenses: Expense[];
   trash: TrashEntry[];
 }
 

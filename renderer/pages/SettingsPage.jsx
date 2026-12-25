@@ -14,7 +14,7 @@ import ErrorMessage from '../components/ErrorMessage.jsx'
 // gelten nur für dieses Gerät.
 
 export default function SettingsPage({ toast = () => {} }) {
-  const { loaded, loadError, profile, setProfile, numbers, setNumbers, remindersEnabled, setRemindersEnabled } = useStoredSettings()
+  const { loaded, loadError, profile, setProfile, ...limits } = useStoredSettings()
 
   return (
     <div>
@@ -26,14 +26,7 @@ export default function SettingsPage({ toast = () => {} }) {
       <ErrorMessage>{loadError}</ErrorMessage>
 
       <ProfileForm profile={profile} setProfile={setProfile} loaded={loaded} toast={toast} />
-      <LimitsForm
-        numbers={numbers}
-        setNumbers={setNumbers}
-        remindersEnabled={remindersEnabled}
-        setRemindersEnabled={setRemindersEnabled}
-        loaded={loaded}
-        toast={toast}
-      />
+      <LimitsForm {...limits} loaded={loaded} toast={toast} />
 
       <section className="panel" aria-labelledby="settings-design-title" style={{ marginBottom: 16 }}>
         <div className="panel-header">

@@ -11,7 +11,20 @@
 // damit die Node-Tests sie prüfen können.
 
 // Listen und Kennzahlen, die der Store verwaltet.
-export const RESOURCES = ['applications', 'tags', 'companies', 'contacts', 'activities', 'stats', 'goal', 'reminders', 'proofs', 'proofStatus', 'trash']
+export const RESOURCES = [
+  'applications',
+  'tags',
+  'companies',
+  'contacts',
+  'activities',
+  'stats',
+  'goal',
+  'reminders',
+  'proofs',
+  'proofStatus',
+  'expenses',
+  'trash',
+]
 
 // Welche Daten eine Änderung betrifft. 'detail' steht für die offene
 // Detailseite einer Bewerbung.
@@ -22,11 +35,13 @@ export const RESOURCES = ['applications', 'tags', 'companies', 'contacts', 'acti
 // - Kontakt: Kontaktzahl der Firma.
 // - Aktivität: Termine, Nachfass-Hinweis in der Liste, Kennzahlen.
 export const AFFECTS = {
-  application: ['applications', 'tags', 'companies', 'contacts', 'activities', 'stats', 'goal', 'reminders', 'proofStatus', 'trash', 'detail'],
-  company: ['companies', 'applications', 'contacts', 'detail'],
+  application: ['applications', 'tags', 'companies', 'contacts', 'activities', 'stats', 'goal', 'reminders', 'proofStatus', 'expenses', 'trash', 'detail'],
+  company: ['companies', 'applications', 'contacts', 'expenses', 'detail'],
   contact: ['contacts', 'companies', 'detail'],
   activity: ['activities', 'applications', 'stats', 'reminders', 'detail'],
   document: ['detail'],
+  // Bewerbungskosten (N2) nennen die Bewerbung, umgekehrt gibt es keinen Bezug.
+  expense: ['expenses'],
   // Ein Nachweis wurde exportiert: Historie, Kennzeichen an den Bewerbungen,
   // der Dashboard-Hinweis und der Abgabetermin (N6) ändern sich.
   proof: ['proofs', 'proofStatus', 'reminders', 'applications', 'detail'],

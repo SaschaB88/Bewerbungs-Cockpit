@@ -5,6 +5,7 @@ import CompaniesPage from '../../pages/CompaniesPage.jsx'
 import ContactsPage from '../../pages/ContactsPage.jsx'
 import ActivitiesPage from '../../pages/ActivitiesPage.jsx'
 import ProofPage from '../../pages/ProofPage.jsx'
+import ExpensesPage from '../../pages/ExpensesPage.jsx'
 import EmailTemplatesPage from '../../pages/EmailTemplatesPage.jsx'
 import TrashPage from '../../pages/TrashPage.jsx'
 import DataPage from '../../pages/DataPage.jsx'
@@ -29,6 +30,7 @@ export default function AppPages({ page, onNavigate, searchRequest, toast }) {
       {page === 'contacts' && <ContactsPage />}
       {page === 'actions' && <ActivitiesPage />}
       {page === 'proof' && <ProofPage initialPeriod={proofPeriod} onOpenSettings={() => onNavigate('settings')} />}
+      {page === 'costs' && <ExpensesPage />}
       {page === 'templates' && <EmailTemplatesPage />}
       {page === 'trash' && <TrashPage toast={toast} />}
       {page === 'data' && <DataPage toast={toast} onOpenSettings={() => onNavigate('settings')} />}

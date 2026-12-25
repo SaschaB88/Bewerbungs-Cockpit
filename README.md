@@ -80,7 +80,7 @@ Links in der Seitenleiste findest du die Bereiche. Die Einstellungen öffnest du
 ### Dashboard
 Deine Startseite mit
 - **Kennzahlen:** offene Bewerbungen, diese Woche beworben, Antwortquote, Einladungsquote und durchschnittliche Tage bis zur Antwort.
-- **Als Nächstes:** alles, was überfällig ist, heute ansteht oder in den nächsten 7 Tagen fällig wird. Dazu kommt ein Hinweis **„Nachfassen?“** für Bewerbungen, die seit 14 Tagen ohne Rückmeldung und ohne Aktivität sind. Termine lassen sich hier direkt als `.ics` speichern. Nachfass-Erinnerungen und -Hinweise lassen sich abhaken (**Erledigt** legt die Aktivität „Nachfassen“ an und leert das Datum) oder mit **+3 Tage** / **+1 Woche** ab heute verschieben. Hast du einen Abgabetermin festgelegt, steht hier auch der fällige Nachweis; ein Klick öffnet ihn mit dem passenden Monat.
+- **Als Nächstes:** alles, was überfällig ist, heute ansteht oder in den nächsten 7 Tagen fällig wird. Dazu kommt ein Hinweis **„Nachfassen?“** für Bewerbungen, die seit 14 Tagen ohne Rückmeldung und ohne Aktivität sind. Termine lassen sich hier direkt als `.ics` speichern. Nachfass-Erinnerungen und -Hinweise lassen sich abhaken (**Erledigt** legt die Aktivität „Nachfassen“ an und leert das Datum) oder mit **+3 Tage** / **+1 Woche** ab heute verschieben. Hast du einen Abgabetermin festgelegt, steht hier auch der fällige Nachweis; ein Klick öffnet ihn mit dem passenden Monat. Vor Vorstellungsgesprächen erinnert die App an den **Antrag auf Reisekosten**, siehe [Bewerbungskosten](#bewerbungskosten).
 - **Monatsziel** mit Fortschrittsbalken.
 - **Offen nach Status** und **Verlauf aller Bewerbungen** als Übersicht.
 - **Auswertung nach Fundstelle und Art:** wo du dich am häufigsten beworben hast und welche Bewerbungsarten vorkommen.
@@ -109,6 +109,15 @@ Alles, was nach dem Abschicken passiert: Eingangsbestätigung, Telefoninterview,
 
 ### Nachweis
 Hier erstellst du die Liste für das Amt, siehe nächster Abschnitt.
+
+### Bewerbungskosten
+Porto, Bewerbungsfotos, Fahrten zum Gespräch und andere Kosten mit Datum, Betrag und auf Wunsch der passenden Bewerbung.
+- **Erstattung:** Zu jedem Eintrag hältst du fest, ob er nicht beantragt, beantragt, erstattet oder abgelehnt ist. Die Summen dazu stehen über der Tabelle.
+- **Liste als PDF:** speichert genau die Einträge, die du mit Zeitraum und Erstattung ausgewählt hast, mit Summe und deinen Angaben (Name, Kundennummer, BG-Nummer). Die Liste ersetzt keinen Antrag und keine Belege.
+- **Fahrten:** Die App rechnet keine Kilometerpauschale aus, weil dein Amt über die Höhe entscheidet. Trage den Betrag selbst ein und die Strecke in die Beschreibung.
+- **Erst beantragen, dann ausgeben:** Die Agentur für Arbeit oder das Jobcenter kann solche Kosten aus dem [Vermittlungsbudget](https://www.arbeitsagentur.de/vermittlungsbudget) (§ 44 SGB III) übernehmen, in der Regel aber nur, wenn der Antrag vorher gestellt ist. Einen Rechtsanspruch gibt es nicht.
+- **Erinnerung:** Sobald ein Vorstellungsgespräch oder Assessment eingetragen ist, steht es unter „Als Nächstes“ bei „Vor dem Termin beantragen“, dazu kommt eine Desktop-Benachrichtigung. Mit **Beantragt** oder **Nicht nötig** verschwindet die Erinnerung; ändern kannst du das später an der Aktivität. Steht beim Termin als Ort nur ein Link, gilt er als Videocall ohne Fahrt. Ganz abschalten lässt sich die Erinnerung unter **Einstellungen → Ziele, Fristen und Erinnerungen**.
+- Löschst du eine Bewerbung, bleiben ihre Kosten in der Liste.
 
 ### E-Mail-Vorlagen
 Fertige Texte für typische E-Mails, geordnet nach **Bewerbung**, **Vorstellungsgespräch**, **Angebot** und **Nach einer Absage**. Vorlage auswählen, **Betreff kopieren** und **Text kopieren**, in dein E-Mail-Programm einfügen und die Stellen in eckigen Klammern ersetzen, zum Beispiel `[Stelle]`. Deinen Namen setzt die App ein, wenn er unter **Deine Angaben** steht. Die App öffnet kein E-Mail-Programm und verschickt nichts.
@@ -171,7 +180,7 @@ Alle Daten liegen in einem Ordner auf deinem Rechner, getrennt vom Programm:
 | Windows | `%APPDATA%\Bewerbungs-Cockpit` (in die Adresszeile des Explorers eingeben) |
 
 Darin findest du:
-- `apptracker.json`: alle Bewerbungen, Firmen, Kontakte, Aktivitäten und Einstellungen.
+- `apptracker.json`: alle Bewerbungen, Firmen, Kontakte, Aktivitäten, Bewerbungskosten und Einstellungen.
 - `apptracker.json.bak1` bis `.bak5`: automatische Sicherungen der letzten Sitzungen.
 - Ordner `documents`: Kopien deiner angehängten Dateien.
 - `auto-backup.json`: Einstellung der automatischen Sicherung (Zielordner, Intervall); gilt nur für diesen Rechner und steht nicht in Sicherungen.
@@ -269,7 +278,7 @@ E2E-Tests zählen nicht mit. Die Berichte liegen in `coverage/` (nicht versionie
 - `renderer/api/`: Zugriff der Oberfläche auf den Main-Prozess, je Bereich eine Datei; `window.api` wird nur dort benutzt (ESLint-Regel)
 - `renderer/`: React-Oberfläche
   - `App.jsx`: Rahmen und Navigation; Tastenkürzel, Toasts und der Dialog „Neue Bewerbung“ liegen in Hooks
-  - `pages/`: eine Datei je Seite (`DashboardPage`, `ApplicationsPage`, `CompaniesPage`, `ContactsPage`, `ActivitiesPage`, `ProofPage`, `TrashPage`, `DataPage` für Datensicherung, `SettingsPage`)
+  - `pages/`: eine Datei je Seite (`DashboardPage`, `ApplicationsPage`, `CompaniesPage`, `ContactsPage`, `ActivitiesPage`, `ProofPage`, `ExpensesPage`, `TrashPage`, `DataPage` für Datensicherung, `SettingsPage`)
   - `components/`: Dialog (`Modal.jsx` mit Fokusfalle, `ConfirmDialog.jsx` für Lösch-Rückfragen), Detailseite, Statusauswahl, Dokumente, „Als Nächstes“, Monatsziel usw.; die Teile größerer Bereiche liegen in Unterordnern (`applications/`, `detail/`, `data/`, `proof/`, `settings/` …)
   - `forms/`: ein Formular je Datentyp, Anlegen und Bearbeiten gemeinsam; Feldgruppen und Fußzeile in `forms/fields/`
   - `hooks/`: Zustand und Abläufe der Oberfläche (Laden, Speichern, Löschen), Auswahllisten per IPC (`options.js`), Zustand über Seitenwechsel hinweg (`useSessionState.js`)
@@ -277,7 +286,7 @@ E2E-Tests zählen nicht mit. Die Berichte liegen in `coverage/` (nicht versionie
   - `DataStore.jsx`: gemeinsamer Datenstore (Context + `useReducer`); nach einer Änderung werden nur die betroffenen Listen neu geladen
   - `appContext.js`: app-weite Kontexte für Toasts und „Neue Bewerbung“
   - `style.css`: bindet die Stile aus `styles/` ein (je Bereich eine Datei, die Reihenfolge bestimmt die Kaskade)
-- `src/domain/`: Fachfunktionen je Bereich (`applications.js`, `companies.js`, `contacts.js`, `activities.js`, `documents.js`, `tags.js`, `trash.js`, `settings.js`, `proofs.js`); ohne Electron und Dateisystem. `index.js` ist die Schnittstelle für den Rest der App
+- `src/domain/`: Fachfunktionen je Bereich (`applications.js`, `companies.js`, `contacts.js`, `activities.js`, `documents.js`, `tags.js`, `trash.js`, `settings.js`, `proofs.js`, `expenses.js`); ohne Electron und Dateisystem. `index.js` ist die Schnittstelle für den Rest der App
   - `input/`: Eingabeprüfung, eine Stelle je Bereich; prüft und normalisiert, ändert nichts (Ausnahme: eine neu genannte Firma wird angelegt)
 - `src/shared/input.js`: Bausteine der Eingabeprüfung ohne Fachwissen
 - `src/storage/`: der JSON-Speicher selbst: Dateiformat und Prüfung (`schema.js`, `rows.js`, `settings.js`, `integrity.js`), Umstellung alter Stände (`migrations.js`), atomares Schreiben (`atomicFile.js`), Backups `.bak1` bis `.bak5` sowie tägliche und wöchentliche (`backupRotation.js`), Wiederherstellung bei beschädigter Datei (`recovery.js`), Speichern und Transaktionen (`database.js`), Typen des Datenformats (`types.d.ts`, nur für die Typprüfung)
@@ -287,6 +296,7 @@ E2E-Tests zählen nicht mit. Die Berichte liegen in `coverage/` (nicht versionie
 - `src/httpUrl.mjs`: eine Prüfung für http(s)-Links in Renderer und Main-Prozess
 - `src/reminders.js`: Fristen, „Als Nächstes“, Desktop-Benachrichtigungen, `.ics`-Export
 - `src/proofDeadline.js`: Abgabetermin für den Nachweis; `src/currentReminders.js` führt ihn mit den übrigen Erinnerungen zusammen
+- `src/expenses.mjs`, `src/expenseExport.js`, `src/costRequest.js`: Bewerbungskosten (Arten, Beträge, Filter), ihre Liste als PDF und die Erinnerung an den Reisekosten-Antrag
 - `src/reminderActions.js`: Erinnerungen abhaken und verschieben
 - `src/proofExport.js`: Nachweis als PDF (HTML für `printToPDF`) und CSV (Semikolon, UTF-8 mit BOM, Schutz vor CSV-Injection)
 - `src/dashboardStats.js`, `src/monthlyGoal.js`: Kennzahlen und Monatsziel

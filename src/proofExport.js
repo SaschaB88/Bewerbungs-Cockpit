@@ -207,15 +207,29 @@ function renderRow(row) {
   );
 }
 
-function renderProofHtml(report) {
-  const { profile } = report;
+// Druckseite mit Titel, Angaben zur Person und Inhalt (fertiges HTML); auch für
+// die Bewerbungskosten (expenseExport.js).
+function renderPrintPage({ title, periodLabel, profile }, content, extraStyle = "") {
   const head =
     `<div class="head">` +
     `<div class="k">Name:</div><div class="v">${escapeHtml(profile.applicantName)}</div>` +
-    `<div class="k">Zeitraum:</div><div class="v">${escapeHtml(report.periodLabel)}</div>` +
+    `<div class="k">Zeitraum:</div><div class="v">${escapeHtml(periodLabel)}</div>` +
     `<div class="k">Kundennummer:</div><div class="v">${escapeHtml(profile.customerNumber)}</div>` +
     `<div class="k">BG-Nummer:</div><div class="v">${escapeHtml(profile.bgNumber)}</div>` +
     `</div>`;
+  return (
+    `<!doctype html><html lang="de"><head><meta charset="utf-8"/>` +
+    `<meta http-equiv="Content-Security-Policy" content="${escapeHtml(PRINT_CONTENT_SECURITY_POLICY)}"/>` +
+    `<title>${escapeHtml(`${title} ${periodLabel}`)}</title><style>${PRINT_STYLE}${extraStyle}</style></head>` +
+    `<body><h1>${escapeHtml(title)}</h1>${head}${content}</body></html>`
+  );
+}
+
+function renderSignature(note) {
+  return `<p class="note">${escapeHtml(note)}</p><div class="sign"><div>Ort, Datum</div><div>Unterschrift</div></div>`;
+}
+
+function renderProofHtml(report) {
   const body = report.rows.length
     ? report.rows.map(renderRow).join("")
     : `<tr><td colspan="6" class="empty">Keine Bewerbungen im gewählten Zeitraum.</td></tr>`;
@@ -224,15 +238,7 @@ function renderProofHtml(report) {
     `<th class="c-emp">Arbeitgeber mit Anschrift</th><th class="c-role">Stelle</th>` +
     `<th class="c-chan">Art der Bewerbung</th><th>Ergebnis / Stand</th></tr></thead>` +
     `<tbody>${body}</tbody></table>`;
-  const sign =
-    `<p class="note">Anzahl Bewerbungen im Zeitraum: ${escapeHtml(report.rows.length)} · erstellt am ${escapeHtml(report.createdAt)}</p>` +
-    `<div class="sign"><div>Ort, Datum</div><div>Unterschrift</div></div>`;
-  return (
-    `<!doctype html><html lang="de"><head><meta charset="utf-8"/>` +
-    `<meta http-equiv="Content-Security-Policy" content="${escapeHtml(PRINT_CONTENT_SECURITY_POLICY)}"/>` +
-    `<title>${escapeHtml(`${report.title} ${report.periodLabel}`)}</title><style>${PRINT_STYLE}</style></head>` +
-    `<body><h1>${escapeHtml(report.title)}</h1>${head}${table}${sign}</body></html>`
-  );
+  return renderPrintPage(report, table + renderSignature(`Anzahl Bewerbungen im Zeitraum: ${report.rows.length} · erstellt am ${report.createdAt}`));
 }
 
 // Fußzeile für printToPDF (eigene Vorlage von Chromium, nur Seitenzahlen).
@@ -246,6 +252,9 @@ module.exports = {
   PRINT_CONTENT_SECURITY_POLICY,
   PDF_FOOTER_TEMPLATE,
   formatDayDe,
+  normalizeProfile,
+  renderPrintPage,
+  renderSignature,
   parsePeriod,
   monthPeriod,
   selectProofApplications,

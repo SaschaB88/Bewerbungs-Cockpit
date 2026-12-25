@@ -8,13 +8,15 @@ const { DAY_MS, currentDate } = require("./common");
 const { tagNamesFor, replaceApplicationTags, removeUnusedTags } = require("./tags");
 const { copyActivity } = require("./activities");
 const { copyApplication } = require("./applications");
+const { keepExpensesOf } = require("./expenses");
 
 // So lange bleibt eine gelöschte Bewerbung im Papierkorb (Review 2, F8).
 const TRASH_RETENTION_DAYS = 30;
 
 // Löscht die Bewerbung: Sie wandert samt Aktivitäten, Dokument-Einträgen,
 // Kontakt-Verknüpfungen und Tags in den Papierkorb und lässt sich dort
-// wiederherstellen (F8). Kontakte und Firma bleiben unverändert. Die
+// wiederherstellen (F8). Kontakte und Firma bleiben unverändert,
+// erfasste Kosten (N2) ebenfalls. Die
 // Dokument-Dateien bleiben liegen, bis der Eintrag endgültig entfernt wird
 // (removeTrashEntry, purgeExpiredTrash; Dateien räumt documentService auf).
 function deleteApplication(db, id) {
@@ -40,6 +42,7 @@ function deleteApplication(db, id) {
   db.state.applicationTags = db.state.applicationTags.filter(row => row.application_id !== appId);
   db.state.documents = db.state.documents.filter(row => row.application_id !== appId);
   removeUnusedTags(db.state);
+  keepExpensesOf(db.state, app);
   persist(db);
   return { changes: 1, documents: documents.length, trashed: true };
 }

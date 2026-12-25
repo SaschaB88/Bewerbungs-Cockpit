@@ -10,6 +10,7 @@ export function useStoredSettings() {
   const [profile, setProfile] = useState(() => profileValues(null))
   const [numbers, setNumbers] = useState(() => numberValues(null))
   const [remindersEnabled, setRemindersEnabled] = useState(true)
+  const [costReminders, setCostReminders] = useState(true)
 
   useEffect(() => {
     let alive = true
@@ -19,6 +20,7 @@ export function useStoredSettings() {
         setProfile(profileValues(s))
         setNumbers(numberValues(s))
         setRemindersEnabled(!s || s.reminders_enabled !== false)
+        setCostReminders(!s || s.cost_reminders_enabled !== false)
         setLoaded(true)
       })
       .catch(err => {
@@ -29,5 +31,5 @@ export function useStoredSettings() {
     }
   }, [])
 
-  return { loaded, loadError, profile, setProfile, numbers, setNumbers, remindersEnabled, setRemindersEnabled }
+  return { loaded, loadError, profile, setProfile, numbers, setNumbers, remindersEnabled, setRemindersEnabled, costReminders, setCostReminders }
 }
