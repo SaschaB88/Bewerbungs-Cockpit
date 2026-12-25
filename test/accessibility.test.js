@@ -63,5 +63,5 @@ test("Navigation meldet die aktuelle Seite", () => {
   const src = rendererSource();
   assert.match(src, /<nav className="nav" aria-label="Hauptnavigation">/);
   assert.match(src, /aria-current=\{page === entry\.page \? 'page' : undefined\}/);
-  assert.strictEqual((src.match(/\{ page: '\w+', label: '[^']+'/g) || []).length, 11);
+  assert.strictEqual((src.match(/\{ page: '\w+', label: '[^']+'/g) || []).length, 12);
 });

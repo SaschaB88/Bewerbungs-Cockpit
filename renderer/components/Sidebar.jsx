@@ -22,6 +22,7 @@ const MANAGE = [
   { page: 'trash', label: 'Papierkorb', count: 'trash' },
   { page: 'data', label: 'Datensicherung' },
   { page: 'settings', label: 'Einstellungen' },
+  { page: 'help', label: 'Hilfe' },
 ]
 
 export default function Sidebar({ page, onNavigate }) {

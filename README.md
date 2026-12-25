@@ -132,6 +132,9 @@ Fertige Texte für typische E-Mails, geordnet nach **Bewerbung**, **Vorstellungs
 - **Sicherung wiederherstellen:** ersetzt alle aktuellen Daten und Dokumente durch den Stand einer Sicherung. Vorher zeigt die App, was in der Datei steckt, und hebt den bisherigen Stand auf (`apptracker.json.before-restore-<Zeitstempel>` und Ordner `documents.before-restore-<Zeitstempel>`, jeweils die letzten drei; eine Datenbankkopie bleibt zusätzlich liegen, solange es den passenden Dokumentordner gibt). Du kannst auch eine reine Datenbankdatei wählen (`.bak1` bis `.bak5`, Tages- und Wochenkopien über „Alle Dateien“): dann werden nur die Daten ersetzt, die Dokumente bleiben erhalten. Bringt die Datei eine inzwischen zurückgeholte Bewerbung wieder in den Papierkorb, beginnen dort die 30 Tage neu. Um die Dokumente von vor einer vollständigen Wiederherstellung zurückzuholen, benenne bei beendeter App den passenden Ordner `documents.before-restore-…` wieder in `documents` um (den aktuellen vorher umbenennen) und stelle die Datenbankkopie mit demselben Zeitstempel wieder her.
 - **Bewerbungen aus CSV importieren:** für eine Liste, die du bisher in Excel geführt hast. In Excel „Speichern unter“ → „CSV (Trennzeichen-getrennt)“ wählen. Die erste Zeile braucht Überschriften wie „Firma“, „Stelle“, „Datum“, „Status“, „Art der Bewerbung“, „Fundstelle“, „Link“ oder „Notizen“. Auch „CSV UTF-8“ funktioniert. Spalten, die die App nicht kennt, landen in den Notizen. Vor dem Import siehst du eine Vorschau mit allen Zeilen; fehlerhafte Zeilen und Bewerbungen, die es schon gibt, werden übersprungen.
 
+### Hilfe
+Kurzanleitung, Tastenkürzel und die Links **Fehler melden**, **Idee vorschlagen** und **Frage stellen**. Sie öffnen ein Formular auf GitHub in deinem Browser; dafür brauchst du ein kostenloses GitHub-Konto. Mitgegeben wird nur die Version der App. Was du dort schreibst, ist öffentlich: bitte keine echten Namen, Firmen, Kundennummern, Sicherungen oder Nachweise. Kurzanleitung und **Fehler melden** findest du auch im Menü **Hilfe**.
+
 Unten in der Seitenleiste stellst du unter **Darstellung** das Design ein: „Wie System“, „Dunkel“ oder „Hell“.
 
 ---
@@ -160,6 +163,7 @@ Gut zu wissen:
 |---|---|
 | `Strg+N` | Neue Bewerbung eintragen, von überall in der App |
 | `Strg+F` | In die Suche der Bewerbungsliste springen |
+| `F1` | Hilfe mit Kurzanleitung öffnen |
 | `Strg+Q` | App beenden |
 | `Esc` | Dialog oder Detailansicht schließen |
 
@@ -198,6 +202,9 @@ Nein. Die App arbeitet komplett offline. Internet brauchst du nur, um Links zu S
 
 **Werden meine Daten irgendwohin geschickt?**
 Nein. Alles bleibt auf deinem Rechner.
+
+**Wo melde ich einen Fehler?**
+In der App unter **Hilfe → Fehler melden** oder direkt über die [Formulare auf GitHub](https://github.com/SaschaB88/Bewerbungs-Cockpit/issues/new/choose).
 
 **Die App meldet beim Start, dass die Datei beschädigt war oder fehlt. Was nun?**
 Die App hat eine beschädigte Datei beiseitegelegt (`apptracker.json.corrupt-…`) und automatisch die letzte funktionierende Sicherung geladen. Das gilt auch, wenn `apptracker.json` fehlt oder etwas anderes darin steht. Einzelne unlesbare Einträge werden nicht geladen; die App nennt ihre Zahl und hebt die ursprüngliche Datei auf. Prüfe kurz, ob deine letzten Einträge da sind.
@@ -278,7 +285,7 @@ E2E-Tests zählen nicht mit. Die Berichte liegen in `coverage/` (nicht versionie
 - `renderer/api/`: Zugriff der Oberfläche auf den Main-Prozess, je Bereich eine Datei; `window.api` wird nur dort benutzt (ESLint-Regel)
 - `renderer/`: React-Oberfläche
   - `App.jsx`: Rahmen und Navigation; Tastenkürzel, Toasts und der Dialog „Neue Bewerbung“ liegen in Hooks
-  - `pages/`: eine Datei je Seite (`DashboardPage`, `ApplicationsPage`, `CompaniesPage`, `ContactsPage`, `ActivitiesPage`, `ProofPage`, `ExpensesPage`, `TrashPage`, `DataPage` für Datensicherung, `SettingsPage`)
+  - `pages/`: eine Datei je Seite (`DashboardPage`, `ApplicationsPage`, `CompaniesPage`, `ContactsPage`, `ActivitiesPage`, `ProofPage`, `ExpensesPage`, `TrashPage`, `DataPage` für Datensicherung, `SettingsPage`, `HelpPage`)
   - `components/`: Dialog (`Modal.jsx` mit Fokusfalle, `ConfirmDialog.jsx` für Lösch-Rückfragen), Detailseite, Statusauswahl, Dokumente, „Als Nächstes“, Monatsziel usw.; die Teile größerer Bereiche liegen in Unterordnern (`applications/`, `detail/`, `data/`, `proof/`, `settings/` …)
   - `forms/`: ein Formular je Datentyp, Anlegen und Bearbeiten gemeinsam; Feldgruppen und Fußzeile in `forms/fields/`
   - `hooks/`: Zustand und Abläufe der Oberfläche (Laden, Speichern, Löschen), Auswahllisten per IPC (`options.js`), Zustand über Seitenwechsel hinweg (`useSessionState.js`)
@@ -302,6 +309,7 @@ E2E-Tests zählen nicht mit. Die Berichte liegen in `coverage/` (nicht versionie
 - `src/dashboardStats.js`, `src/monthlyGoal.js`: Kennzahlen und Monatsziel
 - `src/sourceStats.js`: Auswertung nach Fundstelle und Art (Anzeige in `renderer/components/SourceStatsPanel.jsx`)
 - `src/interviewPrep.mjs`: Gesprächsvorbereitung (Notizen und Checkliste zu Vorstellungsgesprächen)
+- `src/feedback.mjs`: Links zu Anleitung und Rückmeldung; die Formulare liegen unter `.github/ISSUE_TEMPLATE/` und gelten auf GitHub erst, wenn sie auf `master` sind
 - `src/appMenu.js`: Menü der Electron-App (Deutsch), `src/updater.js`: Zustand der automatischen Aktualisierung
 - `src/applicationFilter.mjs`, `src/applicationTimeline.mjs`: Suche/Filter/Sortierung und Zeitstrahl
 - `src/applicationFields.js`, `src/applicationForm.mjs`, `src/activityTypes.js`: Felder und Pflichtfeld-Prüfung der Bewerbung, feste Aktivitätstypen

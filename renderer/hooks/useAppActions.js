@@ -46,6 +46,8 @@ export function useAppActions({ openNewApplication, openSearch, openPage }) {
         openPage('data')
       } else if (action === 'open-settings') {
         openPage('settings')
+      } else if (action === 'open-help') {
+        openPage('help')
       }
     })
     return () => {
