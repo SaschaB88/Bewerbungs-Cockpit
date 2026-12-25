@@ -31,10 +31,11 @@ Alle Daten bleiben auf deinem Rechner. Es gibt kein Konto, keine Anmeldung und k
 - **Dashboard mit Monatsziel:** Wie viele Bewerbungen sind offen, wie viele hast du diese Woche verschickt, wie oft kommt eine Antwort oder Einladung? Lege fest, wie viele Bewerbungen du pro Monat schaffen willst, und sieh deinen Fortschritt.
 - **Firmen und Ansprechpartner:** Anschrift der Firma, Kontakte mit E-Mail, Telefon und LinkedIn. Ein Kontakt kann zu mehreren Bewerbungen gehören, zum Beispiel eine Recruiterin, die mehrere Stellen betreut.
 - **Aktivitäten:** Telefoninterview, Vorstellungsgespräch, Assessment, Nachfassen und mehr, jeweils mit Ort oder Link, Teilnehmern und Ergebnis. Termine lassen sich als Kalenderdatei (`.ics`) für Outlook, Google Kalender oder das Handy speichern.
-- **Dokumente:** Anschreiben, Lebenslauf, Stellenanzeige oder Zeugnisse direkt an die Bewerbung hängen. Den Text der Stellenanzeige kannst du zusätzlich hineinkopieren, falls die Anzeige später offline geht.
+- **Dokumente:** Anschreiben, Lebenslauf, Stellenanzeige oder Zeugnisse direkt an die Bewerbung hängen, auch per Drag-and-drop. Den Text der Stellenanzeige kannst du zusätzlich hineinkopieren, falls die Anzeige später offline geht.
 - **Suchen und Filtern:** Nach Firma, Stelle, Notizen oder Tags suchen, nach Status, Zeitraum oder Fundstelle filtern und erledigte Bewerbungen archivieren.
 - **Detailansicht mit Zeitstrahl:** Ein Klick auf eine Bewerbung zeigt alles auf einen Blick, inklusive eines Zeitstrahls aller Ereignisse.
 - **Datensicherung und Import:** Alle Daten samt Dokumenten in einer Datei sichern und wiederherstellen, bestehende Excel-Listen als CSV übernehmen.
+- **E-Mail-Vorlagen:** Fertige Texte zum Kopieren, vom Nachfassen über den Dank nach dem Gespräch bis zur Absage eines Angebots.
 - **Auswertung:** Im Dashboard siehst du, aus welchen Fundstellen deine Bewerbungen stammen und wie sie sich auf die Arten verteilen. Unter **Aktivitäten** zählt die App die Einträge je Art.
 - **Helles und dunkles Design:** Standard ist Dunkel. Wer will, stellt „Hell“ oder „Wie System“ ein.
 
@@ -93,7 +94,7 @@ Die Liste aller Bewerbungen.
 - Wechselst du den Status auf einen Endstand (Eingestellt, Absage erhalten, Zurückgezogen), kannst du die Bewerbung mit dem Häkchen **Archivieren** im selben Schritt archivieren, auch für mehrere ausgewählte Bewerbungen.
 - In der Zeile kannst du bearbeiten, duplizieren und **archivieren** (mit „Rückgängig“). Löschen geht über die Detailansicht.
 - Wartet eine Bewerbung seit mindestens 6 Wochen ohne Antwort und ohne Aktivität, schlägt die App **„Keine Rückmeldung?“** vor. Ein Klick setzt den Status entsprechend.
-- Ein Klick auf eine Zeile öffnet die **Detailansicht** mit Zeitstrahl, Kontakten, Firma, weiteren Bewerbungen bei derselben Firma, allen Nachweis-Angaben und den Dokumenten. Oben in der Detailansicht kannst du die Bewerbung bearbeiten, duplizieren, archivieren oder löschen.
+- Ein Klick auf eine Zeile öffnet die **Detailansicht** mit Zeitstrahl, Kontakten, Firma, weiteren Bewerbungen bei derselben Firma, allen Nachweis-Angaben und den Dokumenten. Oben in der Detailansicht kannst du die Bewerbung bearbeiten, duplizieren, archivieren oder löschen. Dokumente hängst du über „Datei anhängen…“ an oder ziehst sie aus dem Explorer in die Detailansicht; sie bekommen die Art, die im Abschnitt „Dokumente“ ausgewählt ist.
 
 ### Firmen
 Firmen entstehen automatisch, sobald du eine Bewerbung einträgst. Hier ergänzt du Website und **Anschrift**. Die Anschrift wird für den Nachweis verwendet, wenn an der Bewerbung keine abweichende Adresse (zum Beispiel einer Niederlassung) steht.
@@ -108,6 +109,9 @@ Alles, was nach dem Abschicken passiert: Eingangsbestätigung, Telefoninterview,
 
 ### Nachweis
 Hier erstellst du die Liste für das Amt, siehe nächster Abschnitt.
+
+### E-Mail-Vorlagen
+Fertige Texte für typische E-Mails, geordnet nach **Bewerbung**, **Vorstellungsgespräch**, **Angebot** und **Nach einer Absage**. Vorlage auswählen, **Betreff kopieren** und **Text kopieren**, in dein E-Mail-Programm einfügen und die Stellen in eckigen Klammern ersetzen, zum Beispiel `[Stelle]`. Deinen Namen setzt die App ein, wenn er unter **Deine Angaben** steht. Die App öffnet kein E-Mail-Programm und verschickt nichts.
 
 ### Papierkorb
 - **Löschen ist rückgängig zu machen:** Eine gelöschte Bewerbung kommt in den Papierkorb (eigener Eintrag in der Navigation, mit der Anzahl daneben) und bleibt dort 30 Tage mit Aktivitäten, Dokumenten und Tags erhalten. Direkt nach dem Löschen bietet ein Hinweis 10 Sekunden lang **Rückgängig** an. Im Papierkorb kannst du Bewerbungen wiederherstellen, einzeln endgültig löschen oder den Papierkorb leeren. Er ist Teil jeder Sicherung (auch der automatischen) und wird beim Wiederherstellen einer Sicherung mit zurückgespielt.
@@ -307,8 +311,10 @@ E2E-Tests zählen nicht mit. Die Berichte liegen in `coverage/` (nicht versionie
 ### Branches, Versionen und Releases
 - Entwickelt wird auf `dev`. Releases entstehen über einen Pull Request von `dev` nach `master`.
 - Die Tests (`.github/workflows/ci.yml`) laufen automatisch bei Pull Requests nach `dev` und `master`; nach dem Merge laufen sie nicht noch einmal (das Release ruft sie vor dem Bauen selbst auf). Der Workflow `.github/workflows/release.yml` läuft nur manuell: auf GitHub unter Actions „Build and Release“ → „Run workflow“ mit Branch `master`. Ein Merge nach `master` löst kein Release mehr aus. Er baut Windows und legt ein GitHub-Release mit dem Installer (`Bewerbungs-Cockpit-Setup-X.Y.Z.exe`), der `.blockmap`, `latest.yml` und der portablen ZIP-Datei an. `latest.yml` und der Installer müssen im Release liegen, sonst findet die automatische Aktualisierung (electron-updater, GitHub-Provider, Repository öffentlich, kein Token nötig) nichts; die Dateinamen enthalten bewusst keine Leerzeichen, weil GitHub sie sonst umbenennt. macOS und Linux werden derzeit nicht gebaut.
-- Version: Der Workflow erhöht automatisch die Patch-Version des letzten Tags (`v0.5.0` → `v0.5.1`). Für einen größeren Sprung die Version in `package.json` erhöhen (zum Beispiel auf `0.6.0`); ist sie höher als der letzte Tag, wird genau diese verwendet. Gibt es noch gar keinen Tag, gilt ebenfalls die Version aus `package.json`.
-- Commits mit `[skip ci]` in der Nachricht lösen keinen Build aus.
+- Version: Jeder Push auf `master`, direkt oder über einen gemergten Pull Request, erhöht die Patch-Version in `package.json` und `package-lock.json` (`0.9.0` → `0.9.1`). Das erledigt `.github/workflows/version.yml` mit einem eigenen Commit auf `master`. Ändert der Push die Version selbst, zum Beispiel auf `1.0.0`, bleibt sie so stehen. Das Release übernimmt die Version aus `package.json` unverändert und bricht ab, wenn sie nicht höher als der letzte Release-Tag ist.
+- Der Versions-Workflow braucht das Repository-Secret `VERSION_BUMP_TOKEN`: ein Fine-grained Personal Access Token eines Admins, nur für dieses Repository, mit „Contents: Read and write“. Das eingebaute `GITHUB_TOKEN` darf nicht auf den geschützten Branch pushen. Läuft das Token ab, schlägt der Workflow fehl und das Secret muss erneuert werden.
+- Nach einem Merge nach `master` den Versions-Commit nach `dev` holen: `git merge --ff-only origin/master`.
+- Ein Push mit `[skip ci]` in der Commit-Nachricht erhöht auch die Version nicht.
 - Die Builds sind nicht signiert (`CSC_IDENTITY_AUTO_DISCOVERY=false`).
 
 ### Daten im Detail

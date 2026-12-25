@@ -39,6 +39,7 @@ const REQUESTS = {
   getApplicationFull: "get-application-full",
   getDocumentKinds: "get-document-kinds",
   attachDocuments: "attach-documents",
+  attachDroppedDocuments: "attach-dropped-documents",
   openDocument: "open-document",
   showDocumentInFolder: "show-document-in-folder",
   updateDocument: "update-document",
@@ -70,6 +71,7 @@ const REQUESTS = {
   installUpdate: "install-update",
   isWindowVisible: "is-window-visible",
   cancelPendingImport: "cancel-pending-import",
+  copyText: "copy-text",
 };
 
 // Main-Prozess meldet der Oberfläche etwas.

@@ -30,6 +30,8 @@ const {
   MAX_DOCUMENT_BYTES,
 } = require("../src/documentStore");
 const { attachDocuments, documentFilePath, removeDocument, removeApplication, withFileStatus } = require("../src/documentService");
+const { registerDocumentHandlers } = require("../electron/ipc/documents");
+const { CHANNELS } = require("../electron/channels");
 const { describeApplicationDeleteImpact } = require("../src/deleteImpact");
 
 function setup(t) {
@@ -145,6 +147,37 @@ test("gleicher Dateiname zweimal ergibt zwei Dokumente ohne Überschreiben", t =
   assert.notStrictEqual(first.id, second.id);
   assert.strictEqual(fs.readFileSync(documentFilePath(db, root, first.id), "utf8"), "v1");
   assert.strictEqual(fs.readFileSync(documentFilePath(db, root, second.id), "utf8"), "v2");
+});
+
+test("gezogene Dateien: angehängt wird, was auf der Festplatte liegt und erlaubt ist (N3)", t => {
+  const { db, root, source } = setup(t);
+  const app = createApplication(db, { company: "ACME", role: "Dev" });
+  const handlers = {};
+  const add = (channel, fn) => (handlers[channel] = fn);
+  registerDocumentHandlers({ any: add, db: add, documents: add }, { getDb: () => db, getDocumentsDir: () => root });
+  const drop = payload => handlers[CHANNELS.attachDroppedDocuments](payload);
+
+  const files = [
+    { name: "CV.pdf", path: source("CV.pdf", "PDF") },
+    { name: "bild.png", path: "" },
+    { name: "setup.exe", path: source("setup.exe", "MZ") },
+  ];
+  const res = drop({ applicationId: app.id, kind: "cv", files });
+  assert.strictEqual(res.ok, true);
+  assert.deepStrictEqual(
+    res.added.map(d => [d.original_name, d.kind]),
+    [["CV.pdf", "cv"]],
+  );
+  assert.strictEqual(fs.readFileSync(documentFilePath(db, root, res.added[0].id), "utf8"), "PDF");
+  assert.deepStrictEqual(
+    res.errors.map(e => e.name),
+    ["setup.exe", "bild.png"],
+  );
+  assert.match(res.errors[1].message, /nicht auf diesem Computer/);
+
+  assert.strictEqual(drop({ applicationId: app.id, kind: "cv" }).ok, false);
+  assert.throws(() => drop({ applicationId: 999, kind: "cv", files }), /Bewerbung nicht gefunden/);
+  assert.throws(() => drop(undefined), /Bewerbung nicht gefunden|Invalid id/);
 });
 
 test("attachDocuments meldet unzulässige Dateien einzeln und hängt den Rest an", t => {

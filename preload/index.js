@@ -1,6 +1,6 @@
 "use strict";
 
-const { contextBridge, ipcRenderer } = require("electron");
+const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
 // Kanalnamen aus electron/channels.js, als Startargument übergeben: In der
 // Sandbox kann der Preload die Datei nicht selbst laden.
@@ -135,6 +135,13 @@ contextBridge.exposeInMainWorld("api", {
   attachDocuments: async (applicationId, kind) => {
     return await ipcRenderer.invoke(channels.attachDocuments, { applicationId, kind });
   },
+  // Ins Fenster gezogene Dateien (N3). Den Pfad liest erst der Preload aus dem
+  // File-Objekt: Die Oberfläche sieht ihn nicht und kann keinen vorgeben. Bei
+  // Dateien, die nicht auf der Festplatte liegen, ist er leer.
+  attachDroppedDocuments: async (applicationId, kind, files) => {
+    const dropped = Array.from(files, file => ({ name: file.name, path: webUtils.getPathForFile(file) }));
+    return await ipcRenderer.invoke(channels.attachDroppedDocuments, { applicationId, kind, files: dropped });
+  },
   openDocument: async id => {
     return await ipcRenderer.invoke(channels.openDocument, id);
   },
@@ -254,5 +261,9 @@ contextBridge.exposeInMainWorld("api", {
   },
   cancelPendingImport: async () => {
     return await ipcRenderer.invoke(channels.cancelPendingImport);
+  },
+  // Text in die Zwischenablage (E-Mail-Vorlagen, N5)
+  copyText: async text => {
+    return await ipcRenderer.invoke(channels.copyText, text);
   },
 });
