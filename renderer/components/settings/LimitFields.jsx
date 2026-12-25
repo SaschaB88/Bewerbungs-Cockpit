@@ -25,6 +25,11 @@ export function GoalFields({ numbers, onNumberChange }) {
         <span className="goal-hint">Leer oder 0 entfernt das Ziel.</span>
       </div>
       <div className="form-row">
+        <label htmlFor="settings-proof_due_day">Nachweis abgeben jeden Monat am (Tag):</label>
+        <input id="settings-proof_due_day" {...numberProps('proof_due_day', 0, 31, 'z. B. 5')} />
+        <span className="goal-hint">Die App erinnert an den Nachweis für den Vormonat. Leer oder 0 schaltet die Erinnerung aus.</span>
+      </div>
+      <div className="form-row">
         <label htmlFor="settings-follow_up_days">„Nachfassen?“ nach (Tagen):</label>
         <input id="settings-follow_up_days" {...numberProps('follow_up_days', 1, 365)} />
         <span className="goal-hint">So lange darf eine Bewerbung auf „Beworben“ ohne Aktivität bleiben.</span>

@@ -41,7 +41,7 @@ const PREP = {
 
 test("Schema 13; neue Aktivität hat prep null", t => {
   const { db, app } = setup(t);
-  assert.strictEqual(SCHEMA_VERSION, 14);
+  assert.strictEqual(SCHEMA_VERSION, 15);
   const { id } = createActivity(db, { applicationId: app.id, type: "interview" });
   assert.strictEqual(listActivities(db).find(a => a.id === id).prep, null);
 });

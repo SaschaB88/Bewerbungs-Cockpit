@@ -12,6 +12,7 @@ const { registerDocumentHandlers } = require("./documents");
 const { registerSettingsHandlers } = require("./settings");
 const { registerDashboardHandlers } = require("./dashboard");
 const { registerProofHandlers } = require("./proofs");
+const { registerExpenseHandlers } = require("./expenses");
 const { registerBackupHandlers } = require("./backup");
 const { registerAutoBackupHandlers } = require("./autoBackup");
 const { registerCsvImportHandlers } = require("./csvImport");
@@ -32,6 +33,7 @@ function registerIpcHandlers(context) {
     registerSettingsHandlers,
     registerDashboardHandlers,
     registerProofHandlers,
+    registerExpenseHandlers,
     registerAutoBackupHandlers,
     registerDeviceHandlers,
     registerClipboardHandlers,

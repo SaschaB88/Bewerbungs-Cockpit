@@ -60,6 +60,8 @@ test("Store: Bewerbungsänderung erreicht Dashboard und Listen", async () => {
     assert.ok(AFFECTS.application.includes(name), name);
   }
   assert.deepStrictEqual(AFFECTS.settings, ["goal", "reminders", "applications"]);
+  // Ein Export erledigt den Abgabetermin des Nachweises (N6).
+  assert.ok(AFFECTS.proof.includes("reminders"));
   assert.deepStrictEqual(AFFECTS.document, ["detail"]);
   // Die Zahl am Papierkorb folgt Löschen, Wiederherstellen und Leeren.
   assert.ok(AFFECTS.application.includes("trash"));

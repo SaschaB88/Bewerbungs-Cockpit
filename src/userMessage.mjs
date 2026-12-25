@@ -53,6 +53,12 @@ export const FIELD_LABELS = Object.freeze({
   linkedin: 'LinkedIn',
   originalName: 'Dateiname',
   monthly_goal: 'Monatsziel',
+  date: 'Datum',
+  kind: 'Art',
+  description: 'Beschreibung',
+  amount_cents: 'Betrag',
+  claim_status: 'Erstattung',
+  cost_request: 'Antrag auf Reisekosten',
   status_changed_at: 'Datum des Statuswechsels',
 })
 
@@ -82,6 +88,7 @@ const RULES = [
   [/^Company not found$/, () => 'Die Firma wurde nicht gefunden.'],
   [/^Contact not found$/, () => 'Der Kontakt wurde nicht gefunden.'],
   [/^Activity not found$/, () => 'Die Aktivität wurde nicht gefunden.'],
+  [/^Expense not found$/, () => 'Der Kosteneintrag wurde nicht gefunden.'],
   [/^Document not found$/, () => 'Das Dokument wurde nicht gefunden.'],
   [/^Invalid settings$/, () => 'Die Einstellungen sind ungültig.'],
   [/^JSON database driver not initialised$/, () => 'Die Datenbank ist nicht bereit.'],

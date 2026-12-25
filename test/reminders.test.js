@@ -192,9 +192,9 @@ test("groupReminders zählt je Gruppe", () => {
     NOW,
   );
   const grouped = groupReminders(items);
-  assert.deepStrictEqual(grouped.counts, { overdue: 1, today: 1, week: 1, hint: 0 });
+  assert.deepStrictEqual(grouped.counts, { overdue: 1, today: 1, request: 0, week: 1, hint: 0 });
   assert.strictEqual(grouped.total, 3);
-  assert.deepStrictEqual(groupReminders([]).counts, { overdue: 0, today: 0, week: 0, hint: 0 });
+  assert.deepStrictEqual(groupReminders([]).counts, { overdue: 0, today: 0, request: 0, week: 0, hint: 0 });
 });
 
 test("Benachrichtigung: nur überfällig, heute und Hinweise, jede nur einmal", () => {

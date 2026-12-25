@@ -1,3 +1,5 @@
+import { COST_REQUEST_TYPES } from '../../src/expenses.mjs'
+
 function toDateTimeLocalValue(value) {
   if (!value) return ''
   const parsed = new Date(value)
@@ -21,6 +23,7 @@ export function activityFormState(item, applications) {
     participants: item?.participants || '',
     outcome: item?.outcome || '',
     notes: item?.notes || '',
+    cost_request: item?.cost_request || '',
   }
 }
 
@@ -53,6 +56,7 @@ export function activityPayload(form, applications, typeOptions) {
       participants: text('participants'),
       outcome: text('outcome'),
       notes: text('notes'),
+      ...(COST_REQUEST_TYPES.includes(form.type) ? { cost_request: form.cost_request || null } : {}),
     },
   }
 }

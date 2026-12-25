@@ -23,6 +23,7 @@ const { getApplicationFull, getApplicationDeleteImpact } = require("./applicatio
 const { TRASH_RETENTION_DAYS, deleteApplication, listTrash, restoreApplication, removeTrashEntry, emptyTrash, purgeExpiredTrash } = require("./trash");
 const { getSettings, updateSettings } = require("./settings");
 const { recordProofSubmission, listProofSubmissions } = require("./proofs");
+const { listExpenses, createExpense, updateExpense, deleteExpense } = require("./expenses");
 const { seedSampleData, getStats } = require("./overview");
 
 module.exports = {
@@ -72,6 +73,10 @@ module.exports = {
   createActivity: atomic(createActivity),
   updateActivity: atomic(updateActivity),
   deleteActivity: atomic(deleteActivity),
+  listExpenses,
+  createExpense: atomic(createExpense),
+  updateExpense: atomic(updateExpense),
+  deleteExpense: atomic(deleteExpense),
   getApplicationFull,
   listTags,
   MAX_TAG_LENGTH,

@@ -28,21 +28,56 @@ function ReminderButtons({ item, busy, act }) {
   )
 }
 
-export default function NextUpItem({ item, actions, onPrep }) {
-  const openDetail = useOpenDetail()
-  const { busyKey, act, exportIcs } = actions
+// Der Antrag auf Reisekosten (N2) muss vor dem Termin gestellt sein.
+function CostRequestButtons({ item, busy, setCostRequest }) {
   return (
-    <li className="next-up-item">
-      <span className={`next-up-kind kind-${item.kind}`}>{item.kind === 'appointment' ? item.title : item.label}</span>
+    <span className="next-up-actions" role="group" aria-label={`Reisekosten für ${item.company}`}>
+      <button type="button" className="btn btn-ghost btn-small" disabled={busy} onClick={() => setCostRequest(item, 'requested')}>
+        Beantragt
+      </button>
+      <button type="button" className="btn btn-ghost btn-small" disabled={busy} onClick={() => setCostRequest(item, 'not_needed')}>
+        Nicht nötig
+      </button>
+    </span>
+  )
+}
+
+// Der Abgabetermin (N6) führt zum Nachweis, alles andere zur Bewerbung.
+function ItemTarget({ item, onOpenProof }) {
+  const openDetail = useOpenDetail()
+  if (item.kind === 'proof') {
+    return (
+      <>
+        <button type="button" className="link next-up-company" onClick={() => onOpenProof && onOpenProof(item.period)}>
+          {item.title}
+        </button>
+        <span className="next-up-note">{item.note}</span>
+      </>
+    )
+  }
+  return (
+    <>
       <button type="button" className="link next-up-company" onClick={() => openDetail(item.application_id)}>
         {item.company}
         {item.role ? ` (${item.role})` : ''}
       </button>
+      {item.kind === 'cost_request' && <span className="next-up-note">{item.title}</span>}
+    </>
+  )
+}
+
+export default function NextUpItem({ item, actions, onPrep, onOpenProof }) {
+  const { busyKey, act, exportIcs, setCostRequest } = actions
+  return (
+    <li className="next-up-item">
+      <span className={`next-up-kind kind-${item.kind}`}>{item.kind === 'appointment' ? item.title : item.label}</span>
+      <ItemTarget item={item} onOpenProof={onOpenProof} />
       <span className="next-up-when">
         {item.day ? `${formatDay(item.day)}, ` : ''}
         {item.when}
       </span>
       {canAct(item) && <ReminderButtons item={item} busy={busyKey === item.key} act={act} />}
+      {item.kind === 'cost_request' && <CostRequestButtons item={item} busy={busyKey === item.key} setCostRequest={setCostRequest} />}
       {item.kind === 'appointment' && (
         <button type="button" className="btn btn-ghost btn-small" onClick={() => exportIcs(item)}>
           .ics

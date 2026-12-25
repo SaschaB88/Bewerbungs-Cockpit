@@ -10,6 +10,7 @@ export function countsText(c) {
     plural(c.contacts, 'Kontakt', 'Kontakte'),
     plural(c.activities, 'Aktivität', 'Aktivitäten'),
     plural(c.documents, 'Dokument', 'Dokumente'),
+    ...(c.expenses > 0 ? [plural(c.expenses, 'Kosteneintrag', 'Kosteneinträge')] : []),
     ...(c.trash > 0 ? [`${plural(c.trash, 'Bewerbung', 'Bewerbungen')} im Papierkorb`] : []),
   ].join(', ')
 }

@@ -1,4 +1,5 @@
 import React from 'react'
+import { COST_REQUEST_OPTIONS, COST_REQUEST_TYPES } from '../../../src/expenses.mjs'
 
 export function ActivityKindFields({ form, onChange, fid, applications, typeOptions }) {
   return (
@@ -58,6 +59,19 @@ export function ActivityDetailFields({ form, onChange, fid }) {
           placeholder="z. B. Frau Meier (HR), Teamleitung"
         />
       </div>
+      {COST_REQUEST_TYPES.includes(form.type) && (
+        <div className="form-row full">
+          <label htmlFor={fid('cost-request')}>Antrag auf Reisekosten:</label>
+          <select id={fid('cost-request')} name="cost_request" value={form.cost_request} onChange={onChange}>
+            <option value="">Noch offen</option>
+            {COST_REQUEST_OPTIONS.map(o => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <div className="form-row full">
         <label htmlFor={fid('outcome')}>Ergebnis:</label>
         <input id={fid('outcome')} name="outcome" value={form.outcome} onChange={onChange} maxLength={500} placeholder="z. B. Einladung zur zweiten Runde" />

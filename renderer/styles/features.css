@@ -245,3 +245,33 @@ tr[aria-selected="true"] {
   margin: 0 4px;
   color: var(--warning);
 }
+
+/* Bewerbungskosten (N2) */
+.expense-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.expense-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+}
+.expense-filter .form-row {
+  width: 160px;
+}
+.expense-sums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 12px 0;
+  font-variant-numeric: tabular-nums;
+}
+.expenses-table select {
+  min-width: 160px;
+}
+.expenses-table .num {
+  text-align: right;
+  white-space: nowrap;
+}

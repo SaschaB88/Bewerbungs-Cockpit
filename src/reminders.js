@@ -9,6 +9,8 @@
 // - Rückmeldefrist eines Vermittlungsvorschlags (vv_response_due)
 // - Termine: Aktivitäten mit Datum ab heute
 // - Hinweis "Nachfassen?": 14 Tage auf "Beworben" ohne Aktivität
+// Der Abgabetermin des Nachweises kommt aus proofDeadline.js dazu, die Erinnerung
+// an den Reisekosten-Antrag aus costRequest.js (bucket "request").
 //
 // Dazu der iCalendar-Export (.ics) für Termine wie Vorstellungsgespräche.
 //
@@ -36,6 +38,8 @@ const KIND_LABELS = Object.freeze({
   vv_response: "Rückmeldung Vermittlungsvorschlag",
   appointment: "Termin",
   follow_up_hint: "Nachfassen?",
+  proof: "Nachweis abgeben",
+  cost_request: "Reisekosten beantragen",
 });
 
 function dayStart(day) {
@@ -200,7 +204,7 @@ function collectReminders(applications, activities = [], now = new Date(), optio
 }
 
 function compareReminders(a, b) {
-  const order = { overdue: 0, today: 1, week: 2, hint: 3 };
+  const order = { overdue: 0, today: 1, request: 2, week: 3, hint: 4 };
   if (order[a.bucket] !== order[b.bucket]) return order[a.bucket] - order[b.bucket];
   if (a.day !== b.day) return (a.day || "") < (b.day || "") ? -1 : 1;
   // Ganztägige Fristen vor Terminen mit Uhrzeit am selben Tag.
@@ -229,13 +233,14 @@ function nextSteps(applications, activities = [], now = new Date(), options = {}
 
 // Für das Dashboard: Einträge nach Gruppen.
 function groupReminders(items) {
-  const groups = { overdue: [], today: [], week: [], hint: [] };
+  const groups = { overdue: [], today: [], request: [], week: [], hint: [] };
   for (const item of items) groups[item.bucket].push(item);
   return {
     groups,
     counts: {
       overdue: groups.overdue.length,
       today: groups.today.length,
+      request: groups.request.length,
       week: groups.week.length,
       hint: groups.hint.length,
     },
@@ -244,7 +249,7 @@ function groupReminders(items) {
 }
 
 // Einträge, die eine Benachrichtigung auslösen: überfällig oder heute fällig,
-// außerdem Nachfass-Hinweise. Bereits gemeldete Schlüssel werden ausgelassen,
+// außerdem offene Reisekosten-Anträge und Nachfass-Hinweise. Bereits gemeldete Schlüssel werden ausgelassen,
 // damit der Timer nicht stündlich dasselbe meldet.
 function dueForNotification(items, alreadyNotified = new Set()) {
   return items.filter(item => item.bucket !== "week" && !alreadyNotified.has(item.key));
@@ -254,18 +259,26 @@ function plural(count, one, many) {
   return `${count} ${count === 1 ? one : many}`;
 }
 
+function notificationSubject(item) {
+  if (item.kind === "proof") return `${item.title} (${item.note})`;
+  if (item.kind === "cost_request") return `${item.company} (${item.title} am ${formatDayDe(item.day)})`;
+  return item.kind === "appointment" ? `${item.company} (${item.title}, ${item.time} Uhr)` : item.company;
+}
+
 // Titel und Text der Desktop-Benachrichtigung, null wenn nichts ansteht.
 function notificationContent(items) {
   if (!items.length) return null;
   const overdue = items.filter(i => i.bucket === "overdue").length;
   const today = items.filter(i => i.bucket === "today").length;
+  const requests = items.filter(i => i.bucket === "request").length;
   const hints = items.filter(i => i.bucket === "hint").length;
   const parts = [];
   if (overdue) parts.push(`${plural(overdue, "Frist", "Fristen")} überfällig`);
   if (today) parts.push(`${today} heute fällig`);
+  if (requests) parts.push(`${plural(requests, "Antrag", "Anträge")} auf Reisekosten offen`);
   if (hints) parts.push(`${plural(hints, "Bewerbung", "Bewerbungen")} zum Nachfassen`);
   const first = items[0];
-  const firstLine = `${first.label}: ${first.company}${first.kind === "appointment" ? ` (${first.title}, ${first.time} Uhr)` : ""}`;
+  const firstLine = `${first.label}: ${notificationSubject(first)}`;
   return {
     title: "Bewerbungs-Cockpit: Als Nächstes",
     body: items.length === 1 ? firstLine : `${parts.join(", ")}. Zuerst: ${firstLine}`,
@@ -364,10 +377,13 @@ module.exports = {
   FOLLOW_UP_AFTER_DAYS,
   UPCOMING_DAYS,
   KIND_LABELS,
+  bucketFor,
   daysUntil,
+  isOpen,
   relativeDayText,
   formatDayDe,
   collectReminders,
+  compareReminders,
   nextSteps,
   groupReminders,
   dueForNotification,

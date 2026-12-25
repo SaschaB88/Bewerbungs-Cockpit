@@ -57,7 +57,7 @@ test("createBackup enthält alle Daten und die Dokumente mit Prüfsumme", t => {
   const backup = createBackup(env.db, env.root, new Date("2026-11-18T10:00:00Z"));
   assert.strictEqual(backup.format, BACKUP_FORMAT);
   assert.strictEqual(backup.schemaVersion, SCHEMA_VERSION);
-  assert.deepStrictEqual(backup.counts, { applications: 1, companies: 1, contacts: 1, activities: 1, documents: 1, trash: 0 });
+  assert.deepStrictEqual(backup.counts, { applications: 1, companies: 1, contacts: 1, activities: 1, documents: 1, expenses: 0, trash: 0 });
   assert.strictEqual(backup.files.length, 1);
   assert.strictEqual(Buffer.from(backup.files[0].content, "base64").toString(), "PDF-INHALT");
   assert.match(backup.files[0].sha256, /^[0-9a-f]{64}$/);

@@ -4,8 +4,8 @@ import { DEFAULTS } from '../../lib/settingsValues.js'
 import { GoalFields, CalendarFields } from './LimitFields.jsx'
 import ErrorMessage from '../ErrorMessage.jsx'
 
-export default function LimitsForm({ numbers, setNumbers, remindersEnabled, setRemindersEnabled, loaded, toast }) {
-  const { limitsError, busy, saveLimits } = useLimitsSave({ numbers, remindersEnabled, toast })
+export default function LimitsForm({ numbers, setNumbers, remindersEnabled, setRemindersEnabled, costReminders, setCostReminders, loaded, toast }) {
+  const { limitsError, busy, saveLimits } = useLimitsSave({ numbers, remindersEnabled, costReminders, toast })
   const onNumberChange = e => setNumbers(prev => ({ ...prev, [e.target.name]: e.target.value }))
   const resetThresholds = () =>
     setNumbers(prev => ({
@@ -31,6 +31,12 @@ export default function LimitsForm({ numbers, setNumbers, remindersEnabled, setR
           <label htmlFor="settings-reminders_enabled">
             <input id="settings-reminders_enabled" type="checkbox" checked={remindersEnabled} onChange={e => setRemindersEnabled(e.target.checked)} />
             Desktop-Benachrichtigungen für Erinnerungen anzeigen
+          </label>
+        </div>
+        <div className="form-row full checkbox">
+          <label htmlFor="settings-cost_reminders_enabled">
+            <input id="settings-cost_reminders_enabled" type="checkbox" checked={costReminders} onChange={e => setCostReminders(e.target.checked)} />
+            Vor Vorstellungsgesprächen an den Antrag auf Reisekosten erinnern
           </label>
         </div>
       </div>
