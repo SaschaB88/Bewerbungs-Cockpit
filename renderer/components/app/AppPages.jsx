@@ -9,6 +9,7 @@ import ExpensesPage from '../../pages/ExpensesPage.jsx'
 import EmailTemplatesPage from '../../pages/EmailTemplatesPage.jsx'
 import TrashPage from '../../pages/TrashPage.jsx'
 import DataPage from '../../pages/DataPage.jsx'
+import HelpPage from '../../pages/HelpPage.jsx'
 import SettingsPage from '../../pages/SettingsPage.jsx'
 
 export default function AppPages({ page, onNavigate, searchRequest, toast }) {
@@ -35,6 +36,7 @@ export default function AppPages({ page, onNavigate, searchRequest, toast }) {
       {page === 'trash' && <TrashPage toast={toast} />}
       {page === 'data' && <DataPage toast={toast} onOpenSettings={() => onNavigate('settings')} />}
       {page === 'settings' && <SettingsPage toast={toast} />}
+      {page === 'help' && <HelpPage onNavigate={onNavigate} />}
     </>
   )
 }

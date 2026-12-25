@@ -8,15 +8,15 @@
 // aus (src/shortcuts.mjs); die Menüeinträge zeigen den Kurzbefehl nur an
 // (registerAccelerator: false), damit er nicht doppelt greift.
 
-const MENU_ACTIONS = Object.freeze(["new-application", "search", "open-data", "open-settings", "theme:system", "theme:dark", "theme:light"]);
+const MENU_ACTIONS = Object.freeze(["new-application", "search", "open-data", "open-settings", "open-help", "theme:system", "theme:dark", "theme:light"]);
 
 function isMenuAction(value) {
   return typeof value === "string" && MENU_ACTIONS.includes(value);
 }
 
-// handlers: { send(action), quit(), showAbout(), openDataFolder(), openLicenses() }
+// handlers: { send(action), quit(), showAbout(), openDataFolder(), openLicenses(), reportBug() }
 function buildMenuTemplate({ isDev = false, theme = "dark", handlers }) {
-  const { send, quit, showAbout, openDataFolder, openLicenses } = handlers;
+  const { send, quit, showAbout, openDataFolder, openLicenses, reportBug } = handlers;
   const display = (label, accelerator, click) => ({ label, accelerator, registerAccelerator: false, click });
 
   const view = [
@@ -77,6 +77,9 @@ function buildMenuTemplate({ isDev = false, theme = "dark", handlers }) {
     {
       label: "Hilfe",
       submenu: [
+        { label: "Kurzanleitung", accelerator: "F1", click: () => send("open-help") },
+        { label: "Fehler melden …", click: reportBug },
+        { type: "separator" },
         { label: "Datenordner öffnen", click: openDataFolder },
         { label: "Lizenzen anzeigen", click: openLicenses },
         { type: "separator" },

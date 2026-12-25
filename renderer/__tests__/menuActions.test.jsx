@@ -38,12 +38,14 @@ describe('Anwendungsmenü: Aktionen in der Oberfläche', () => {
     expect(await screen.findByRole('dialog')).toBeTruthy()
   })
 
-  it('"Datensicherung" und "Einstellungen" wechseln die Seite', async () => {
+  it('"Datensicherung", "Einstellungen" und "Kurzanleitung" wechseln die Seite', async () => {
     const { emit } = setup()
     emit('open-data')
     await waitFor(() => expect(screen.getByRole('button', { name: 'Datensicherung' }).getAttribute('aria-current')).toBe('page'))
     emit('open-settings')
     await waitFor(() => expect(screen.getByRole('button', { name: 'Einstellungen' }).getAttribute('aria-current')).toBe('page'))
+    emit('open-help')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Hilfe' }).getAttribute('aria-current')).toBe('page'))
   })
 
   it('"Bewerbungen durchsuchen" öffnet die Liste', async () => {
