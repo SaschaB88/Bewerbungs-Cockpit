@@ -10,7 +10,7 @@ const {
   thresholdOrderError,
   explicitThemePreference,
 } = require("../../appSettings");
-const { TEXT_SETTINGS_FIELDS, NUMBER_SETTINGS_FIELDS, MAX_SETTING_LENGTH, MAX_MONTHLY_GOAL, parseGoal } = require("../../storage/settings");
+const { TEXT_SETTINGS_FIELDS, NUMBER_SETTINGS_FIELDS, MAX_SETTING_LENGTH, OPTIONAL_NUMBERS, parseOptionalNumber } = require("../../storage/settings");
 const { hasOwn, parseOptionalText } = require("../../shared/input");
 
 // Liefert die Einstellungen nach der Änderung. Unbekannte Felder werden nicht
@@ -24,9 +24,10 @@ function parseSettingsPatch(current, patch) {
   }
   for (const name of NUMBER_SETTINGS_FIELDS) {
     if (!hasOwn(patch, name)) continue;
-    const value = parseGoal(patch[name]);
+    const value = parseOptionalNumber(name, patch[name]);
     if (value === undefined) {
-      throw new Error(`Das Monatsziel muss eine ganze Zahl zwischen 1 und ${MAX_MONTHLY_GOAL} sein.`);
+      const { max, label } = OPTIONAL_NUMBERS[name];
+      throw new Error(`${label} muss eine ganze Zahl zwischen 1 und ${max} sein.`);
     }
     next[name] = value;
   }

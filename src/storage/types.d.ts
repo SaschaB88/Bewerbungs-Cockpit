@@ -19,6 +19,7 @@ export interface Settings {
   customer_number: string | null;
   bg_number: string | null;
   monthly_goal: number | null;
+  proof_due_day: number | null;
   follow_up_days: number;
   no_response_days: number;
   upcoming_days: number;

@@ -49,8 +49,8 @@ const { migrateState, migrateResultRow } = require("./migrations");
 //      Format und die enthaltenen Bewerbungen (Review 2, F3)
 //  11: Einstellungen mit Schwellenwerten (follow_up_days, no_response_days,
 //      upcoming_days, event_minutes) und Schalter reminders_enabled
-//      (Review 2, F5 und B3-3). Später dazu: theme (B2-5, ohne neue Version,
-//      fehlend = null)
+//      (Review 2, F5 und B3-3). Später dazu, ohne neue Version und
+//      fehlend = null: theme (B2-5), proof_due_day (N6)
 //  12: Papierkorb (trash): gelöschte Bewerbungen bleiben mit Aktivitäten,
 //      Dokument-Einträgen, Kontakt-Verknüpfungen und Tags 30 Tage wiederher-
 //      stellbar (Review 2, F8)

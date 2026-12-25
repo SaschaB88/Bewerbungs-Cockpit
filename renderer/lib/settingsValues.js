@@ -1,6 +1,7 @@
 // Standardwerte wie in src/appSettings.js (der Main-Prozess prüft die Werte).
 export const DEFAULTS = Object.freeze({
   monthly_goal: '',
+  proof_due_day: '',
   follow_up_days: '14',
   no_response_days: '42',
   upcoming_days: '7',
@@ -8,7 +9,7 @@ export const DEFAULTS = Object.freeze({
 })
 
 export const PROFILE_FIELDS = ['applicant_name', 'customer_number', 'bg_number']
-export const NUMBER_FIELDS = ['monthly_goal', 'follow_up_days', 'no_response_days', 'upcoming_days', 'event_minutes']
+export const NUMBER_FIELDS = ['monthly_goal', 'proof_due_day', 'follow_up_days', 'no_response_days', 'upcoming_days', 'event_minutes']
 
 export function profileValues(s) {
   const out = {}

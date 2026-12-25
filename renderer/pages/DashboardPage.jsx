@@ -108,7 +108,7 @@ export default function DashboardPage({ onOpenProof }) {
       <KpiCards stats={stats} />
       <div className="dash-columns">
         <div className="dash-column">
-          <NextUpPanel />
+          <NextUpPanel onOpenProof={onOpenProof} />
           <MonthlyGoalPanel />
           <ProofStatusPanel onOpenProof={onOpenProof} />
         </div>

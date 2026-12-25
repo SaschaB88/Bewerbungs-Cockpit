@@ -28,16 +28,33 @@ function ReminderButtons({ item, busy, act }) {
   )
 }
 
-export default function NextUpItem({ item, actions, onPrep }) {
+// Der Abgabetermin (N6) führt zum Nachweis, alles andere zur Bewerbung.
+function ItemTarget({ item, onOpenProof }) {
   const openDetail = useOpenDetail()
+  if (item.kind === 'proof') {
+    return (
+      <>
+        <button type="button" className="link next-up-company" onClick={() => onOpenProof && onOpenProof(item.period)}>
+          {item.title}
+        </button>
+        <span className="next-up-note">{item.note}</span>
+      </>
+    )
+  }
+  return (
+    <button type="button" className="link next-up-company" onClick={() => openDetail(item.application_id)}>
+      {item.company}
+      {item.role ? ` (${item.role})` : ''}
+    </button>
+  )
+}
+
+export default function NextUpItem({ item, actions, onPrep, onOpenProof }) {
   const { busyKey, act, exportIcs } = actions
   return (
     <li className="next-up-item">
       <span className={`next-up-kind kind-${item.kind}`}>{item.kind === 'appointment' ? item.title : item.label}</span>
-      <button type="button" className="link next-up-company" onClick={() => openDetail(item.application_id)}>
-        {item.company}
-        {item.role ? ` (${item.role})` : ''}
-      </button>
+      <ItemTarget item={item} onOpenProof={onOpenProof} />
       <span className="next-up-when">
         {item.day ? `${formatDay(item.day)}, ` : ''}
         {item.when}

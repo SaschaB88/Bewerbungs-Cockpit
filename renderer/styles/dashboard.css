@@ -187,6 +187,10 @@
   color: var(--text);
   text-align: left;
 }
+.next-up-note {
+  color: var(--muted);
+  font-size: 12px;
+}
 .next-up-when {
   color: var(--muted);
   font-size: 12px;

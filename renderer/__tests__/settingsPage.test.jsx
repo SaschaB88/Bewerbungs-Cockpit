@@ -9,6 +9,7 @@ const settings = (extra = {}) => ({
   customer_number: '123',
   bg_number: null,
   monthly_goal: 5,
+  proof_due_day: null,
   follow_up_days: 14,
   no_response_days: 42,
   upcoming_days: 7,
@@ -75,17 +76,19 @@ describe('Einstellungsseite', () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith('Angaben gespeichert'))
   })
 
-  it('speichert Schwellenwerte und den Schalter für Erinnerungen', async () => {
+  it('speichert Schwellenwerte, Abgabetermin und den Schalter für Erinnerungen', async () => {
     const { api, toast, user } = setup()
     const days = await screen.findByLabelText(/„Nachfassen\?“ nach/)
     await waitFor(() => expect(days.value).toBe('14'))
     await user.clear(days)
     await user.type(days, '10')
+    await user.type(screen.getByLabelText(/Nachweis abgeben jeden Monat am/), '5')
     await user.click(screen.getByLabelText(/Desktop-Benachrichtigungen/))
     await user.click(screen.getByRole('button', { name: 'Einstellungen speichern' }))
     await waitFor(() =>
       expect(api.updateSettings).toHaveBeenCalledWith({
         monthly_goal: '5',
+        proof_due_day: '5',
         follow_up_days: '10',
         no_response_days: '42',
         upcoming_days: '7',

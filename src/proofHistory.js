@@ -136,31 +136,41 @@ function monthLabel(from, now) {
   return year === now.getFullYear() ? name : `${name} ${year}`;
 }
 
-// Abgeschlossene Monate, für die kein (vollständiger) Nachweis vorliegt.
+// Stand des Nachweises für einen Monat:
+//   empty:    keine Bewerbungen im Monat, also nichts zu exportieren
 //   missing:  Es gibt Bewerbungen, aber keinen Export, der den ganzen Monat abdeckt.
 //   outdated: Es gibt einen Export, aber seither sind Bewerbungen dazugekommen.
+//   done:     Der letzte Export enthält alle Bewerbungen des Monats.
+function checkProofMonth(applications, submissions, period) {
+  const apps = selectProofApplications(applications, period);
+  if (!apps.length) return { state: "empty", count: 0 };
+  const covering = (submissions || []).filter(s => s.period_from <= period.from && s.period_to >= period.to).sort(newestFirst)[0];
+  if (!covering) return { state: "missing", count: apps.length };
+  const known = new Set(covering.application_ids);
+  const added = apps.filter(a => !known.has(a.id)).length;
+  return { state: added > 0 ? "outdated" : "done", count: apps.length, added, covering };
+}
+
+// Abgeschlossene Monate, für die kein (vollständiger) Nachweis vorliegt
+// ("missing" oder "outdated", siehe checkProofMonth).
 function proofMonthStatus(applications, submissions, now = new Date(), monthsBack = MONTHS_CHECKED) {
   const out = [];
   for (let offset = -1; offset >= -monthsBack; offset -= 1) {
     const period = monthPeriod(now, offset);
-    const apps = selectProofApplications(applications, period);
-    if (!apps.length) continue;
-    const covering = (submissions || []).filter(s => s.period_from <= period.from && s.period_to >= period.to).sort(newestFirst)[0];
-    const base = { ...period, label: monthLabel(period.from, now), count: apps.length };
-    if (!covering) {
+    const { state, count, added, covering } = checkProofMonth(applications, submissions, period);
+    const base = { ...period, label: monthLabel(period.from, now), count };
+    if (state === "missing") {
       out.push({ ...base, state: "missing", text: `Nachweis für ${base.label} noch nicht erstellt` });
       continue;
     }
-    const known = new Set(covering.application_ids);
-    const extra = apps.filter(a => !known.has(a.id)).length;
-    if (extra > 0) {
+    if (state === "outdated") {
       out.push({
         ...base,
         state: "outdated",
-        added: extra,
+        added,
         text:
           `Nachweis für ${base.label} vom ${formatDayDe(submissionDay(covering))} ist nicht mehr aktuell: ` +
-          `${extra} ${extra === 1 ? "Bewerbung" : "Bewerbungen"} seither hinzugekommen`,
+          `${added} ${added === 1 ? "Bewerbung" : "Bewerbungen"} seither hinzugekommen`,
       });
     }
   }
@@ -177,5 +187,6 @@ module.exports = {
   submissionsByApplication,
   proofBadgeText,
   compareWithLastSubmission,
+  checkProofMonth,
   proofMonthStatus,
 };

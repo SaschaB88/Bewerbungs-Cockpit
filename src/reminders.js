@@ -9,6 +9,7 @@
 // - Rückmeldefrist eines Vermittlungsvorschlags (vv_response_due)
 // - Termine: Aktivitäten mit Datum ab heute
 // - Hinweis "Nachfassen?": 14 Tage auf "Beworben" ohne Aktivität
+// Der Abgabetermin des Nachweises kommt aus proofDeadline.js dazu.
 //
 // Dazu der iCalendar-Export (.ics) für Termine wie Vorstellungsgespräche.
 //
@@ -36,6 +37,7 @@ const KIND_LABELS = Object.freeze({
   vv_response: "Rückmeldung Vermittlungsvorschlag",
   appointment: "Termin",
   follow_up_hint: "Nachfassen?",
+  proof: "Nachweis abgeben",
 });
 
 function dayStart(day) {
@@ -254,6 +256,11 @@ function plural(count, one, many) {
   return `${count} ${count === 1 ? one : many}`;
 }
 
+function notificationSubject(item) {
+  if (item.kind === "proof") return `${item.title} (${item.note})`;
+  return item.kind === "appointment" ? `${item.company} (${item.title}, ${item.time} Uhr)` : item.company;
+}
+
 // Titel und Text der Desktop-Benachrichtigung, null wenn nichts ansteht.
 function notificationContent(items) {
   if (!items.length) return null;
@@ -265,7 +272,7 @@ function notificationContent(items) {
   if (today) parts.push(`${today} heute fällig`);
   if (hints) parts.push(`${plural(hints, "Bewerbung", "Bewerbungen")} zum Nachfassen`);
   const first = items[0];
-  const firstLine = `${first.label}: ${first.company}${first.kind === "appointment" ? ` (${first.title}, ${first.time} Uhr)` : ""}`;
+  const firstLine = `${first.label}: ${notificationSubject(first)}`;
   return {
     title: "Bewerbungs-Cockpit: Als Nächstes",
     body: items.length === 1 ? firstLine : `${parts.join(", ")}. Zuerst: ${firstLine}`,
@@ -364,10 +371,12 @@ module.exports = {
   FOLLOW_UP_AFTER_DAYS,
   UPCOMING_DAYS,
   KIND_LABELS,
+  bucketFor,
   daysUntil,
   relativeDayText,
   formatDayDe,
   collectReminders,
+  compareReminders,
   nextSteps,
   groupReminders,
   dueForNotification,
