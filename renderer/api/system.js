@@ -1,4 +1,4 @@
-// Gerät, Updates, Fenster und Menü.
+// Gerät, Updates, Fenster, Menü und Zwischenablage.
 
 import { bridge } from './bridge.js'
 
@@ -12,4 +12,5 @@ export const systemApi = bridge([
   'isWindowVisible',
   'onWindowShown',
   'onMenuAction',
+  'copyText',
 ])

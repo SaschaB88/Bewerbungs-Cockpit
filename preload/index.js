@@ -262,4 +262,8 @@ contextBridge.exposeInMainWorld("api", {
   cancelPendingImport: async () => {
     return await ipcRenderer.invoke(channels.cancelPendingImport);
   },
+  // Text in die Zwischenablage (E-Mail-Vorlagen, N5)
+  copyText: async text => {
+    return await ipcRenderer.invoke(channels.copyText, text);
+  },
 });

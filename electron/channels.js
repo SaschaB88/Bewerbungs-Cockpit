@@ -71,6 +71,7 @@ const REQUESTS = {
   installUpdate: "install-update",
   isWindowVisible: "is-window-visible",
   cancelPendingImport: "cancel-pending-import",
+  copyText: "copy-text",
 };
 
 // Main-Prozess meldet der Oberfläche etwas.

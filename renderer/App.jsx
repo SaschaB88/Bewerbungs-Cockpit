@@ -26,7 +26,7 @@ export default function App() {
 
 // Seite, Detailseite und die Sprünge dorthin.
 function useNavigation() {
-  const [page, setPage] = useState('dashboard') // 'dashboard' | 'applications' | 'companies' | 'contacts' | 'actions' (Aktivitäten) | 'proof' | 'trash' (Papierkorb) | 'data' (Datensicherung) | 'settings'
+  const [page, setPage] = useState('dashboard') // 'dashboard' | 'applications' | 'companies' | 'contacts' | 'actions' (Aktivitäten) | 'proof' | 'templates' (E-Mail-Vorlagen) | 'trash' (Papierkorb) | 'data' (Datensicherung) | 'settings'
   // Zähler: jede Erhöhung setzt den Fokus in die Suche der Bewerbungsliste.
   const [searchRequest, setSearchRequest] = useState(0)
   // Bewerbung, deren Detailseite gerade offen ist (Review Punkt 12).
