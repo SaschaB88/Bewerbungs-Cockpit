@@ -8,7 +8,7 @@
 
 /**
  * @param {State} state
- * @param {"Application" | "Contact" | "Activity" | "Tag" | "Company" | "Document" | "ProofSubmission"} key
+ * @param {"Application" | "Contact" | "Activity" | "Tag" | "Company" | "Document" | "ProofSubmission" | "Expense"} key
  * @returns {number}
  */
 function nextId(state, key) {
@@ -79,12 +79,16 @@ function hasApplicationAddress(app) {
 
 /** @param {State} state */
 function ensureSequencesCoverExistingRows(state) {
-  const { contacts, tags, companies, proofSubmissions } = state;
+  const { contacts, tags, companies, proofSubmissions, expenses } = state;
   // Gelöschte Bewerbungen im Papierkorb zählen mit, damit ihre IDs beim
   // Wiederherstellen nicht neu vergeben sind.
   const applications = [...state.applications, ...state.trash.map(entry => entry.application)];
   const activities = [...state.activities, ...state.trash.flatMap(entry => entry.activities)];
   const documents = [...state.documents, ...state.trash.flatMap(entry => entry.documents)];
+  if (expenses.length) {
+    const maxId = Math.max(...expenses.map(row => row.id || 0), 0);
+    if (maxId >= state.meta.nextExpenseId) state.meta.nextExpenseId = maxId + 1;
+  }
   if (proofSubmissions.length) {
     const maxId = Math.max(...proofSubmissions.map(row => row.id || 0), 0);
     if (maxId >= state.meta.nextProofSubmissionId) state.meta.nextProofSubmissionId = maxId + 1;

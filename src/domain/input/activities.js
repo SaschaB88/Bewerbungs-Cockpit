@@ -4,6 +4,7 @@
 
 const { ACTIVITY_TYPE_KEYS, OTHER_ACTIVITY_TYPE, MAX_ACTIVITY_TEXT_LENGTH, toActivityTypeKey } = require("../../activityTypes");
 const { PREP_TYPE, parsePrep } = require("../../interviewPrep.mjs");
+const { COST_REQUEST_OPTIONS, isOption } = require("../../expenses.mjs");
 const { ACTIVITY_TEXT_FIELDS } = require("../../storage/rows");
 const { hasOwn, hasAny, trimmedText, toPositiveNumber } = require("../../shared/input");
 
@@ -50,6 +51,13 @@ function parseActivityPrep(value, type) {
   return prep;
 }
 
+// Vermerk zum Reisekosten-Antrag (N2), null = offen.
+function parseCostRequest(value) {
+  if (value === null || value === undefined || value === "") return null;
+  if (!isOption(COST_REQUEST_OPTIONS, value)) throw new Error("Invalid value for 'cost_request'");
+  return value;
+}
+
 function requireApplication(state, id) {
   if (!state.applications.some(app => app.id === id)) throw new Error("Application not found");
   return id;
@@ -76,6 +84,7 @@ function parseNewActivity(state, input) {
     notes: notes || null,
     ...texts,
     prep,
+    cost_request: parseCostRequest(input.cost_request),
   };
 }
 
@@ -106,6 +115,7 @@ function parseActivityPatch(state, activity, patch) {
   // Ein späterer Typwechsel lässt bereits Eingetragenes bestehen (nichts geht
   // verloren), geprüft wird nur eine neue Eingabe.
   if (hasOwn(patch, "prep")) next.prep = parseActivityPrep(patch.prep, type);
+  if (hasOwn(patch, "cost_request")) next.cost_request = parseCostRequest(patch.cost_request);
   return next;
 }
 

@@ -170,12 +170,12 @@ function writeSchema8File(file) {
 }
 
 test("Schema 9: Migration übersetzt Freitext-Typen ohne Datenverlust", t => {
-  assert.strictEqual(SCHEMA_VERSION, 14);
+  assert.strictEqual(SCHEMA_VERSION, 15);
   const file = path.join(makeTempDir(t), "apptracker.json");
   writeSchema8File(file);
   const db = openDatabase({ path: file });
   assert.strictEqual(db.recovery, null);
-  assert.strictEqual(db.state.meta.schemaVersion, 14);
+  assert.strictEqual(db.state.meta.schemaVersion, 15);
 
   const byId = Object.fromEntries(db.state.activities.map(a => [a.id, a]));
   assert.deepStrictEqual(Object.keys(byId).map(Number), [1, 2, 3, 4, 5]);
@@ -198,7 +198,7 @@ test("Schema 9: Migration übersetzt Freitext-Typen ohne Datenverlust", t => {
   assert.strictEqual(again[3].type_detail, "Probearbeit");
   assert.strictEqual(again[1].type, "phone_interview");
   assert.strictEqual(again[6].type, "assessment");
-  assert.strictEqual(JSON.parse(fs.readFileSync(file, "utf8")).meta.schemaVersion, 14);
+  assert.strictEqual(JSON.parse(fs.readFileSync(file, "utf8")).meta.schemaVersion, 15);
 });
 
 test("Erinnerungen und Kalenderdatei nutzen Bezeichnung und Ort der Aktivität", () => {

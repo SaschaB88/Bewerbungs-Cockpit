@@ -84,6 +84,7 @@ describe('Einstellungsseite', () => {
     await user.type(days, '10')
     await user.type(screen.getByLabelText(/Nachweis abgeben jeden Monat am/), '5')
     await user.click(screen.getByLabelText(/Desktop-Benachrichtigungen/))
+    await user.click(screen.getByLabelText(/Antrag auf Reisekosten erinnern/))
     await user.click(screen.getByRole('button', { name: 'Einstellungen speichern' }))
     await waitFor(() =>
       expect(api.updateSettings).toHaveBeenCalledWith({
@@ -94,6 +95,7 @@ describe('Einstellungsseite', () => {
         upcoming_days: '7',
         event_minutes: '60',
         reminders_enabled: false,
+        cost_reminders_enabled: false,
       }),
     )
     await waitFor(() => expect(toast).toHaveBeenCalledWith('Einstellungen gespeichert'))

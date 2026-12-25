@@ -90,7 +90,7 @@ test("Datenbank: Termin steht bei den übrigen Erinnerungen und verschwindet mit
     items.map(i => i.kind),
     ["follow_up", "proof"],
   );
-  assert.deepStrictEqual(groupReminders(items).counts, { overdue: 1, today: 1, week: 0, hint: 0 });
+  assert.deepStrictEqual(groupReminders(items).counts, { overdue: 1, today: 1, request: 0, week: 0, hint: 0 });
   const report = buildProofReport(listApplications(db), { from: "2026-11-01", to: "2026-11-30" }, null);
   recordProofSubmission(db, { period: report.period, format: "pdf", applications: report.applications });
   assert.deepStrictEqual(

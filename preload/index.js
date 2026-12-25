@@ -180,6 +180,22 @@ contextBridge.exposeInMainWorld("api", {
   getProofStatus: async () => {
     return await ipcRenderer.invoke(channels.getProofStatus);
   },
+  // Bewerbungskosten (N2)
+  listExpenses: async () => {
+    return await ipcRenderer.invoke(channels.listExpenses);
+  },
+  createExpense: async payload => {
+    return await ipcRenderer.invoke(channels.createExpense, payload);
+  },
+  updateExpense: async payload => {
+    return await ipcRenderer.invoke(channels.updateExpense, payload);
+  },
+  deleteExpense: async id => {
+    return await ipcRenderer.invoke(channels.deleteExpense, id);
+  },
+  exportExpenses: async filter => {
+    return await ipcRenderer.invoke(channels.exportExpenses, filter);
+  },
   // Als Nächstes (Review Punkt 9): { groups, counts, total }
   getReminders: async () => {
     return await ipcRenderer.invoke(channels.getReminders);

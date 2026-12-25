@@ -18,6 +18,7 @@ const {
   normalizeApplicationTagRow,
   normalizeContactApplicationRow,
   normalizeDocumentRow,
+  normalizeExpenseRow,
   normalizeTrashRow,
 } = require("./rows");
 const { ensureSequencesCoverExistingRows, ensureCompanyIntegrity } = require("./integrity");
@@ -58,7 +59,9 @@ const { migrateState, migrateResultRow } = require("./migrations");
 //      (Fragen an die Firma, Gehaltsvorstellung, Anfahrt, Checkliste)
 //  14: Feld result ("Ergebnis") entfällt, der Status ist allein maßgeblich
 //      (Review 3, B3-1); abweichende Ergebnisse bleiben erhalten
-const SCHEMA_VERSION = 14;
+//  15: Bewerbungskosten (expenses), Feld cost_request an Aktivitäten
+//      (Reisekosten-Antrag) und Schalter cost_reminders_enabled (N2)
+const SCHEMA_VERSION = 15;
 
 // Listen der Datenbankdatei. Ältere Formate haben nicht alle davon.
 const COLLECTIONS = Object.freeze([
@@ -71,6 +74,7 @@ const COLLECTIONS = Object.freeze([
   "contactApplications",
   "documents",
   "proofSubmissions",
+  "expenses",
   "trash",
 ]);
 
@@ -84,6 +88,7 @@ const DEFAULT_STATE = Object.freeze({
     nextCompanyId: 1,
     nextDocumentId: 1,
     nextProofSubmissionId: 1,
+    nextExpenseId: 1,
   },
   settings: {},
   companies: [],
@@ -95,6 +100,7 @@ const DEFAULT_STATE = Object.freeze({
   applicationTags: [],
   documents: [],
   proofSubmissions: [],
+  expenses: [],
   trash: [],
 });
 
@@ -112,6 +118,7 @@ function deepCloneState() {
     applicationTags: [],
     documents: [],
     proofSubmissions: [],
+    expenses: [],
     trash: [],
   };
 }
@@ -187,6 +194,7 @@ function buildState(parsed, report = { droppedRows: 0 }) {
       nextCompanyId: Number(parsed.meta.nextCompanyId) > 0 ? Number(parsed.meta.nextCompanyId) : 1,
       nextDocumentId: Number(parsed.meta.nextDocumentId) > 0 ? Number(parsed.meta.nextDocumentId) : 1,
       nextProofSubmissionId: Number(parsed.meta.nextProofSubmissionId) > 0 ? Number(parsed.meta.nextProofSubmissionId) : 1,
+      nextExpenseId: Number(parsed.meta.nextExpenseId) > 0 ? Number(parsed.meta.nextExpenseId) : 1,
     };
   }
   state.settings = normalizeSettings(parsed.settings);
@@ -205,6 +213,7 @@ function buildState(parsed, report = { droppedRows: 0 }) {
   if (Array.isArray(parsed.proofSubmissions)) {
     state.proofSubmissions = rows(parsed.proofSubmissions, normalizeSubmissionRow);
   }
+  if (Array.isArray(parsed.expenses)) state.expenses = rows(parsed.expenses, normalizeExpenseRow);
   if (Array.isArray(parsed.trash)) {
     state.trash = rows(parsed.trash, entry => {
       const application = isPlainObject(entry.application) ? upgrade(entry.application) : entry.application;

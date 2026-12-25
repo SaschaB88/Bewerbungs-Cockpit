@@ -46,14 +46,14 @@ test("feste ids kommen nur einmal vor", () => {
 test("Tabellenzeilen: Details auch per Tastatur über einen Button", () => {
   const src = rendererSource();
   const rowLinks = src.match(/className="link link-button row-link"\s+onClick=\{\(\) => openDetail\(/g) || [];
-  assert.strictEqual(rowLinks.length, 2, "Bewerbungs- und Aktivitätentabelle");
+  assert.strictEqual(rowLinks.length, 3, "Bewerbungs-, Aktivitäten- und Kostentabelle");
 });
 
 test("alle Dialoge laufen über Modal mit Fokusfalle, Drawer hält den Fokus", () => {
   const src = rendererSource();
   assert.strictEqual((src.match(/className="modal-backdrop"/g) || []).length, 1, "nur Modal selbst rendert den Hintergrund");
-  // Die vier Lösch-Rückfragen teilen sich ConfirmDialog, den einzigen alertdialog.
-  assert.strictEqual((src.match(/<ConfirmDialog\s+title="[^"]+"/g) || []).length, 4);
+  // Die fünf Lösch-Rückfragen teilen sich ConfirmDialog, den einzigen alertdialog.
+  assert.strictEqual((src.match(/<ConfirmDialog\s+title="[^"]+"/g) || []).length, 5);
   assert.match(src, /<Modal label=\{title\} role="alertdialog"/);
   assert.match(src, /onKeyDown=\{e => trapTabKey\(e, drawerRef\.current\)\}/);
   assert.match(src, /aria-modal="true"/);
@@ -63,5 +63,5 @@ test("Navigation meldet die aktuelle Seite", () => {
   const src = rendererSource();
   assert.match(src, /<nav className="nav" aria-label="Hauptnavigation">/);
   assert.match(src, /aria-current=\{page === entry\.page \? 'page' : undefined\}/);
-  assert.strictEqual((src.match(/\{ page: '\w+', label: '[^']+'/g) || []).length, 10);
+  assert.strictEqual((src.match(/\{ page: '\w+', label: '[^']+'/g) || []).length, 11);
 });

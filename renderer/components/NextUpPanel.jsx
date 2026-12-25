@@ -7,6 +7,7 @@ import NextUpItem from './dashboard/NextUpItem.jsx'
 const NEXT_UP_GROUPS = [
   { key: 'overdue', title: 'Überfällig' },
   { key: 'today', title: 'Heute' },
+  { key: 'request', title: 'Vor dem Termin beantragen' },
   { key: 'week', title: 'Nächste 7 Tage' }, // Titel wird mit den Einstellungen (upcomingDays) ersetzt
   { key: 'hint', title: 'Nachfassen?' },
 ]

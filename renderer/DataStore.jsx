@@ -6,6 +6,7 @@ import { contactsApi } from './api/contacts.js'
 import { activitiesApi } from './api/activities.js'
 import { dashboardApi } from './api/dashboard.js'
 import { proofsApi } from './api/proofs.js'
+import { expensesApi } from './api/expenses.js'
 import { trashApi } from './api/trash.js'
 
 // Store für Listen und Kennzahlen (Logik in src/dataStore.mjs).
@@ -28,11 +29,12 @@ const LOADERS = {
   reminders: () => dashboardApi.getReminders?.(),
   proofs: () => proofsApi.listProofSubmissions?.(),
   proofStatus: () => proofsApi.getProofStatus?.(),
+  expenses: () => expensesApi.listExpenses?.(),
   trash: () => trashApi.listTrash?.(),
 }
 
 // Listen kommen immer als Array an, auch wenn die API fehlt.
-const LIST_RESOURCES = new Set(['applications', 'tags', 'companies', 'contacts', 'activities', 'proofs', 'proofStatus'])
+const LIST_RESOURCES = new Set(['applications', 'tags', 'companies', 'contacts', 'activities', 'proofs', 'proofStatus', 'expenses'])
 
 const StateContext = React.createContext(null)
 const ActionsContext = React.createContext(null)

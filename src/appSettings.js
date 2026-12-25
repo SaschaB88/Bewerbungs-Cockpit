@@ -17,6 +17,7 @@ const DEFAULT_SETTINGS = Object.freeze({
   upcoming_days: 7, // "Als Nächstes": Fälliges bis so viele Tage im Voraus
   event_minutes: 60, // Dauer eines .ics-Termins
   reminders_enabled: true, // Desktop-Benachrichtigungen für Erinnerungen
+  cost_reminders_enabled: true, // Erinnerung "Reisekosten beantragen" (N2)
   theme: null, // "system" | "dark" | "light"; null = nie gewählt (B2-5)
 });
 
@@ -29,7 +30,7 @@ const NUMBER_SETTINGS = Object.freeze({
 });
 
 const NUMBER_SETTING_NAMES = Object.freeze(Object.keys(NUMBER_SETTINGS));
-const BOOLEAN_SETTING_NAMES = Object.freeze(["reminders_enabled"]);
+const BOOLEAN_SETTING_NAMES = Object.freeze(["reminders_enabled", "cost_reminders_enabled"]);
 
 // Ganzzahl im erlaubten Bereich oder undefined. Akzeptiert Zahlen und
 // Ziffern-Strings (Formularfeld).

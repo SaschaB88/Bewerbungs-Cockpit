@@ -99,6 +99,7 @@ function migrateState(state, fromVersion, parsed = {}) {
   // Typ, alle anderen zu "Sonstiges" mit dem bisherigen Text als type_detail,
   // sodass nichts verloren geht. location, participants und outcome sind leer.
   // 14: läuft je Zeile in buildState() (migrateResultRow).
+  // 15: expenses und cost_request sind für Altdaten leer.
 }
 
 // Schritt 7: Firmen aus den Firmennamen der Bewerbungen bilden und die

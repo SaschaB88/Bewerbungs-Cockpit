@@ -47,6 +47,7 @@ function countsOf(state) {
     contacts: state.contacts.length,
     activities: state.activities.length,
     documents: state.documents.length,
+    expenses: state.expenses.length,
     trash: state.trash.length,
   };
 }

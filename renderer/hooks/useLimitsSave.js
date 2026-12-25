@@ -5,7 +5,7 @@ import { useDataActions } from '../DataStore.jsx'
 import { settingsApi } from '../api/settings.js'
 import { NUMBER_FIELDS } from '../lib/settingsValues.js'
 
-export function useLimitsSave({ numbers, remindersEnabled, toast }) {
+export function useLimitsSave({ numbers, remindersEnabled, costReminders, toast }) {
   const { changed } = useDataActions()
   const [limitsError, setLimitsError] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -26,6 +26,7 @@ export function useLimitsSave({ numbers, remindersEnabled, toast }) {
       await settingsApi.updateSettings({
         ...Object.fromEntries(NUMBER_FIELDS.map(key => [key, numbers[key].trim()])),
         reminders_enabled: remindersEnabled,
+        cost_reminders_enabled: costReminders,
       })
       changed('settings')
       toast('Einstellungen gespeichert')

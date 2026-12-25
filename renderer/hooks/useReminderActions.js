@@ -2,10 +2,12 @@ import React from 'react'
 import { userMessage } from '../../src/userMessage.mjs'
 import { useDataActions } from '../DataStore.jsx'
 import { useToast } from '../appContext.js'
+import { UNDO_DURATION_MS } from '../lib/undo.js'
 import { activitiesApi } from '../api/activities.js'
 import { dashboardApi } from '../api/dashboard.js'
 
-// Kalenderexport und Abhaken/Verschieben der Nachfass-Erinnerungen.
+// Kalenderexport, Abhaken/Verschieben der Nachfass-Erinnerungen und Vermerk zum
+// Reisekosten-Antrag.
 export function useReminderActions() {
   const showToast = useToast()
   const { changed } = useDataActions()
@@ -34,5 +36,21 @@ export function useReminderActions() {
     }
   }
 
-  return { busyKey, act, exportIcs }
+  // value: 'requested' | 'not_needed' | null (wieder offen)
+  async function setCostRequest(item, value) {
+    setBusyKey(item.key)
+    try {
+      await activitiesApi.updateActivity({ id: item.activity_id, cost_request: value })
+      changed('activity')
+      if (!value) return
+      const text = value === 'requested' ? `Reisekosten für ${item.company} als beantragt vermerkt` : `Kein Reisekosten-Antrag für ${item.company} nötig`
+      showToast(text, 'success', { duration: UNDO_DURATION_MS, action: { label: 'Rückgängig', onClick: () => setCostRequest(item, null) } })
+    } catch (err) {
+      showToast(userMessage(err), 'error')
+    } finally {
+      setBusyKey(null)
+    }
+  }
+
+  return { busyKey, act, exportIcs, setCostRequest }
 }
