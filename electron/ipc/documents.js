@@ -1,7 +1,8 @@
 "use strict";
 
 // IPC: Dokumente pro Bewerbung (Review Punkt 14). Der Renderer schickt nur IDs;
-// Quelldateien wählt der Nutzer im Dialog des Main-Prozesses, Zielpfade
+// Quelldateien wählt der Nutzer im Dialog des Main-Prozesses oder zieht sie ins
+// Fenster (den Pfad liest dann der Preload aus dem File-Objekt). Zielpfade
 // entstehen in src/documentStore.js und werden dort geprüft.
 
 const { shell } = require("electron");
@@ -12,9 +13,16 @@ const { chooseFiles } = require("./dialogs");
 const { splitId, logFileError } = require("./handle");
 const { CHANNELS } = require("../channels");
 
-async function attach(db, documentsDir, payload, event) {
+const NOT_ON_DISK = "Die Datei liegt nicht auf diesem Computer. Bitte zuerst speichern und dann anhängen.";
+
+function existingApplicationId(db, payload) {
   const applicationId = Number(payload && payload.applicationId);
   if (!getApplicationFull(db, applicationId)) throw new Error("Bewerbung nicht gefunden");
+  return applicationId;
+}
+
+async function attach(db, documentsDir, payload, event) {
+  const applicationId = existingApplicationId(db, payload);
   const filePaths = await chooseFiles(event, {
     title: "Dokumente anhängen",
     properties: ["openFile", "multiSelections"],
@@ -25,9 +33,21 @@ async function attach(db, documentsDir, payload, event) {
   return { ok: res.added.length > 0, added: res.added, errors: res.errors };
 }
 
+// Gezogene Dateien (N3): [{ name, path }]. Ohne Pfad kommen z. B. Bilder aus
+// einer Webseite an; sie werden gemeldet, der Rest wird angehängt.
+function attachDropped(db, documentsDir, payload) {
+  const applicationId = existingApplicationId(db, payload);
+  const files = Array.isArray(payload.files) ? payload.files : [];
+  const paths = files.filter(file => file.path).map(file => file.path);
+  const missing = files.filter(file => !file.path).map(file => ({ name: file.name, message: NOT_ON_DISK }));
+  const res = attachDocuments(db, documentsDir, { applicationId, kind: payload.kind }, paths);
+  return { ok: res.added.length > 0, added: res.added, errors: [...res.errors, ...missing] };
+}
+
 function registerDocumentHandlers(handle, { getDb, getDocumentsDir }) {
   handle.any(CHANNELS.getDocumentKinds, () => getDocumentKinds());
   handle.documents(CHANNELS.attachDocuments, (payload, event) => attach(getDb(), getDocumentsDir(), payload, event));
+  handle.documents(CHANNELS.attachDroppedDocuments, payload => attachDropped(getDb(), getDocumentsDir(), payload));
 
   handle.documents(CHANNELS.openDocument, async id => {
     const error = await shell.openPath(documentFilePath(getDb(), getDocumentsDir(), id));

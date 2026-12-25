@@ -2,4 +2,12 @@
 
 import { bridge } from './bridge.js'
 
-export const documentsApi = bridge(['getDocumentKinds', 'attachDocuments', 'openDocument', 'showDocumentInFolder', 'updateDocument', 'deleteDocument'])
+export const documentsApi = bridge([
+  'getDocumentKinds',
+  'attachDocuments',
+  'attachDroppedDocuments',
+  'openDocument',
+  'showDocumentInFolder',
+  'updateDocument',
+  'deleteDocument',
+])

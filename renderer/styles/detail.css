@@ -9,7 +9,8 @@
   justify-content: flex-end;
 }
 .drawer {
-  width: min(720px, calc(100vw - 80px));
+  --drawer-width: min(720px, calc(100vw - 80px));
+  width: var(--drawer-width);
   height: 100%;
   overflow-y: auto;
   background: var(--bg);
