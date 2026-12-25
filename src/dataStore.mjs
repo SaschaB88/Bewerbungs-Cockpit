@@ -27,9 +27,9 @@ export const AFFECTS = {
   contact: ['contacts', 'companies', 'detail'],
   activity: ['activities', 'applications', 'stats', 'reminders', 'detail'],
   document: ['detail'],
-  // Ein Nachweis wurde exportiert: Historie, Kennzeichen an den Bewerbungen
-  // und der Dashboard-Hinweis ändern sich.
-  proof: ['proofs', 'proofStatus', 'applications', 'detail'],
+  // Ein Nachweis wurde exportiert: Historie, Kennzeichen an den Bewerbungen,
+  // der Dashboard-Hinweis und der Abgabetermin (N6) ändern sich.
+  proof: ['proofs', 'proofStatus', 'reminders', 'applications', 'detail'],
   // Im Papierkorb endgültig gelöscht oder geleert.
   trash: ['trash'],
   // Monatsziel und Schwellenwerte (F5) wirken auf Dashboard, Erinnerungen und

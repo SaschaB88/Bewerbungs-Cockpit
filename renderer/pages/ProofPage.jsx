@@ -11,9 +11,9 @@ import ProofPreview from '../components/proof/ProofPreview.jsx'
 // Vorschau, PDF und CSV kommen alle aus src/proofExport.js im Main-Prozess,
 // damit die Seite genau das zeigt, was auch exportiert wird.
 
-export default function ProofPage({ onOpenSettings }) {
+export default function ProofPage({ initialPeriod, onOpenSettings }) {
   const settings = useProofSettings()
-  const [period, setPeriod] = useState(() => monthPeriodOf(0))
+  const [period, setPeriod] = useState(() => (initialPeriod ? { from: initialPeriod.from, to: initialPeriod.to } : monthPeriodOf(0)))
   const [reloadKey, setReloadKey] = useState(0)
   const { report, previewError } = useProofPreview(period, reloadKey)
   const exportState = useProofExport(period, () => setReloadKey(k => k + 1))

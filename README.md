@@ -80,7 +80,7 @@ Links in der Seitenleiste findest du die Bereiche. Die Einstellungen öffnest du
 ### Dashboard
 Deine Startseite mit
 - **Kennzahlen:** offene Bewerbungen, diese Woche beworben, Antwortquote, Einladungsquote und durchschnittliche Tage bis zur Antwort.
-- **Als Nächstes:** alles, was überfällig ist, heute ansteht oder in den nächsten 7 Tagen fällig wird. Dazu kommt ein Hinweis **„Nachfassen?“** für Bewerbungen, die seit 14 Tagen ohne Rückmeldung und ohne Aktivität sind. Termine lassen sich hier direkt als `.ics` speichern. Nachfass-Erinnerungen und -Hinweise lassen sich abhaken (**Erledigt** legt die Aktivität „Nachfassen“ an und leert das Datum) oder mit **+3 Tage** / **+1 Woche** ab heute verschieben.
+- **Als Nächstes:** alles, was überfällig ist, heute ansteht oder in den nächsten 7 Tagen fällig wird. Dazu kommt ein Hinweis **„Nachfassen?“** für Bewerbungen, die seit 14 Tagen ohne Rückmeldung und ohne Aktivität sind. Termine lassen sich hier direkt als `.ics` speichern. Nachfass-Erinnerungen und -Hinweise lassen sich abhaken (**Erledigt** legt die Aktivität „Nachfassen“ an und leert das Datum) oder mit **+3 Tage** / **+1 Woche** ab heute verschieben. Hast du einen Abgabetermin festgelegt, steht hier auch der fällige Nachweis; ein Klick öffnet ihn mit dem passenden Monat.
 - **Monatsziel** mit Fortschrittsbalken.
 - **Offen nach Status** und **Verlauf aller Bewerbungen** als Übersicht.
 - **Auswertung nach Fundstelle und Art:** wo du dich am häufigsten beworben hast und welche Bewerbungsarten vorkommen.
@@ -140,6 +140,7 @@ Gut zu wissen:
 - Bewerbungen mit dem Status „Geplant“ erscheinen nicht, denn sie sind noch keine Eigenbemühung.
 - Archivierte Bewerbungen erscheinen trotzdem, damit der Nachweis vollständig ist.
 - Jeder Export wird unter **Bisher erstellte Nachweise** festgehalten (Zeitraum, Datum, Format, Anzahl, enthaltene Bewerbungen). Eingereichte Bewerbungen tragen das Kennzeichen „Im Nachweis vom …“. Wer eine solche Bewerbung löscht oder ihr Bewerbungsdatum ändert, bekommt eine Warnung, und das Dashboard weist auf Monate hin, für die noch kein Nachweis erstellt wurde.
+- **Abgabetermin:** Musst du den Nachweis jeden Monat bis zu einem festen Tag abgeben, trage ihn unter **Einstellungen → Ziele, Fristen und Erinnerungen** ein, zum Beispiel 5. Die App erinnert dann unter „Als Nächstes“ und am Termin mit einer Desktop-Benachrichtigung an den Nachweis für den Vormonat. Hat ein Monat weniger Tage, zählt sein letzter Tag. Die Erinnerung verschwindet, sobald du den Nachweis erstellt hast; abgeben musst du ihn selbst.
 - Hast du die Bewerbung über einen **Vermittlungsvorschlag** der Agentur oder des Jobcenters bekommen, setze in der Bewerbung den Haken dafür und trage die VV-Nummer und die Rückmeldefrist ein. Die App erinnert dich dann an die Frist.
 
 ---
@@ -285,6 +286,7 @@ E2E-Tests zählen nicht mit. Die Berichte liegen in `coverage/` (nicht versionie
 - `src/statusWorkflow.js`: Statusschlüssel, Statushistorie und der Vorschlag „Keine Rückmeldung“
 - `src/httpUrl.mjs`: eine Prüfung für http(s)-Links in Renderer und Main-Prozess
 - `src/reminders.js`: Fristen, „Als Nächstes“, Desktop-Benachrichtigungen, `.ics`-Export
+- `src/proofDeadline.js`: Abgabetermin für den Nachweis; `src/currentReminders.js` führt ihn mit den übrigen Erinnerungen zusammen
 - `src/reminderActions.js`: Erinnerungen abhaken und verschieben
 - `src/proofExport.js`: Nachweis als PDF (HTML für `printToPDF`) und CSV (Semikolon, UTF-8 mit BOM, Schutz vor CSV-Injection)
 - `src/dashboardStats.js`, `src/monthlyGoal.js`: Kennzahlen und Monatsziel

@@ -4,21 +4,10 @@
 // jeweils nach dem Laden des Fensters und danach stündlich.
 
 const { app } = require("electron");
-const { listApplications, listActivities, getSettings } = require("../src/domain");
-const { collectReminders } = require("../src/reminders");
 const autoBackup = require("../src/autoBackup");
 
 // Stündlich deckt auch den Tageswechsel bei laufender App ab.
 const CHECK_MS = 60 * 60 * 1000;
-
-function currentReminders(db) {
-  if (!db) return [];
-  const settings = getSettings(db);
-  return collectReminders(listApplications(db), listActivities(db), new Date(), {
-    followUpDays: settings.follow_up_days,
-    upcomingDays: settings.upcoming_days,
-  });
-}
 
 // Sichert, wenn fällig, und meldet das Ergebnis.
 function runAutoBackupIfDue({ db, documentsDir }, report) {
@@ -45,4 +34,4 @@ function startSchedules(win, { remind, backup }) {
   every(remind);
 }
 
-module.exports = { currentReminders, runAutoBackupIfDue, startSchedules };
+module.exports = { runAutoBackupIfDue, startSchedules };

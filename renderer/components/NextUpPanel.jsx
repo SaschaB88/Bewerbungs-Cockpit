@@ -13,7 +13,7 @@ const NEXT_UP_GROUPS = [
 
 const days = (n, one, many) => `${n} ${n === 1 ? one : many}`
 
-function NextUpGroup({ group, items, upcomingDays, actions, onPrep }) {
+function NextUpGroup({ group, items, upcomingDays, actions, onPrep, onOpenProof }) {
   const title = group.key === 'week' ? `Nächste ${days(upcomingDays, 'Tag', 'Tage')}` : group.title
   return (
     <div className={`next-up-group next-up-${group.key}`}>
@@ -22,7 +22,7 @@ function NextUpGroup({ group, items, upcomingDays, actions, onPrep }) {
       </h3>
       <ul className="next-up-list">
         {items.map(item => (
-          <NextUpItem key={item.key} item={item} actions={actions} onPrep={onPrep} />
+          <NextUpItem key={item.key} item={item} actions={actions} onPrep={onPrep} onOpenProof={onOpenProof} />
         ))}
       </ul>
     </div>
@@ -31,7 +31,7 @@ function NextUpGroup({ group, items, upcomingDays, actions, onPrep }) {
 
 // "Als Nächstes" (Review Punkt 9): Fristen, Termine und Nachfass-Hinweise.
 // Zusammenstellung und Texte kommen aus src/reminders.js im Main-Prozess.
-export default function NextUpPanel() {
+export default function NextUpPanel({ onOpenProof }) {
   const data = useResource('reminders').data
   const actions = useReminderActions()
   const [prepId, setPrepId] = React.useState(null)
@@ -51,7 +51,15 @@ export default function NextUpPanel() {
           </p>
         ) : (
           NEXT_UP_GROUPS.filter(g => data.groups[g.key]?.length).map(g => (
-            <NextUpGroup key={g.key} group={g} items={data.groups[g.key]} upcomingDays={upcomingDays} actions={actions} onPrep={setPrepId} />
+            <NextUpGroup
+              key={g.key}
+              group={g}
+              items={data.groups[g.key]}
+              upcomingDays={upcomingDays}
+              actions={actions}
+              onPrep={setPrepId}
+              onOpenProof={onOpenProof}
+            />
           ))
         )}
       </section>
