@@ -22,7 +22,7 @@ export default function AutoBackupSection({ toast = () => {} }) {
         <p className="panel-subtitle">
           Legt regelmäßig eine vollständige Sicherung (mit Dokumenten) in einem Ordner deiner Wahl ab, z. B. in OneDrive, auf einem USB-Stick oder im Netzwerk.
           Die App prüft beim Start und danach stündlich, ob eine Sicherung fällig ist. Ältere Stände löscht sie nur, wenn sie zu dieser Funktion gehören
-          (Dateiname <code>Bewerbungs-Cockpit-Auto_&lt;Datum&gt;.json</code>).
+          (Dateiname <code>Bewerbungs-Cockpit-Auto_&lt;Datum&gt;.zip</code>).
         </p>
       </div>
       <AutoBackupFields backup={backup} />

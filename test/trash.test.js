@@ -31,7 +31,7 @@ const {
 } = require("../src/domain");
 const { documentsRoot } = require("../src/documentStore");
 const { attachDocuments, documentFilePath, removeApplication, purgeTrash, deleteFromTrash, clearTrash } = require("../src/documentService");
-const { createBackup, parseBackup, restoreBackup } = require("../src/backup");
+const { createBackup, writeBackupFile, readBackupFile, restoreBackup } = require("../src/backup");
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -254,7 +254,9 @@ test("Sicherung enthält den Papierkorb samt Dokument-Dateien und stellt ihn wie
   assert.strictEqual(backup.counts.trash, 1);
   assert.strictEqual(backup.files.length, 1);
   assert.deepStrictEqual(backup.missingDocuments, []);
-  const parsed = parseBackup(JSON.stringify(backup));
+  const file = path.join(dir, "sicherung.zip");
+  writeBackupFile(file, backup);
+  const parsed = readBackupFile(file);
   assert.deepStrictEqual(
     parsed.state.applications.map(x => x.company),
     ["Bleibt"],

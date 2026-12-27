@@ -6,7 +6,7 @@ import RestoreSection from '../components/data/RestoreSection.jsx'
 import CsvImportSection from '../components/data/CsvImportSection.jsx'
 
 // Datensicherung (Review: Backup, Import und Export).
-// Sicherung als JSON mit allen Dokumenten, Wiederherstellen daraus und
+// Sicherung als ZIP mit allen Dokumenten, Wiederherstellen daraus und
 // CSV-Import aus einer Excel-Liste. Dateien wählt der Main-Prozess im Dialog;
 // die Seite bestätigt eine geprüfte Auswahl nur über ein Token.
 

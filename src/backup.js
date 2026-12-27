@@ -2,8 +2,11 @@
 
 // Datensicherung (Review: Backup, Import und Export).
 //
-// Eine Sicherung ist eine einzige JSON-Datei mit dem kompletten Datenbestand
-// (auch dem Papierkorb) und allen Dokumenten, auch denen gelöschter Bewerbungen (Base64, mit SHA-256-Prüfsumme). Die automatischen
+// Eine Sicherung ist eine einzige ZIP-Datei: daten.json mit dem kompletten
+// Datenbestand (auch dem Papierkorb) und der Liste der Dokumente mit
+// SHA-256-Prüfsumme, dazu unter documents/ alle Dokumentdateien, auch die
+// gelöschter Bewerbungen. Geschrieben und gelesen wird ein Dokument nach dem
+// anderen. Die automatischen
 // .bak-Kopien neben apptracker.json enthalten nur die Daten, nicht die
 // Dokumente; diese Datei ist die vollständige Sicherung zum Mitnehmen.
 //
@@ -11,22 +14,27 @@
 // aktuelle Stand (apptracker.json.before-restore-<Zeitstempel>) und der
 // bisherige Dokumentordner (documents.before-restore-<Zeitstempel>) aufgehoben.
 //
-// Eingelesen werden auch einfache apptracker.json-Dateien (z. B. eine
+// Eingelesen werden auch die früheren Sicherungen (eine JSON-Datei mit den
+// Dokumenten als Base64) und einfache apptracker.json-Dateien (z. B. eine
 // .bak-Kopie). Sie enthalten keine Dokumente, der Dokumentordner bleibt dann
 // unverändert.
 
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const { constants: bufferLimits } = require("node:buffer");
 const { exportState, stateFromObject, replaceState, SCHEMA_VERSION } = require("./domain");
 const { resolveDocumentPath, existingDocumentPath, idsOnDisk, MAX_DOCUMENT_BYTES } = require("./documentStore");
 const { localDayString } = require("./applicationFields");
-const { writeFileAtomic } = require("./storage/atomicFile");
+const { writeFileAtomicStreamed } = require("./storage/atomicFile");
+const { zipWriter, openZip, isZipFile } = require("./storage/zip");
 
 const BACKUP_FORMAT = "bewerbungs-cockpit-backup";
-const BACKUP_FORMAT_VERSION = 1;
-// Schutz vor versehentlich gewählten Riesendateien beim Einlesen.
-const MAX_BACKUP_BYTES = 1024 * 1024 * 1024;
+// 1: eine JSON-Datei, 2: ZIP.
+const BACKUP_FORMAT_VERSION = 2;
+const MANIFEST_NAME = "daten.json";
+// Länger kann ein Text nicht werden, größere JSON-Dateien sind nicht lesbar.
+const MAX_JSON_BYTES = bufferLimits.MAX_STRING_LENGTH;
 const BEFORE_RESTORE_SUFFIX = ".before-restore";
 const BEFORE_RESTORE_COUNT = 3;
 
@@ -52,7 +60,11 @@ function countsOf(state) {
   };
 }
 
-// Erstellt die Sicherung als Objekt. Fehlende oder unlesbare Dokumentdateien
+function entryName(applicationId, storedName) {
+  return `documents/${applicationId}/${storedName}`;
+}
+
+// Stellt die Sicherung zusammen (ohne die Dateiinhalte im Speicher zu halten). Fehlende oder unlesbare Dokumentdateien
 // brechen nicht ab, sie stehen in missingDocuments.
 function createBackup(db, documentsDir, now = new Date()) {
   const data = exportState(db);
@@ -72,7 +84,7 @@ function createBackup(db, documentsDir, now = new Date()) {
         stored_name: doc.stored_name,
         size: buffer.length,
         sha256: sha256(buffer),
-        content: buffer.toString("base64"),
+        source: full,
       });
     } catch {
       missingDocuments.push(doc.original_name);
@@ -90,33 +102,60 @@ function createBackup(db, documentsDir, now = new Date()) {
   };
 }
 
-function serializeBackup(backup) {
-  return JSON.stringify(backup);
+function backupFileName(now = new Date()) {
+  return `Bewerbungs-Cockpit-Sicherung_${localDayString(now)}.zip`;
 }
 
-function backupFileName(now = new Date()) {
-  return `Bewerbungs-Cockpit-Sicherung_${localDayString(now)}.json`;
+function writeEntries(fd, backup) {
+  const zip = zipWriter(fd, new Date(backup.createdAt));
+  const files = [];
+  for (const { source, ...entry } of backup.files) {
+    const buffer = fs.readFileSync(source);
+    if (sha256(buffer) !== entry.sha256) throw new Error("Ein Dokument wurde während der Sicherung geändert. Bitte erneut sichern.");
+    zip.add(entryName(entry.application_id, entry.stored_name), buffer);
+    files.push(entry);
+  }
+  zip.add(MANIFEST_NAME, Buffer.from(JSON.stringify({ ...backup, files }), "utf8"), { compress: true });
+  zip.finish();
+}
+
+// Liest jeden Eintrag zurück; die Prüfsummen des ZIP müssen stimmen.
+function verifyWritten(filePath, expected) {
+  try {
+    const zip = openZip(filePath);
+    if (zip.names.length !== expected) throw new Error("Einträge fehlen");
+    for (const name of zip.names) zip.read(name, MAX_JSON_BYTES);
+  } catch {
+    throw new Error("Die Sicherung wurde nicht vollständig geschrieben.");
+  }
 }
 
 // Schreibt die Sicherung atomar (temporäre Datei, dann umbenennen). Vor dem
 // Umbenennen wird sie auf den Datenträger geschrieben und zurückgelesen, damit
 // eine halbe Datei (USB-Stick, Netzlaufwerk) keinen guten Stand ersetzt.
 function writeBackupFile(filePath, backup) {
-  const payload = Buffer.from(serializeBackup(backup), "utf8");
-  writeFileAtomic(filePath, payload, { sync: true, verify: "Die Sicherung wurde nicht vollständig geschrieben." });
+  writeFileAtomicStreamed(
+    filePath,
+    fd => writeEntries(fd, backup),
+    tmpPath => verifyWritten(tmpPath, backup.files.length + 1),
+  );
   return { path: filePath, counts: backup.counts, files: backup.files.length, missingDocuments: backup.missingDocuments };
 }
 
 // Liest eine Sicherung (oder eine einfache apptracker.json) und prüft alles,
-// bevor etwas verändert wird. Liefert { state, files, summary }.
-function parseBackup(text) {
+// bevor etwas verändert wird. Liefert { state, files, summary }; jede Datei in
+// files liefert ihren Inhalt erst bei read().
+function parseJson(text) {
   if (typeof text !== "string" || !text.trim()) throw new Error("Die Datei ist leer.");
-  let parsed;
   try {
-    parsed = JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
+    return JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
   } catch {
     throw new Error("Die Datei ist keine gültige JSON-Datei.");
   }
+}
+
+// loadContent liefert die Bytes eines Dokuments oder null, wenn sie fehlen.
+function checkBackup(parsed, loadContent) {
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     throw new Error("Die Datei ist keine Sicherung des Bewerbungs-Cockpits.");
   }
@@ -157,13 +196,17 @@ function parseBackup(text) {
     seen.add(doc.id);
     // Wirft bei manipulierten Namen wie "../../x.exe" oder verbotenen Endungen.
     resolveDocumentPath(path.resolve("/"), doc.application_id, doc.stored_name);
-    if (typeof entry.content !== "string") throw new Error(`Dokument „${doc.original_name}“: Inhalt fehlt.`);
-    const buffer = Buffer.from(entry.content, "base64");
-    if (buffer.length > MAX_DOCUMENT_BYTES) throw new Error(`Dokument „${doc.original_name}“ ist zu groß.`);
-    if (typeof entry.sha256 !== "string" || sha256(buffer) !== entry.sha256.toLowerCase()) {
-      throw new Error(`Dokument „${doc.original_name}“ ist beschädigt (Prüfsumme stimmt nicht).`);
-    }
-    files.push({ application_id: doc.application_id, stored_name: doc.stored_name, buffer });
+    const read = () => {
+      const buffer = loadContent(entry, doc);
+      if (!buffer) throw new Error(`Dokument „${doc.original_name}“: Inhalt fehlt.`);
+      if (buffer.length > MAX_DOCUMENT_BYTES) throw new Error(`Dokument „${doc.original_name}“ ist zu groß.`);
+      if (typeof entry.sha256 !== "string" || sha256(buffer) !== entry.sha256.toLowerCase()) {
+        throw new Error(`Dokument „${doc.original_name}“ ist beschädigt (Prüfsumme stimmt nicht).`);
+      }
+      return buffer;
+    };
+    read();
+    files.push({ application_id: doc.application_id, stored_name: doc.stored_name, read });
   }
 
   return {
@@ -181,10 +224,25 @@ function parseBackup(text) {
   };
 }
 
+// Frühere Sicherungen und Datenbankdateien: alles steht in einem JSON-Text.
+function parseBackup(text) {
+  return checkBackup(parseJson(text), entry => (typeof entry.content === "string" ? Buffer.from(entry.content, "base64") : null));
+}
+
+function readZipBackup(filePath) {
+  const zip = openZip(filePath);
+  const manifest = zip.read(MANIFEST_NAME, MAX_JSON_BYTES);
+  const parsed = manifest && parseJson(manifest.toString("utf8"));
+  if (parsed?.format !== BACKUP_FORMAT) throw new Error("Die Datei ist keine Sicherung des Bewerbungs-Cockpits.");
+  // Der Name kommt aus den schon geprüften Angaben, nie aus dem ZIP selbst.
+  return checkBackup(parsed, (_entry, doc) => zip.read(entryName(doc.application_id, doc.stored_name), MAX_DOCUMENT_BYTES));
+}
+
 function readBackupFile(filePath) {
   const stat = fs.statSync(filePath);
   if (!stat.isFile()) throw new Error("Keine Datei ausgewählt.");
-  if (stat.size > MAX_BACKUP_BYTES) throw new Error("Die Datei ist zu groß für eine Sicherung.");
+  if (isZipFile(filePath)) return readZipBackup(filePath);
+  if (stat.size > MAX_JSON_BYTES) throw new Error("Die Datei ist zu groß für eine Sicherung.");
   return parseBackup(fs.readFileSync(filePath, "utf8"));
 }
 
@@ -293,7 +351,7 @@ function restoreBackup(db, documentsDir, parsedBackup) {
       for (const file of parsedBackup.files) {
         const target = resolveDocumentPath(staging, file.application_id, file.stored_name);
         fs.mkdirSync(path.dirname(target), { recursive: true });
-        fs.writeFileSync(target, file.buffer, { flag: "wx" });
+        fs.writeFileSync(target, file.read(), { flag: "wx" });
       }
     }
 
@@ -352,7 +410,6 @@ module.exports = {
   BACKUP_FORMAT,
   BACKUP_FORMAT_VERSION,
   createBackup,
-  serializeBackup,
   backupFileName,
   writeBackupFile,
   parseBackup,

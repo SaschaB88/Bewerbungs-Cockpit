@@ -22,7 +22,14 @@ const {
 } = require("../src/domain");
 const { documentsRoot } = require("../src/documentStore");
 const { attachDocuments, documentFilePath, purgeTrash } = require("../src/documentService");
-const { BACKUP_FORMAT, createBackup, serializeBackup, backupFileName, writeBackupFile, parseBackup, readBackupFile, restoreBackup } = require("../src/backup");
+const { BACKUP_FORMAT, createBackup, backupFileName, writeBackupFile, parseBackup, readBackupFile, restoreBackup } = require("../src/backup");
+const { openZip } = require("../src/storage/zip");
+
+// Sicherung im früheren Format: eine JSON-Datei mit den Dokumenten als Base64.
+function legacyJson(backup) {
+  const files = backup.files.map(({ source, ...entry }) => ({ ...entry, content: fs.readFileSync(source).toString("base64") }));
+  return JSON.stringify({ ...backup, formatVersion: 1, files });
+}
 
 function setup(t, name = "userData") {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "bc-backup-"));
@@ -59,7 +66,7 @@ test("createBackup enthält alle Daten und die Dokumente mit Prüfsumme", t => {
   assert.strictEqual(backup.schemaVersion, SCHEMA_VERSION);
   assert.deepStrictEqual(backup.counts, { applications: 1, companies: 1, contacts: 1, activities: 1, documents: 1, expenses: 0, trash: 0 });
   assert.strictEqual(backup.files.length, 1);
-  assert.strictEqual(Buffer.from(backup.files[0].content, "base64").toString(), "PDF-INHALT");
+  assert.strictEqual(fs.readFileSync(backup.files[0].source, "utf8"), "PDF-INHALT");
   assert.match(backup.files[0].sha256, /^[0-9a-f]{64}$/);
   assert.deepStrictEqual(backup.missingDocuments, []);
   assert.strictEqual(backup.data.settings.applicant_name, "Max Mustermann");
@@ -75,13 +82,13 @@ test("createBackup meldet fehlende Dokumentdateien, statt abzubrechen", t => {
 });
 
 test("backupFileName nutzt das lokale Datum", () => {
-  assert.strictEqual(backupFileName(new Date(2026, 10, 18, 23, 30)), "Bewerbungs-Cockpit-Sicherung_2026-11-18.json");
+  assert.strictEqual(backupFileName(new Date(2026, 10, 18, 23, 30)), "Bewerbungs-Cockpit-Sicherung_2026-11-18.zip");
 });
 
 test("Sicherung und Wiederherstellung ergeben denselben Stand mit Dokumenten", t => {
   const source = setup(t, "quelle");
   fillSample(source);
-  const file = path.join(source.dir, "sicherung.json");
+  const file = path.join(source.dir, "sicherung.zip");
   const written = writeBackupFile(file, createBackup(source.db, source.root));
   assert.strictEqual(written.files, 1);
 
@@ -133,7 +140,7 @@ test("parseBackup weist ungültige und manipulierte Dateien ab", t => {
   fillSample(env);
   const good = createBackup(env.db, env.root);
   const variant = fn => {
-    const copy = JSON.parse(serializeBackup(good));
+    const copy = JSON.parse(legacyJson(good));
     fn(copy);
     return JSON.stringify(copy);
   };
@@ -266,7 +273,7 @@ test("Alte .bak lässt den Papierkorb keine noch genutzten Dokumente löschen", 
 test("Vorher-Stände bekommen Zeitstempel, die letzten drei bleiben erhalten", t => {
   const source = setup(t, "quelle");
   fillSample(source);
-  const full = parseBackup(serializeBackup(createBackup(source.db, source.root)));
+  const full = parseBackup(legacyJson(createBackup(source.db, source.root)));
 
   const env = setup(t, "ziel");
   createApplication(env.db, { company: "Start AG" });
@@ -333,7 +340,7 @@ test("Datenbankdatei: Speicherfehler lässt Daten und Dokumente unverändert", t
 test("restoreBackup lässt bei einem Speicherfehler alles beim Alten", t => {
   const source = setup(t, "quelle");
   fillSample(source);
-  const parsed = parseBackup(serializeBackup(createBackup(source.db, source.root)));
+  const parsed = parseBackup(legacyJson(createBackup(source.db, source.root)));
 
   const target = setup(t, "ziel");
   createApplication(target.db, { company: "Bleibt AG" });
@@ -370,4 +377,73 @@ test("runInTransaction speichert einmal und rollt bei Fehlern zurück", t => {
   // Nach dem Abbruch speichert die Datenbank wieder normal.
   createApplication(env.db, { company: "Vier" });
   assert.strictEqual(openDatabase({ path: env.dbPath }).state.applications.length, 3);
+});
+
+test("Die Sicherung ist ein ZIP mit daten.json und den Dokumenten als Dateien", t => {
+  const env = setup(t);
+  const { app } = fillSample(env);
+  const file = path.join(env.dir, "sicherung.zip");
+  writeBackupFile(file, createBackup(env.db, env.root));
+  const zip = openZip(file);
+  const name = `documents/${app.id}/${env.db.state.documents[0].stored_name}`;
+  assert.deepStrictEqual(zip.names, [name, "daten.json"]);
+  assert.strictEqual(zip.read(name, 100).toString(), "PDF-INHALT");
+  const manifest = JSON.parse(zip.read("daten.json", 1e6).toString("utf8"));
+  assert.strictEqual(manifest.formatVersion, 2);
+  assert.ok(!("content" in manifest.files[0]) && !("source" in manifest.files[0]), "kein Inhalt und kein Pfad in daten.json");
+});
+
+test("Eine frühere Sicherung als JSON-Datei lässt sich weiter wiederherstellen", t => {
+  const source = setup(t, "quelle");
+  fillSample(source);
+  const file = path.join(source.dir, "alt.json");
+  fs.writeFileSync(file, legacyJson(createBackup(source.db, source.root)));
+  const target = setup(t, "ziel");
+  assert.strictEqual(restoreBackup(target.db, target.root, readBackupFile(file)).files, 1);
+  assert.strictEqual(fs.readFileSync(documentFilePath(target.db, target.root, target.db.state.documents[0].id), "utf8"), "PDF-INHALT");
+});
+
+test("Beschädigte und fremde ZIP-Dateien werden abgewiesen", t => {
+  const env = setup(t);
+  fillSample(env);
+  const file = path.join(env.dir, "sicherung.zip");
+  writeBackupFile(file, createBackup(env.db, env.root));
+  const good = fs.readFileSync(file);
+
+  const flipped = Buffer.from(good);
+  flipped[flipped.indexOf("PDF-INHALT")] ^= 1;
+  fs.writeFileSync(file, flipped);
+  assert.throws(() => readBackupFile(file), /beschädigt/);
+
+  fs.writeFileSync(file, good.subarray(0, good.length - 10));
+  assert.throws(() => readBackupFile(file), /beschädigt/);
+
+  const { zipWriter } = require("../src/storage/zip");
+  const fd = fs.openSync(file, "w");
+  const zip = zipWriter(fd);
+  zip.add("anderes.txt", Buffer.from("x"));
+  zip.finish();
+  fs.closeSync(fd);
+  assert.throws(() => readBackupFile(file), /keine Sicherung/);
+});
+
+test("Ändert sich die Sicherung nach der Prüfung, bleibt beim Wiederherstellen alles beim Alten", t => {
+  const source = setup(t, "quelle");
+  fillSample(source);
+  const file = path.join(source.dir, "sicherung.zip");
+  writeBackupFile(file, createBackup(source.db, source.root));
+
+  const target = setup(t, "ziel");
+  createApplication(target.db, { company: "Bleibt AG" });
+  const parsed = readBackupFile(file);
+  fs.rmSync(file);
+  assert.throws(() => restoreBackup(target.db, target.root, parsed));
+  assert.deepStrictEqual(
+    listApplications(target.db).map(a => a.company),
+    ["Bleibt AG"],
+  );
+  assert.deepStrictEqual(
+    fs.readdirSync(target.userData).filter(n => n.startsWith("documents")),
+    [],
+  );
 });

@@ -72,4 +72,33 @@ function writeFileAtomic(filePath, payload, { sync = false, verify = null, retry
   }
 }
 
-module.exports = { renameWithRetry, writeFileAtomic };
+// Wie writeFileAtomic für große Dateien: fill schreibt stückweise in die
+// temporäre Datei, check prüft sie vor dem Umbenennen.
+/**
+ * @param {string} filePath
+ * @param {(fd: number) => void} fill
+ * @param {(tmpPath: string) => void} check
+ */
+function writeFileAtomicStreamed(filePath, fill, check) {
+  const tmpPath = `${filePath}.tmp-${process.pid}-${Date.now()}`;
+  try {
+    const fd = fs.openSync(tmpPath, "w");
+    try {
+      fill(fd);
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
+    check(tmpPath);
+    fs.renameSync(tmpPath, filePath);
+  } catch (err) {
+    try {
+      fs.rmSync(tmpPath, { force: true });
+    } catch {
+      /* ignore */
+    }
+    throw err;
+  }
+}
+
+module.exports = { renameWithRetry, writeFileAtomic, writeFileAtomicStreamed };

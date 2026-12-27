@@ -12,13 +12,14 @@
 // Wiederherstellung auf einem anderen Rechner auftauchen. Sie liegt in
 // <userData>/auto-backup.json, zusammen mit dem Ergebnis des letzten Laufs.
 //
-// Dateinamen: Bewerbungs-Cockpit-Auto_<YYYY-MM-DD>.json. Aufgeräumt werden
+// Dateinamen: Bewerbungs-Cockpit-Auto_<YYYY-MM-DD>.zip (frühere
+// App-Versionen: .json, sie zählen beim Aufräumen mit). Aufgeräumt werden
 // ausschließlich Dateien, die genau diesem Muster entsprechen; alles andere im
 // Zielordner (auch manuelle Sicherungen) bleibt unberührt.
 //
 // Fehlen Dokumentdateien, ist der Stand unvollständig: Dann gibt es eine
 // Warnung, es wird nichts aufgeräumt, und ein schon vorhandener Stand desselben
-// Tages wird nicht überschrieben (…_<YYYY-MM-DD>_unvollstaendig.json).
+// Tages wird nicht überschrieben (…_<YYYY-MM-DD>_unvollstaendig.zip).
 
 const fs = require("node:fs");
 const path = require("node:path");
@@ -34,8 +35,8 @@ const DEFAULT_KEEP = 7;
 const MIN_KEEP = 1;
 const MAX_KEEP = 99;
 const FILE_PREFIX = "Bewerbungs-Cockpit-Auto_";
-const FILE_PATTERN = /^Bewerbungs-Cockpit-Auto_\d{4}-\d{2}-\d{2}\.json$/;
-const TMP_PATTERN = /^Bewerbungs-Cockpit-Auto_\d{4}-\d{2}-\d{2}(_unvollstaendig)?\.json\.tmp-\d+-\d+$/;
+const FILE_PATTERN = /^Bewerbungs-Cockpit-Auto_\d{4}-\d{2}-\d{2}\.(json|zip)$/;
+const TMP_PATTERN = /^Bewerbungs-Cockpit-Auto_\d{4}-\d{2}-\d{2}(_unvollstaendig)?\.(json|zip)\.tmp-\d+-\d+$/;
 // Jüngere .tmp-Dateien könnte ein anderer Rechner gerade schreiben.
 const STALE_TMP_MS = 60 * 60 * 1000;
 const MAX_WARNING_NAMES = 5;
@@ -144,7 +145,7 @@ function checkFolder(folder) {
 }
 
 function autoBackupFileName(now = new Date()) {
-  return `${FILE_PREFIX}${localDayString(now)}.json`;
+  return `${FILE_PREFIX}${localDayString(now)}.zip`;
 }
 
 function isAutoBackupFile(name) {
@@ -241,7 +242,7 @@ function performAutoBackup({ db, documentsDir, userDataDir, config, now = new Da
     const backup = createBackup(db, documentsDir, now);
     const warning = missingWarning(backup.missingDocuments);
     let target = path.join(config.folder, autoBackupFileName(now));
-    if (warning && fs.existsSync(target)) target = target.replace(/\.json$/, "_unvollstaendig.json");
+    if (warning && fs.existsSync(target)) target = target.replace(/\.zip$/, "_unvollstaendig.zip");
     writeBackupFile(target, backup);
     const removed = warning ? [] : pruneAutoBackups(config.folder, config.keep);
     const done = { ...attempt, lastSuccessAt: now.toISOString(), lastError: null, lastWarning: warning, lastFile: target };
