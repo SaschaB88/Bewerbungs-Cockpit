@@ -77,6 +77,13 @@
 .notice-warning {
   color: var(--warning);
 }
+.date-missing {
+  color: var(--warning);
+}
+.undated-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
 .proof-status-list {
   margin: 6px 0 0;
   padding-left: 18px;

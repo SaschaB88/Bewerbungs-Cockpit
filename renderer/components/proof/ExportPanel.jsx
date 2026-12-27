@@ -1,6 +1,7 @@
 import React from 'react'
 import { formatDay } from '../../../src/dateFormat.mjs'
 import PeriodFields from './PeriodFields.jsx'
+import UndatedNotice from './UndatedNotice.jsx'
 import ErrorMessage from '../ErrorMessage.jsx'
 
 function PreviousNotice({ report }) {
@@ -30,6 +31,7 @@ export default function ExportPanel({ period, setPeriod, report, previewError, e
       </div>
       <PeriodFields period={period} setPeriod={setPeriod} />
       <ErrorMessage>{previewError}</ErrorMessage>
+      <UndatedNotice applications={report?.undated} />
       <div className="form-actions">
         <button type="button" className="btn btn-primary" disabled={!rows.length || !!busy} onClick={() => runExport('pdf')}>
           {busy === 'pdf' ? 'Erstelle PDF…' : 'Als PDF exportieren'}

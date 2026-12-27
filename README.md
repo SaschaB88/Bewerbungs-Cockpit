@@ -148,7 +148,7 @@ Unten in der Seitenleiste stellst du unter **Darstellung** das Design ein: „Wi
 5. **PDF** oder **CSV** (für Excel) wählen und den Speicherort aussuchen.
 
 Gut zu wissen:
-- Maßgeblich ist das Datum „Beworben am“.
+- Maßgeblich ist das Datum „Beworben am“. Fehlt es bei einer abgeschickten Bewerbung, nennt die Nachweis-Seite sie über den Export-Knöpfen, und in der Liste steht **Datum fehlt**.
 - Bewerbungen mit dem Status „Geplant“ erscheinen nicht, denn sie sind noch keine Eigenbemühung.
 - Archivierte Bewerbungen erscheinen trotzdem, damit der Nachweis vollständig ist.
 - Jeder Export wird unter **Bisher erstellte Nachweise** festgehalten (Zeitraum, Datum, Format, Anzahl, enthaltene Bewerbungen). Eingereichte Bewerbungen tragen das Kennzeichen „Im Nachweis vom …“. Wer eine solche Bewerbung löscht oder ihr Bewerbungsdatum ändert, bekommt eine Warnung, und das Dashboard weist auf Monate hin, für die noch kein Nachweis erstellt wurde.

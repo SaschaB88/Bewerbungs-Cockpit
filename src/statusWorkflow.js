@@ -21,6 +21,7 @@ const {
   OUTCOME_STATUSES,
   statusesFromStage,
   isSentStatus,
+  isMissingApplicationDate,
 } = require("./statusRules.mjs");
 
 const STATUS_KEYS = Object.freeze(STATUS_OPTIONS.map(o => o.value));
@@ -175,6 +176,7 @@ module.exports = {
   OUTCOME_STATUSES,
   statusesFromStage,
   isSentStatus,
+  isMissingApplicationDate,
   NO_RESPONSE_AFTER_DAYS,
   toStatusKey,
   statusLabel,

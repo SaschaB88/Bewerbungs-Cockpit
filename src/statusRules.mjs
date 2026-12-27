@@ -43,3 +43,9 @@ export function statusesFromStage(stage) {
 export function isSentStatus(key) {
   return !UNSENT_STATUSES.includes(key)
 }
+
+// Abgeschickt, aber ohne „Beworben am“: Ohne Datum gehört die Bewerbung zu
+// keinem Zeitraum und fehlt im Nachweis und im Monatsziel.
+export function isMissingApplicationDate(app) {
+  return !app.applied_at && isSentStatus(app.status)
+}

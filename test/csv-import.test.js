@@ -174,3 +174,9 @@ test("freie Fundstellen (Sonstiges, z. B. Zeitung) laufen durch CSV-Export und -
   const sources = preview.rows.map(r => r.input.source).sort();
   assert.deepStrictEqual(sources, ["Hamburger Abendblatt", "Sonstiges"]);
 });
+
+test("abgeschickte Zeilen ohne Datum bekommen eine Warnung", () => {
+  const preview = buildImportPreview("Firma;Status;Datum\nOhne GmbH;Beworben;\nMit AG;Beworben;02.11.2026\nPlan KG;Geplant;\nLeer SE;;\n");
+  const warned = preview.rows.map(r => r.warnings.some(w => w.includes("fehlt im Nachweis")));
+  assert.deepStrictEqual(warned, [true, false, false, false]);
+});

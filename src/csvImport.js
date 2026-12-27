@@ -12,7 +12,7 @@
 // sich so wieder einlesen.
 
 const { CHANNEL_OPTIONS, WORK_MODE_OPTIONS, EMPLOYMENT_TYPE_OPTIONS } = require("./applicationFields");
-const { DEFAULT_STATUS, FINAL_STATUSES, OUTCOME_STATUSES, toStatusKey, STATUS_OPTIONS } = require("./statusWorkflow");
+const { DEFAULT_STATUS, FINAL_STATUSES, OUTCOME_STATUSES, toStatusKey, STATUS_OPTIONS, isMissingApplicationDate } = require("./statusWorkflow");
 const { isValidHttpUrl } = require("./httpUrl.mjs");
 const { createApplication, runInTransaction, openDatabase, exportState } = require("./domain");
 
@@ -385,6 +385,7 @@ function rowToInput(cells, columns) {
   if (!input.company) errors.push("Unternehmen fehlt");
   // Ohne Status gilt eine Zeile mit Bewerbungsdatum als abgeschickt.
   if (!input.status) input.status = input.applied_at ? "applied" : DEFAULT_STATUS;
+  if (isMissingApplicationDate(input)) warnings.push("Ohne „Beworben am“: fehlt im Nachweis");
   const allNotes = [...notes, ...extraNotes];
   if (allNotes.length) input.notes = allNotes.join("\n");
   return { input, errors, warnings };

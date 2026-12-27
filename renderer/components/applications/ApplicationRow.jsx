@@ -1,5 +1,6 @@
 import React from 'react'
 import { formatDay } from '../../../src/dateFormat.mjs'
+import { isMissingApplicationDate } from '../../../src/statusRules.mjs'
 import { applicationLabel } from '../../lib/format.js'
 import Icon from '../Icon.jsx'
 import DateText from '../DateText.jsx'
@@ -172,7 +173,13 @@ export default function ApplicationRow({
         <StatusQuickSelect app={a} options={statusOptions} disabled={editing} />
       </td>
       <td>
-        <DateText value={a.applied_at} stacked />
+        {isMissingApplicationDate(a) ? (
+          <span className="date-missing" title="Ohne „Beworben am“ fehlt die Bewerbung im Nachweis">
+            Datum fehlt
+          </span>
+        ) : (
+          <DateText value={a.applied_at} stacked />
+        )}
       </td>
       <NextStepCell step={nextStep} />
       <td className="col-source">{a.source || ''}</td>

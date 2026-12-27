@@ -30,7 +30,8 @@ export function useProofSettings() {
   return settings
 }
 
-// Vorschau des Zeitraums; reloadKey erzwingt ein Neuladen nach einem Export.
+// Vorschau des Zeitraums; reloadKey erzwingt ein Neuladen nach einem Export
+// oder einer Änderung.
 export function useProofPreview(period, reloadKey) {
   const [report, setReport] = useState(null)
   const [previewError, setPreviewError] = useState(null)
