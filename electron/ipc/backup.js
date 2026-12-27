@@ -10,7 +10,7 @@ const { CHANNELS } = require("../channels");
 async function exportBackup(db, documentsDir, event) {
   const filePath = await chooseSavePath(event, backupFileName(), {
     title: "Sicherung speichern",
-    filters: [{ name: "Sicherung (JSON)", extensions: ["json"] }],
+    filters: [{ name: "Sicherung (ZIP)", extensions: ["zip"] }],
   });
   if (!filePath) return { ok: false, reason: "canceled" };
   return { ok: true, ...writeBackupFile(filePath, createBackup(db, documentsDir)) };
@@ -23,7 +23,7 @@ async function chooseRestoreFile(pending, event) {
     properties: ["openFile"],
     // .daily-/.weekly-Dateien haben keine feste Endung: über "Alle Dateien".
     filters: [
-      { name: "Sicherung oder Datenbankkopie", extensions: ["json", "bak1", "bak2", "bak3", "bak4", "bak5"] },
+      { name: "Sicherung oder Datenbankkopie", extensions: ["zip", "json", "bak1", "bak2", "bak3", "bak4", "bak5"] },
       { name: "Alle Dateien", extensions: ["*"] },
     ],
   });

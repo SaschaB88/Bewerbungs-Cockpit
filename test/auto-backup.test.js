@@ -10,7 +10,7 @@ const path = require("node:path");
 const { openDatabase, createApplication } = require("../src/domain");
 const { documentsRoot } = require("../src/documentStore");
 const { attachDocuments, documentFilePath } = require("../src/documentService");
-const { parseBackup, writeBackupFile, createBackup } = require("../src/backup");
+const { readBackupFile, writeBackupFile, createBackup } = require("../src/backup");
 const auto = require("../src/autoBackup");
 
 function setup(t) {
@@ -85,10 +85,10 @@ test("performAutoBackup schreibt eine lesbare Sicherung und merkt sich den Erfol
   const now = at("2026-03-10T09:30:00");
   const res = auto.performAutoBackup({ db: env.db, documentsDir: env.root, userDataDir: env.userData, config: env.config, now });
   assert.strictEqual(res.ok, true);
-  assert.strictEqual(path.basename(res.file), "Bewerbungs-Cockpit-Auto_2026-03-10.json");
-  const parsed = parseBackup(fs.readFileSync(res.file, "utf8"));
+  assert.strictEqual(path.basename(res.file), "Bewerbungs-Cockpit-Auto_2026-03-10.zip");
+  const parsed = readBackupFile(res.file);
   assert.strictEqual(parsed.summary.counts.applications, 1);
-  assert.deepStrictEqual(fs.readdirSync(env.target), ["Bewerbungs-Cockpit-Auto_2026-03-10.json"], "keine Temp-Dateien übrig");
+  assert.deepStrictEqual(fs.readdirSync(env.target), ["Bewerbungs-Cockpit-Auto_2026-03-10.zip"], "keine Temp-Dateien übrig");
 
   const saved = auto.loadConfig(env.userData);
   assert.strictEqual(saved.lastSuccessAt, now.toISOString());
@@ -132,7 +132,7 @@ test("Rotation behält die jüngsten Stände und rührt fremde Dateien nicht an"
     assert.strictEqual(res.ok, true);
     current = res.config;
   }
-  assert.deepStrictEqual(auto.listAutoBackups(env.target), ["Bewerbungs-Cockpit-Auto_2026-03-04.json", "Bewerbungs-Cockpit-Auto_2026-03-03.json"]);
+  assert.deepStrictEqual(auto.listAutoBackups(env.target), ["Bewerbungs-Cockpit-Auto_2026-03-04.zip", "Bewerbungs-Cockpit-Auto_2026-03-03.zip"]);
   for (const name of foreign) assert.ok(fs.existsSync(path.join(env.target, name)), `${name} muss bleiben`);
   assert.ok(fs.statSync(path.join(env.target, "Bewerbungs-Cockpit-Auto_2019-01-01.json")).isDirectory());
 });
@@ -152,7 +152,7 @@ test("Zielordner nicht erreichbar: Fehler wird gespeichert, nichts wird gelösch
   assert.strictEqual(saved.lastSuccessAt, ok.config.lastSuccessAt, "letzter Erfolg bleibt erhalten");
   assert.strictEqual(saved.lastAttemptAt, at("2026-03-02T10:00:00").toISOString());
   assert.strictEqual(auto.isDue(saved, at("2026-03-02T11:00:00")), true, "bleibt fällig, wird erneut versucht");
-  assert.deepStrictEqual(auto.listAutoBackups(gone), ["Bewerbungs-Cockpit-Auto_2026-03-01.json"]);
+  assert.deepStrictEqual(auto.listAutoBackups(gone), ["Bewerbungs-Cockpit-Auto_2026-03-01.zip"]);
 
   fs.renameSync(gone, env.target);
   const retry = auto.performAutoBackup({ db: env.db, documentsDir: env.root, userDataDir: env.userData, config: saved, now: at("2026-03-02T11:00:00") });
@@ -217,8 +217,8 @@ test("Unvollständiger Lauf am selben Tag überschreibt den vollständigen Stand
   const complete = run(env, env.config, "01");
   fs.rmSync(file);
   const second = run(env, complete.config, "01", "12");
-  assert.strictEqual(path.basename(second.file), "Bewerbungs-Cockpit-Auto_2026-03-01_unvollstaendig.json");
-  assert.strictEqual(parseBackup(fs.readFileSync(complete.file, "utf8")).files.length, 1);
+  assert.strictEqual(path.basename(second.file), "Bewerbungs-Cockpit-Auto_2026-03-01_unvollstaendig.zip");
+  assert.strictEqual(readBackupFile(complete.file).files.length, 1);
 });
 
 test("Liegen gebliebene .tmp-Dateien werden aufgeräumt, fremde und frische bleiben", t => {
@@ -244,10 +244,20 @@ test("writeBackupFile synchronisiert und prüft durch Rücklesen", t => {
   assert.strictEqual(sync.mock.callCount(), 1);
 
   fs.writeFileSync(target, "vorher");
-  const write = fs.writeFileSync;
-  // Simuliert ein Laufwerk, das nur die Hälfte speichert.
-  t.mock.method(fs, "writeFileSync", (file, data, ...rest) => write.call(fs, file, data.subarray(0, data.length / 2), ...rest));
+  const write = fs.writeSync;
+  // Simuliert ein Laufwerk, das nur die Hälfte speichert, aber alles meldet.
+  t.mock.method(fs, "writeSync", (fd, data, offset, length) => {
+    write.call(fs, fd, data, offset, Math.floor(length / 2));
+    return length;
+  });
   assert.throws(() => writeBackupFile(target, createBackup(env.db, env.root)), /nicht vollständig/);
   assert.strictEqual(fs.readFileSync(target, "utf8"), "vorher");
   assert.deepStrictEqual(fs.readdirSync(env.target), ["sicherung.json"]);
+});
+
+test("Frühere .json-Stände zählen beim Aufräumen mit", t => {
+  const env = setup(t);
+  for (const day of ["01", "02"]) fs.writeFileSync(path.join(env.target, `Bewerbungs-Cockpit-Auto_2026-02-${day}.json`), "x");
+  assert.strictEqual(run(env, { ...env.config, keep: 2 }, "01").ok, true);
+  assert.deepStrictEqual(auto.listAutoBackups(env.target), ["Bewerbungs-Cockpit-Auto_2026-03-01.zip", "Bewerbungs-Cockpit-Auto_2026-02-02.json"]);
 });

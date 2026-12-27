@@ -20,7 +20,7 @@ const {
   exportState,
   stateFromObject,
 } = require("../src/domain");
-const { createBackup, parseBackup, restoreBackup } = require("../src/backup");
+const { createBackup, writeBackupFile, readBackupFile, restoreBackup } = require("../src/backup");
 const { collectReminders } = require("../src/reminders");
 
 function setup(t) {
@@ -144,7 +144,9 @@ test("Sicherung und Wiederherstellen enthalten prep", t => {
   const root = path.join(dir, "docs");
   fs.mkdirSync(root, { recursive: true });
   const backup = createBackup(db, root, new Date("2026-11-18T10:00:00Z"));
-  const parsed = parseBackup(JSON.stringify(backup));
+  const file = `${root}.zip`;
+  writeBackupFile(file, backup);
+  const parsed = readBackupFile(file);
   const other = openDatabase({ path: path.join(dir, "other.json") });
   restoreBackup(other, root, parsed);
   assert.deepStrictEqual(listActivities(other)[0].prep, before);
