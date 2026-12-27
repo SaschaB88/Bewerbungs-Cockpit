@@ -260,3 +260,13 @@ test("Datei aus Schema 2 wird ohne Einstellungen auf das aktuelle Schema gehoben
   });
   assert.strictEqual(buildProofReport(listApplications(db), NOVEMBER, getSettings(db)).rows.length, 1);
 });
+
+test("buildProofReport nennt abgeschickte Bewerbungen ohne Datum", () => {
+  const db = openDatabase({ memory: true });
+  seed(db);
+  createApplication(db, { company: "Entwurf", status: "Geplant" });
+  createApplication(db, { company: "Archiv ohne Datum", role: "Dev", status: "Abgelehnt", archived: true });
+  const report = buildProofReport(listApplications(db), NOVEMBER, getSettings(db));
+  assert.deepStrictEqual(report.undated.map(a => a.company).sort(), ["Archiv ohne Datum", "Ohne Datum"]);
+  assert.ok(!report.rows.some(r => r.company === "Ohne Datum"));
+});

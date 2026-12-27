@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { useDetailVersion } from '../DataStore.jsx'
 import { useProofPreview, useProofSettings } from '../hooks/useProofData.js'
 import { useProofExport } from '../hooks/useProofExport.js'
 import { monthPeriodOf } from '../lib/period.js'
@@ -15,7 +16,10 @@ export default function ProofPage({ initialPeriod, onOpenSettings }) {
   const settings = useProofSettings()
   const [period, setPeriod] = useState(() => (initialPeriod ? { from: initialPeriod.from, to: initialPeriod.to } : monthPeriodOf(0)))
   const [reloadKey, setReloadKey] = useState(0)
-  const { report, previewError } = useProofPreview(period, reloadKey)
+  // Auch nach Änderungen auf der Detailseite neu laden, etwa nach dem
+  // Nachtragen eines Datums.
+  const detailVersion = useDetailVersion()
+  const { report, previewError } = useProofPreview(period, `${reloadKey}:${detailVersion}`)
   const exportState = useProofExport(period, () => setReloadKey(k => k + 1))
 
   return (

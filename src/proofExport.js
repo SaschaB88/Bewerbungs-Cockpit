@@ -8,7 +8,7 @@
 
 const { CHANNEL_OPTIONS, optionLabel, parseDay, localDayString } = require("./applicationFields");
 const { escapeHtml } = require("./htmlSafety");
-const { FINAL_STATUSES, isSentStatus, statusLabel } = require("./statusWorkflow");
+const { FINAL_STATUSES, isMissingApplicationDate, isSentStatus, statusLabel } = require("./statusWorkflow");
 
 const PROOF_TITLE = "Nachweis über Eigenbemühungen";
 
@@ -45,6 +45,14 @@ function selectProofApplications(applications, period) {
     .filter(app => app && app.applied_at && isSentStatus(app.status))
     .filter(app => app.applied_at >= from && app.applied_at <= to)
     .sort((a, b) => (a.applied_at === b.applied_at ? a.id - b.id : a.applied_at < b.applied_at ? -1 : 1));
+}
+
+// Abgeschickte Bewerbungen ohne Datum. Sie passen in keinen Zeitraum; die
+// Nachweis-Seite nennt sie, damit sie nicht unbemerkt fehlen.
+function selectUndatedApplications(applications) {
+  return (Array.isArray(applications) ? applications : [])
+    .filter(app => app && isMissingApplicationDate(app))
+    .map(app => ({ id: app.id, company: app.company || "", role: app.role || "" }));
 }
 
 // Spalte "Ergebnis / Stand": der Status, bei Endständen mit Abschlussdatum.
@@ -106,6 +114,7 @@ function buildProofReport(applications, period, settings, now = new Date()) {
     createdAt: formatDayDe(localDayString(now)),
     profile: normalizeProfile(settings),
     rows,
+    undated: selectUndatedApplications(applications),
     // Was die Nachweis-Historie festhält (id, Datum, Firma, Stelle je Bewerbung).
     applications: selected.map(app => ({
       id: app.id,
@@ -258,6 +267,7 @@ module.exports = {
   parsePeriod,
   monthPeriod,
   selectProofApplications,
+  selectUndatedApplications,
   buildProofRows,
   buildProofReport,
   proofFileName,
